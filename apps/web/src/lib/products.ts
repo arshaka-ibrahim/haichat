@@ -1,0 +1,114 @@
+import {
+  categorySchema,
+  type ProductInput,
+  type ProductStatus,
+  productSchema,
+  productSummarySchema,
+} from '@haichat/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { api, errorMessage } from './api';
+
+export interface ProductFilter {
+  q?: string;
+  categoryId?: number;
+  status?: ProductStatus;
+}
+
+export const productKeys = {
+  all: ['products'] as const,
+  list: (f: ProductFilter) => ['products', 'list', f] as const,
+  detail: (id: number) => ['products', 'detail', id] as const,
+  categories: ['categories'] as const,
+};
+
+export function useCategories() {
+  return useQuery({ queryKey: productKeys.categories, queryFn: () => api('/api/categories', z.array(categorySchema)) });
+}
+
+export function useProducts(filter: ProductFilter) {
+  const params = new URLSearchParams();
+  if (filter.q) params.set('q', filter.q);
+  if (filter.categoryId) params.set('categoryId', String(filter.categoryId));
+  if (filter.status) params.set('status', filter.status);
+  const qs = params.toString();
+  return useQuery({
+    queryKey: productKeys.list(filter),
+    queryFn: () => api(`/api/products${qs ? `?${qs}` : ''}`, z.array(productSummarySchema)),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useProduct(id: number | null) {
+  return useQuery({
+    queryKey: productKeys.detail(id ?? 0),
+    queryFn: () => api(`/api/products/${id}`, productSchema),
+    enabled: id !== null,
+  });
+}
+
+/** Setiap perubahan produk menyegarkan daftar produk & jumlah per kategori. */
+function useInvalidateProducts() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: productKeys.all }),
+      qc.invalidateQueries({ queryKey: productKeys.categories }),
+    ]);
+}
+
+export function useSaveProduct(id: number | null) {
+  const invalidate = useInvalidateProducts();
+  return useMutation({
+    mutationFn: (input: ProductInput) =>
+      api(id === null ? '/api/products' : `/api/products/${id}`, productSchema, {
+        method: id === null ? 'POST' : 'PUT',
+        body: input,
+      }),
+    onSuccess: async () => {
+      toast.success('Produk disimpan');
+      await invalidate();
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+}
+
+export function useDeleteProduct() {
+  const invalidate = useInvalidateProducts();
+  return useMutation({
+    mutationFn: (id: number) => api(`/api/products/${id}`, z.object({ ok: z.boolean() }), { method: 'DELETE' }),
+    onSuccess: async () => {
+      toast.success('Produk dihapus');
+      await invalidate();
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+}
+
+export function useCreateCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api('/api/categories', categorySchema, { method: 'POST', body: { name } }),
+    onSuccess: async (cat) => {
+      toast.success(`Kategori "${cat.name}" dibuat`);
+      await qc.invalidateQueries({ queryKey: productKeys.categories });
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+}
+
+export function useDemoProducts() {
+  const invalidate = useInvalidateProducts();
+  return useMutation({
+    mutationFn: () =>
+      api('/api/demo/products', z.object({ created: z.number(), updated: z.number() }), { method: 'POST' }),
+    onSuccess: async (r) => {
+      toast.success(`${r.created} produk contoh ditambahkan`);
+      await invalidate();
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+}
+
+export { useInvalidateProducts };

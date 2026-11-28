@@ -30,6 +30,12 @@ export async function requireUser(req: FastifyRequest, _reply: FastifyReply) {
   if (!req.user) throw new HttpError(401, 'Silakan masuk terlebih dahulu');
 }
 
+/** Pemilik & admin boleh mengubah data; agen hanya membaca. */
+export async function requireEditor(req: FastifyRequest, _reply: FastifyReply) {
+  if (!req.user) throw new HttpError(401, 'Silakan masuk terlebih dahulu');
+  if (req.user.role === 'agent') throw new HttpError(403, 'Peran Anda hanya boleh melihat data ini');
+}
+
 export async function requireOwner(req: FastifyRequest, _reply: FastifyReply) {
   if (!req.user) throw new HttpError(401, 'Silakan masuk terlebih dahulu');
   if (req.user.role !== 'owner') throw new HttpError(403, 'Hanya pemilik yang boleh mengubah ini');

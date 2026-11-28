@@ -11,6 +11,7 @@ import { openDb } from './db/client.js';
 import { HttpError } from './http.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { productRoutes } from './routes/products.js';
 import { hasOwner, setupRoutes } from './routes/setup.js';
 
 export interface BuildOptions {
@@ -58,6 +59,7 @@ export async function buildApp(
 
   healthRoutes(app, db);
   authRoutes(app, db);
+  productRoutes(app, db);
   setupRoutes(
     app,
     db,

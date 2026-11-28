@@ -4,6 +4,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Produk: kategori, produk dengan hingga 3 opsi (mis. Ukuran, Warna), varian otomatis dari semua kombinasi dengan
+  SKU, harga (Rupiah integer), stok atau "tidak dilacak", dan status dijual. Mengubah opsi mempertahankan harga
+  varian yang sudah diisi. Pencarian nama/deskripsi/SKU dan filter kategori.
+- Impor CSV (satu baris per varian) dengan template, pratinjau, dan daftar baris bermasalah beserta nomor barisnya;
+  produk bernama sama diperbarui. Ekspor CSV dengan format yang sama (aman dari injeksi rumus Excel).
+- Data contoh fiktif satu klik saat daftar produk masih kosong.
+- Menu panel (samping di desktop, bawah di HP). Agen hanya bisa melihat produk; pemilik & admin bisa mengubah.
+- Tabel `categories`, `products`, `variants` (migrasi `0002_produk`).
 - Akun pemilik: dibuat di wizard dengan kode setup dari log server, kata sandi di-hash argon2id (bawaan Node),
   sesi lewat cookie httpOnly (token disimpan sebagai hash), login/keluar, batas 10 percobaan per menit.
 - Variabel `TRUST_PROXY` untuk instalasi di belakang reverse proxy (bawaan mati agar batas percobaan tidak bisa dilewati).

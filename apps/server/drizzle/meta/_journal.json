@@ -15,6 +15,13 @@
       "when": 1795861710148,
       "tag": "0001_akun_sesi",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795863966910,
+      "tag": "0002_produk",
+      "breakpoints": true
     }
   ]
 }
