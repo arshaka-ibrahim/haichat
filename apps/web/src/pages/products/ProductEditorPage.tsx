@@ -1,0 +1,338 @@
+import {
+  type Product,
+  type ProductInput,
+  type ProductOption,
+  type ProductStatus,
+  productInputSchema,
+  productStatusLabels,
+  reconcileVariants,
+  type VariantInput,
+  variantLabel,
+} from '@haichat/shared';
+import { ArrowLeft, Loader2, Save, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useLocation } from 'wouter';
+import { FormField } from '@/components/FormField';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { errorMessage } from '@/lib/api';
+import { useCategories, useCreateCategory, useDeleteProduct, useProduct, useSaveProduct } from '@/lib/products';
+import { cn } from '@/lib/utils';
+import { selectClass } from './ProductsPage';
+import { OptionsEditor, PriceInput, StockInput } from './VariantFields';
+
+const emptyProduct: ProductInput = {
+  name: '',
+  description: '',
+  categoryId: null,
+  status: 'active',
+  options: [],
+  variants: [{ optionValues: {}, sku: null, price: 0, stock: null, active: true }],
+};
+
+function toInput(p: Product): ProductInput {
+  return {
+    name: p.name,
+    description: p.description,
+    categoryId: p.categoryId,
+    status: p.status,
+    options: p.options,
+    variants: p.variants,
+  };
+}
+
+/** `id` null = produk baru. */
+export function ProductEditorPage({ id }: { id: number | null }) {
+  const product = useProduct(id);
+  if (id !== null && product.isPending) {
+    return (
+      <div className="grid place-items-center py-16" role="status" aria-label="Memuat produk">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (id !== null && product.isError) {
+    return <p className="px-4 py-6 text-sm text-destructive">{errorMessage(product.error)}</p>;
+  }
+  // key: formulir dibuat ulang bila data produk berganti.
+  return (
+    <ProductForm
+      key={product.data?.updatedAt ?? 'baru'}
+      id={id}
+      initial={product.data ? toInput(product.data) : emptyProduct}
+    />
+  );
+}
+
+function ProductForm({ id, initial }: { id: number | null; initial: ProductInput }) {
+  const [, navigate] = useLocation();
+  const [form, setForm] = useState<ProductInput>(initial);
+  const [nameError, setNameError] = useState<string>();
+  const [formError, setFormError] = useState<string>();
+  const save = useSaveProduct(id);
+  const remove = useDeleteProduct();
+
+  const set = <K extends keyof ProductInput>(key: K, value: ProductInput[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  function changeOptions(options: ProductOption[], renames: Record<string, string>) {
+    setForm((f) => {
+      const renamed = f.variants.map((v) => ({
+        ...v,
+        optionValues: Object.fromEntries(Object.entries(v.optionValues).map(([k, val]) => [renames[k] ?? k, val])),
+      }));
+      return { ...f, options, variants: reconcileVariants(options, renamed) };
+    });
+  }
+
+  function updateVariant(index: number, patch: Partial<VariantInput>) {
+    setForm((f) => ({ ...f, variants: f.variants.map((v, i) => (i === index ? { ...v, ...patch } : v)) }));
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = productInputSchema.safeParse(form);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      if (issue?.path[0] === 'name') setNameError(issue.message);
+      setFormError(issue?.message);
+      return;
+    }
+    setFormError(undefined);
+    save.mutate(parsed.data, {
+      onSuccess: (p) => {
+        if (id === null) navigate(`/produk/${p.id}`, { replace: true });
+      },
+    });
+  }
+
+  const hasOptions = form.options.length > 0;
+
+  return (
+    <form noValidate onSubmit={submit} className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-6">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/produk" aria-label="Kembali ke daftar produk">
+            <ArrowLeft />
+          </Link>
+        </Button>
+        <h1 className="text-xl font-semibold">{id === null ? 'Produk baru' : form.name || 'Produk'}</h1>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Info produk</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <FormField
+            id="product-name"
+            label="Nama produk"
+            placeholder="Contoh: Kaos Polos Katun"
+            value={form.name}
+            error={nameError}
+            onChange={(e) => {
+              set('name', e.target.value);
+              setNameError(undefined);
+            }}
+          />
+          <CategoryField value={form.categoryId} onChange={(v) => set('categoryId', v)} />
+          <div className="grid gap-2">
+            <Label htmlFor="product-desc">Deskripsi</Label>
+            <textarea
+              id="product-desc"
+              rows={4}
+              className="rounded-md border border-input bg-transparent px-3 py-2 text-base md:text-sm"
+              placeholder="Bahan, ukuran, cara pakai. AI memakai teks ini untuk menjawab pertanyaan pelanggan."
+              value={form.description}
+              onChange={(e) => set('description', e.target.value)}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="product-status">Status</Label>
+            <select
+              id="product-status"
+              className={selectClass}
+              value={form.status}
+              onChange={(e) => set('status', e.target.value as ProductStatus)}
+            >
+              {Object.entries(productStatusLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">AI hanya menawarkan produk berstatus Aktif.</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Opsi</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Mis. Ukuran atau Warna. Varian dibuat otomatis dari semua kombinasi.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <OptionsEditor options={form.options} onChange={changeOptions} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            {hasOptions ? `Varian (${form.variants.length})` : 'Harga & stok'}
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">Kosongkan stok bila tidak ingin dilacak.</p>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          {form.variants.map((v, i) => {
+            const label = variantLabel(v.optionValues);
+            return (
+              <div
+                key={JSON.stringify(v.optionValues)}
+                className={cn(
+                  'grid grid-cols-2 gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_9rem_7rem_8rem_auto] sm:items-end',
+                  !v.active && 'opacity-60',
+                )}
+              >
+                {hasOptions ? (
+                  <span className="col-span-2 text-sm font-medium sm:col-span-1 sm:self-center">{label}</span>
+                ) : null}
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">Harga</span>
+                  <PriceInput
+                    label={`Harga ${label}`}
+                    value={v.price}
+                    onCommit={(price) => updateVariant(i, { price })}
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">Stok</span>
+                  <StockInput
+                    label={`Stok ${label}`}
+                    value={v.stock}
+                    onCommit={(stock) => updateVariant(i, { stock })}
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">SKU</span>
+                  <Input
+                    aria-label={`SKU ${label}`}
+                    placeholder="Opsional"
+                    value={v.sku ?? ''}
+                    onChange={(e) => updateVariant(i, { sku: e.target.value || null })}
+                  />
+                </div>
+                <label className="flex min-h-11 items-center gap-2 self-end text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-primary"
+                    checked={v.active}
+                    onChange={(e) => updateVariant(i, { active: e.target.checked })}
+                  />
+                  Dijual
+                </label>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      {formError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {formError}
+        </p>
+      ) : null}
+
+      <div className="sticky bottom-16 flex items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-sm md:bottom-4">
+        {id !== null ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-destructive"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (!window.confirm(`Hapus produk "${form.name}" beserta semua variannya?`)) return;
+              remove.mutate(id, { onSuccess: () => navigate('/produk', { replace: true }) });
+            }}
+          >
+            <Trash2 /> Hapus
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button type="submit" disabled={save.isPending}>
+          {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Simpan
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function CategoryField({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  const categories = useCategories();
+  const create = useCreateCategory();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+
+  if (adding) {
+    return (
+      <div className="grid gap-2">
+        <Label htmlFor="new-category">Kategori baru</Label>
+        <div className="flex gap-2">
+          <Input
+            id="new-category"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Kaos Anak"
+          />
+          <Button
+            type="button"
+            disabled={!name.trim() || create.isPending}
+            onClick={() =>
+              create.mutate(name.trim(), {
+                onSuccess: (cat) => {
+                  onChange(cat.id);
+                  setAdding(false);
+                  setName('');
+                },
+              })
+            }
+          >
+            Simpan
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
+            Batal
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor="product-category">Kategori</Label>
+      <select
+        id="product-category"
+        className={selectClass}
+        value={value ?? ''}
+        onChange={(e) => {
+          if (e.target.value === 'baru') setAdding(true);
+          else onChange(e.target.value ? Number(e.target.value) : null);
+        }}
+      >
+        <option value="">Tanpa kategori</option>
+        {categories.data?.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+        <option value="baru">+ Kategori baru…</option>
+      </select>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import fastifyCookie from '@fastify/cookie';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
@@ -11,6 +11,7 @@ import { openDb } from './db/client.js';
 import { HttpError } from './http.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { productRoutes } from './routes/products.js';
 import { hasOwner, setupRoutes } from './routes/setup.js';
 
 export interface BuildOptions {
@@ -58,6 +59,7 @@ export async function buildApp(
 
   healthRoutes(app, db);
   authRoutes(app, db);
+  productRoutes(app, db);
   setupRoutes(
     app,
     db,
@@ -69,11 +71,23 @@ export async function buildApp(
 
   const webDir = config.webDir;
   if (webDir && existsSync(join(webDir, 'index.html'))) {
-    await app.register(fastifyStatic, { root: webDir, wildcard: false });
-    // Rute SPA: GET di luar /api dijawab index.html, routing diurus React.
+    await app.register(fastifyStatic, {
+      root: webDir,
+      setHeaders: (res, path) => {
+        // Nama file di /assets mengandung hash isi, jadi aman disimpan lama. index.html & sw.js selalu dicek ulang.
+        res.header(
+          'cache-control',
+          path.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
+        );
+      },
+    });
+    // Rute SPA: halaman (path tanpa ekstensi) dijawab index.html, routing diurus React. File yang tidak ada
+    // (mis. aset versi lama setelah update) dijawab 404, bukan HTML, supaya browser tidak menampilkan layar kosong.
     app.setNotFoundHandler((req, reply) => {
-      if (req.method === 'GET' && !req.url.startsWith('/api/')) {
-        return reply.sendFile('index.html');
+      const path = req.url.split('?')[0] ?? '';
+      const isPage = !path.startsWith('/api/') && !/\.[a-z0-9]+$/i.test(path);
+      if (req.method === 'GET' && isPage) {
+        return reply.header('cache-control', 'no-cache').sendFile('index.html');
       }
       return reply.code(404).send({ error: 'Tidak ditemukan' });
     });

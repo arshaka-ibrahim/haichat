@@ -1,10 +1,15 @@
 import { Loader2 } from 'lucide-react';
 import { Toaster } from 'sonner';
+import { Route, Switch } from 'wouter';
+import { AppShell } from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { useMe, useSetupStatus } from '@/lib/queries';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { ImportPage } from './pages/products/ImportPage';
+import { ProductEditorPage } from './pages/products/ProductEditorPage';
+import { ProductsPage } from './pages/products/ProductsPage';
 import { ServerStatus } from './ServerStatus';
 import { Wizard } from './wizard/Wizard';
 
@@ -39,16 +44,44 @@ function Screen() {
   }
 
   const user = me.data.user;
-  if (!status.data.completed) return <Wizard status={status.data} user={user} />;
+  if (!status.data.completed) {
+    return (
+      <>
+        <Wizard status={status.data} user={user} />
+        <ServerStatus />
+      </>
+    );
+  }
   if (!user) return <LoginPage businessName={status.data.business?.name} />;
-  return <HomePage user={user} status={status.data} />;
+  const canEdit = user.role !== 'agent';
+  return (
+    <AppShell user={user} status={status.data}>
+      <Switch>
+        <Route path="/">
+          <HomePage user={user} status={status.data} />
+        </Route>
+        <Route path="/produk">
+          <ProductsPage canEdit={canEdit} />
+        </Route>
+        <Route path="/produk/baru">
+          <ProductEditorPage id={null} />
+        </Route>
+        <Route path="/produk/impor">
+          <ImportPage />
+        </Route>
+        <Route path="/produk/:id">{(p) => <ProductEditorPage id={Number(p.id)} />}</Route>
+        <Route>
+          <p className="px-4 py-6 text-sm text-muted-foreground">Halaman tidak ditemukan.</p>
+        </Route>
+      </Switch>
+    </AppShell>
+  );
 }
 
 export function App() {
   return (
     <main>
       <Screen />
-      <ServerStatus />
       <Toaster position="top-center" richColors />
     </main>
   );

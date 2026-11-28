@@ -1,0 +1,133 @@
+import type { SetupStatus, User } from '@haichat/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Bot, Home, LogOut, MessagesSquare, Package, Smartphone } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { toast } from 'sonner';
+import { Link, useLocation } from 'wouter';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { api, errorMessage } from '@/lib/api';
+import { queryKeys } from '@/lib/queries';
+import { cn } from '@/lib/utils';
+
+const nav = [
+  { href: '/', label: 'Beranda', icon: <Home />, ready: true },
+  { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
+  { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: false },
+  { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: false },
+  { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: false },
+];
+
+function isActive(href: string, location: string) {
+  return href === '/' ? location === '/' : location.startsWith(href);
+}
+
+/** Desktop: menu di samping. HP: menu di bawah layar supaya terjangkau jempol. */
+export function AppShell({ user, status, children }: { user: User; status: SetupStatus; children: ReactNode }) {
+  const [location] = useLocation();
+  const queryClient = useQueryClient();
+  const logout = useMutation({
+    mutationFn: () => api('/api/auth/logout', z.object({ ok: z.boolean() }), { method: 'POST' }),
+    onSuccess: () => queryClient.setQueryData(queryKeys.me, { user: null }),
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
+  return (
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+      <aside className="hidden border-r bg-card md:flex md:flex-col md:gap-6 md:p-4">
+        <div className="flex items-center gap-3 px-2">
+          <img src="/icon.svg" alt="" className="size-9" />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{status.business?.name ?? 'HaiChat'}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.name}</p>
+          </div>
+        </div>
+        <nav aria-label="Menu utama" className="grid gap-1">
+          {nav.map((item) =>
+            item.ready ? (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  'flex min-h-11 items-center gap-3 rounded-md px-3 text-sm [&_svg]:size-4',
+                  isActive(item.href, location) ? 'bg-accent font-medium text-accent-foreground' : 'hover:bg-muted',
+                )}
+              >
+                {item.icon}
+                {item.label}
+              </Link>
+            ) : (
+              <span
+                key={item.href}
+                className="flex min-h-11 items-center gap-3 px-3 text-sm text-muted-foreground/70 [&_svg]:size-4"
+              >
+                {item.icon}
+                {item.label}
+                <span className="ml-auto text-[10px] uppercase">segera</span>
+              </span>
+            ),
+          )}
+        </nav>
+        <Button
+          variant="ghost"
+          className="mt-auto justify-start"
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+        >
+          <LogOut /> Keluar
+        </Button>
+      </aside>
+
+      <div className="min-w-0 pb-20 md:pb-0">{children}</div>
+
+      <nav
+        aria-label="Menu utama"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {nav
+          .filter((i) => i.ready)
+          .map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs [&_svg]:size-5',
+                isActive(item.href, location) ? 'text-primary' : 'text-muted-foreground',
+              )}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          ))}
+        <button
+          type="button"
+          onClick={() => logout.mutate()}
+          className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground [&_svg]:size-5"
+        >
+          <LogOut />
+          Keluar
+        </button>
+      </nav>
+    </div>
+  );
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-xl font-semibold">{title}</h1>
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+    </header>
+  );
+}
