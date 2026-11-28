@@ -218,32 +218,41 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
                     setError(undefined);
                   };
                   return (
-                    <div key={day} className="grid grid-cols-[6rem_auto_1fr_1fr] items-center gap-2 text-sm">
-                      <span>{weekdayLabels[day]}</span>
-                      <input
-                        type="checkbox"
-                        aria-label={`${weekdayLabels[day]} buka`}
-                        className="size-5 accent-primary"
-                        checked={v.open}
-                        onChange={(e) => setDay({ open: e.target.checked })}
-                      />
+                    // HP: kolom jam turun ke baris kedua supaya tidak meluber; layar lebar: satu baris.
+                    <div
+                      key={day}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2 text-sm last:border-0"
+                    >
+                      <label className="flex min-h-11 w-28 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`${weekdayLabels[day]} buka`}
+                          className="size-5 accent-primary"
+                          checked={v.open}
+                          onChange={(e) => setDay({ open: e.target.checked })}
+                        />
+                        {weekdayLabels[day]}
+                      </label>
                       {v.open ? (
-                        <>
+                        <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
                           <Input
                             type="time"
                             aria-label={`${weekdayLabels[day]} buka jam`}
+                            className="min-w-0"
                             value={v.from}
                             onChange={(e) => setDay({ from: e.target.value })}
                           />
+                          <span className="text-muted-foreground">–</span>
                           <Input
                             type="time"
                             aria-label={`${weekdayLabels[day]} tutup jam`}
+                            className="min-w-0"
                             value={v.to}
                             onChange={(e) => setDay({ to: e.target.value })}
                           />
-                        </>
+                        </div>
                       ) : (
-                        <span className="col-span-2 text-muted-foreground">Tutup</span>
+                        <span className="text-muted-foreground">Tutup</span>
                       )}
                     </div>
                   );
