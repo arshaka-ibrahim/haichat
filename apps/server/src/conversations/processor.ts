@@ -1,0 +1,321 @@
+import { randomBytes } from 'node:crypto';
+import type { ChannelAdapter, InboundMessage } from '../channel/types.js';
+import type { Db } from '../db/client.js';
+import { aiMayReply, type ModeEvent, newOutgoingMessageId, nextMode } from '../domain/conversation-mode.js';
+import type { EngineResult } from '../domain/respond.js';
+import type { ChatMessage } from '../llm/types.js';
+import type { AiActivity, EventBus } from '../realtime/events.js';
+import {
+  type ConversationRow,
+  chatIdOf,
+  conversationsWithPending,
+  ensureConversation,
+  findByChannelMessageId,
+  getConversation,
+  insertInbound,
+  insertOutbound,
+  type MessageRow,
+  markAllHandled,
+  markHandled,
+  recentMessages,
+  saveMode,
+  setMessageStatus,
+  unhandledInbound,
+} from './repo.js';
+
+export type Generate = (ctx: { conversationId: number; history: ChatMessage[] }) => Promise<EngineResult>;
+
+export interface ProcessorOptions {
+  db: Db;
+  adapter: ChannelAdapter;
+  generate: Generate;
+  events: EventBus;
+  /** Pesan beruntun digabung: tunggu selama ini setelah pesan terakhir sebelum AI mulai. */
+  debounceMs?: number;
+  /** Jeda baca & mengetik dari humanizer. Tes memakai sleep instan. */
+  sleep?: (ms: number) => Promise<void>;
+  /** Pesan baku bila AI gagal total (model mati, dsb.). */
+  fallbackHandoffMessage?: string;
+  historyLimit?: number;
+  newMessageId?: () => string;
+}
+
+const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Pemroses percakapan (ARCHITECTURE §3.2):
+ * - pesan pelanggan disimpan, lalu chat dijadwalkan setelah debounce;
+ * - satu pemroses aktif per chat; pesan yang masuk saat AI bekerja tidak hilang: setelah selesai, pemroses
+ *   mengecek ulang pesan yang belum terjawab dan memprosesnya lagi;
+ * - antrean = pesan berstatus belum ditangani di DB, jadi bertahan saat server mulai ulang.
+ */
+export class ConversationProcessor {
+  private readonly timers = new Map<number, NodeJS.Timeout>();
+  private readonly running = new Map<number, Promise<void>>();
+  private readonly debounceMs: number;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly newMessageId: () => string;
+  private stopped = false;
+
+  constructor(private readonly opts: ProcessorOptions) {
+    this.debounceMs = opts.debounceMs ?? 4_000;
+    this.sleep = opts.sleep ?? realSleep;
+    this.newMessageId = opts.newMessageId ?? (() => newOutgoingMessageId((n) => randomBytes(n).toString('hex')));
+  }
+
+  /** Lanjutkan chat yang masih punya pesan belum terjawab (setelah restart). */
+  start() {
+    for (const id of conversationsWithPending(this.opts.db)) this.schedule(id);
+  }
+
+  stop() {
+    this.stopped = true;
+    for (const t of this.timers.values()) clearTimeout(t);
+    this.timers.clear();
+  }
+
+  /** Untuk tes: tunggu sampai tidak ada jadwal maupun proses yang berjalan. */
+  async idle() {
+    while (this.timers.size || this.running.size) {
+      await Promise.all([...this.running.values()]);
+      await realSleep(this.debounceMs + 5);
+    }
+  }
+
+  // ---------- Pesan masuk ----------
+
+  async handleInbound(m: InboundMessage) {
+    const { db, events } = this.opts;
+    if (m.fromMe) {
+      const known = findByChannelMessageId(db, m.messageId);
+      if (known) {
+        // Gema pesan yang dikirim sistem sendiri: bukan balasan manual.
+        if (known.status === 'sending') events.emit('message', setMessageStatus(db, known.id, 'sent'));
+        return;
+      }
+      const conv = ensureConversation(db, m.chatId);
+      const row = insertInbound(db, conv.id, {
+        channelMessageId: m.messageId,
+        sender: 'phone',
+        type: m.type,
+        text: m.text,
+        ts: m.ts,
+      });
+      if (!row) return;
+      events.emit('message', row);
+      // Orang membalas langsung dari HP: pesan pelanggan sebelumnya dianggap terjawab dan AI berhenti.
+      markAllHandled(db, conv.id);
+      this.transition(conv, { type: 'phone_reply' });
+      return;
+    }
+
+    const conv = ensureConversation(db, m.chatId, m.pushName);
+    const row = insertInbound(db, conv.id, {
+      channelMessageId: m.messageId,
+      sender: 'customer',
+      type: m.type,
+      text: m.text,
+      ts: m.ts,
+    });
+    if (!row) return;
+    events.emit('message', row);
+    events.emit('conversation', getConversation(db, conv.id) as ConversationRow);
+    if (aiMayReply(conv.mode)) this.schedule(conv.id);
+  }
+
+  // ---------- Aksi staf ----------
+
+  takeOver(conversationId: number, userId: number) {
+    const conv = this.mustGet(conversationId);
+    this.cancel(conversationId);
+    return this.transition(conv, { type: 'staff_takeover', userId });
+  }
+
+  /**
+   * Kembalikan chat ke AI. Pesan pelanggan yang belum terjawab langsung diproses,
+   * kecuali staf memilih "abaikan" (`ignorePending`).
+   */
+  returnToAi(conversationId: number, opts: { ignorePending?: boolean } = {}) {
+    const conv = this.mustGet(conversationId);
+    if (opts.ignorePending) markAllHandled(this.opts.db, conversationId);
+    const updated = this.transition(conv, { type: 'staff_return' });
+    if (unhandledInbound(this.opts.db, conversationId).length) this.schedule(conversationId, 0);
+    return updated;
+  }
+
+  /** Balasan staf dari inbox. Mengambil alih chat bila masih dipegang AI. */
+  async staffReply(conversationId: number, userId: number, text: string): Promise<MessageRow> {
+    const conv = this.mustGet(conversationId);
+    if (conv.mode !== 'DITANGANI' || conv.assignedUserId !== userId) this.takeOver(conversationId, userId);
+    markAllHandled(this.opts.db, conversationId);
+    return this.send(conversationId, 'staff', text);
+  }
+
+  // ---------- Penjadwalan ----------
+
+  private schedule(conversationId: number, delay = this.debounceMs) {
+    if (this.stopped) return;
+    this.cancel(conversationId);
+    this.timers.set(
+      conversationId,
+      setTimeout(() => {
+        this.timers.delete(conversationId);
+        void this.run(conversationId);
+      }, delay),
+    );
+  }
+
+  private cancel(conversationId: number) {
+    const t = this.timers.get(conversationId);
+    if (t) clearTimeout(t);
+    this.timers.delete(conversationId);
+  }
+
+  private run(conversationId: number): Promise<void> {
+    // Satu pemroses per chat: bila masih berjalan, cek ulang di akhir proses yang sedang jalan sudah cukup.
+    const active = this.running.get(conversationId);
+    if (active) return active;
+    const p = this.process(conversationId)
+      .catch(() => {
+        // Kesalahan tak terduga sudah dicatat sebagai aktivitas "gagal" di process().
+      })
+      .finally(() => {
+        this.running.delete(conversationId);
+        // Aturan emas 3: setelah AI selesai, selalu cek pesan yang masuk selama AI bekerja.
+        const conv = getConversation(this.opts.db, conversationId);
+        if (conv && aiMayReply(conv.mode) && unhandledInbound(this.opts.db, conversationId).length) {
+          this.schedule(conversationId);
+        }
+      });
+    this.running.set(conversationId, p);
+    return p;
+  }
+
+  private async process(conversationId: number) {
+    const { db, adapter } = this.opts;
+    const conv = getConversation(db, conversationId);
+    if (!conv || !aiMayReply(conv.mode)) return;
+    const pending = unhandledInbound(db, conversationId);
+    if (!pending.length) return;
+    const chatId = chatIdOf(db, conversationId);
+
+    this.activity(conversationId, { stage: 'membaca' });
+    await adapter
+      .markRead(
+        chatId,
+        pending.map((m) => m.channelMessageId).filter((id): id is string => !!id),
+      )
+      .catch(() => {});
+
+    this.activity(conversationId, { stage: 'menulis' });
+    let result: EngineResult;
+    try {
+      result = await this.opts.generate({ conversationId, history: this.history(conversationId) });
+    } catch {
+      result = {
+        outcome: 'handoff',
+        reply: this.opts.fallbackHandoffMessage ?? 'Mohon ditunggu sebentar ya, pesan Anda kami teruskan ke admin.',
+        reason: 'AI gagal menjawab (model tidak bisa dihubungi)',
+        trace: [],
+        attempts: [],
+        usage: null,
+        model: null,
+      };
+    }
+
+    // Pesan yang dijawab putaran ini; pesan yang masuk setelah titik ini dijawab di putaran berikutnya.
+    markHandled(
+      db,
+      pending.map((m) => m.id),
+    );
+
+    if (result.outcome === 'handoff') {
+      await this.send(conversationId, 'system', result.reply);
+      this.transition(this.mustGet(conversationId), { type: 'ai_handoff', reason: result.reason });
+      this.activity(conversationId, { stage: 'diserahkan', reason: result.reason });
+      return;
+    }
+
+    await this.sleep(result.readMs);
+    const trace = { trace: result.trace, attempts: result.attempts, model: result.model, usage: result.usage };
+    for (const [i, bubble] of result.bubbles.entries()) {
+      // Staf bisa mengambil alih di tengah balasan: sisa bubble tidak dikirim.
+      if (!aiMayReply(this.mustGet(conversationId).mode)) return;
+      this.activity(conversationId, { stage: 'mengirim', index: i + 1, total: result.bubbles.length });
+      await adapter.setTyping(chatId, true).catch(() => {});
+      await this.sleep(bubble.typingMs);
+      if (!aiMayReply(this.mustGet(conversationId).mode)) {
+        await adapter.setTyping(chatId, false).catch(() => {});
+        return;
+      }
+      const sent = await this.send(conversationId, 'ai', bubble.text, i === 0 ? trace : undefined);
+      // Gagal kirim sudah menyerahkan chat ke staf di send(); sisa bubble tidak dikirim.
+      if (sent.status === 'failed') return;
+    }
+    await adapter.setTyping(chatId, false).catch(() => {});
+    this.activity(conversationId, { stage: 'selesai' });
+  }
+
+  // ---------- Bantuan ----------
+
+  /**
+   * Riwayat untuk model: pelanggan = user, balasan siapa pun dari pihak toko = assistant.
+   * Pesan yang belum terjawab selalu diletakkan di akhir. Pesan yang masuk saat AI sedang membalas tersimpan
+   * sebelum balasan itu; tanpa diurutkan ulang, riwayat berakhir dengan balasan AI dan model mengira tidak ada
+   * yang perlu dijawab.
+   */
+  private history(conversationId: number): ChatMessage[] {
+    const recent = recentMessages(this.opts.db, conversationId, this.opts.historyLimit ?? 30);
+    const isPending = (m: MessageRow) => m.direction === 'in' && !m.handledAt;
+    return [...recent.filter((m) => !isPending(m)), ...recent.filter(isPending)]
+      .filter((m) => m.type === 'text' || m.sender === 'customer')
+      .map((m) =>
+        m.sender === 'customer'
+          ? { role: 'user' as const, content: m.type === 'text' ? m.text : `[pelanggan mengirim ${m.type}]` }
+          : { role: 'assistant' as const, content: m.text },
+      );
+  }
+
+  private async send(conversationId: number, sender: 'ai' | 'staff' | 'system', text: string, trace?: unknown) {
+    const { db, adapter, events } = this.opts;
+    const row = insertOutbound(db, conversationId, { channelMessageId: this.newMessageId(), sender, text, trace });
+    events.emit('message', row);
+    try {
+      await adapter.sendText(chatIdOf(db, conversationId), text, { messageId: row.channelMessageId as string });
+      const sent = setMessageStatus(db, row.id, 'sent');
+      events.emit('message', sent);
+      return sent;
+    } catch {
+      const failed = setMessageStatus(db, row.id, 'failed');
+      events.emit('message', failed);
+      if (sender !== 'staff') {
+        this.transition(this.mustGet(conversationId), {
+          type: 'ai_handoff',
+          reason: 'Gagal mengirim pesan ke WhatsApp',
+        });
+        this.activity(conversationId, { stage: 'gagal', reason: 'Gagal mengirim pesan ke WhatsApp' });
+      }
+      return failed;
+    }
+  }
+
+  private transition(conv: ConversationRow, event: ModeEvent): ConversationRow {
+    const next = nextMode(
+      { mode: conv.mode, assignedUserId: conv.assignedUserId, handoffReason: conv.handoffReason },
+      event,
+    );
+    const updated = saveMode(this.opts.db, conv.id, next);
+    this.opts.events.emit('conversation', updated);
+    return updated;
+  }
+
+  private activity(conversationId: number, activity: AiActivity) {
+    this.opts.events.emit('activity', { conversationId, activity });
+  }
+
+  private mustGet(conversationId: number): ConversationRow {
+    const conv = getConversation(this.opts.db, conversationId);
+    if (!conv) throw new Error(`Percakapan ${conversationId} tidak ditemukan`);
+    return conv;
+  }
+}
