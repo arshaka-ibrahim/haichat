@@ -8,19 +8,14 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
-import { respond } from '../domain/respond.js';
 import { buildSystemPrompt } from '../domain/system-prompt.js';
-import { catalogTools, createCatalogExecutor } from '../engine/catalog-tools.js';
+import { answerWithEngine } from '../engine/answer.js';
 import { HttpError, parseBody, requireEditor } from '../http.js';
 import type { LlmClientFactory } from '../llm/connections.js';
-import { withLlm } from '../llm/runtime.js';
 import { describeLlmError, LlmError } from '../llm/types.js';
 import { getActivePersona, getPersonaState, restorePersona, savePersona } from '../persona/repo.js';
-import { allProductNames } from '../products/repo.js';
 import type { SecretBox } from '../secrets.js';
 import { getSetting } from '../settings.js';
-
-const DEFAULT_HANDOFF_MESSAGE = 'Baik, pertanyaannya saya teruskan ke admin ya. Mohon ditunggu sebentar.';
 
 const previewSchema = z.object({ persona: personaSchema.optional() });
 
@@ -55,24 +50,15 @@ export function personaRoutes(app: FastifyInstance, db: Db, box: SecretBox, fact
     async (req): Promise<PlaygroundResponse> => {
       const body = parseBody(playgroundRequestSchema, req.body);
       if (body.messages.at(-1)?.from !== 'customer') throw new HttpError(400, 'Pesan terakhir harus dari pelanggan');
-      const persona = body.persona ?? getActivePersona(db);
-      const systemPrompt = buildSystemPrompt(persona, getSetting(db, 'business'), new Date());
       const history = body.messages.map((m) =>
         m.from === 'customer'
           ? { role: 'user' as const, content: m.text }
           : { role: 'assistant' as const, content: m.text },
       );
       try {
-        const { result, usedFallback } = await withLlm(db, box, factory, (client) =>
-          respond({
-            client,
-            systemPrompt,
-            history,
-            tools: catalogTools,
-            executeTool: createCatalogExecutor(db),
-            catalogNames: allProductNames(db),
-            handedOffMessage: persona.messages.handedOff || DEFAULT_HANDOFF_MESSAGE,
-          }),
+        const { result, usedFallback } = await answerWithEngine(
+          { db, box, factory },
+          { history, persona: body.persona },
         );
         return {
           outcome: result.outcome,

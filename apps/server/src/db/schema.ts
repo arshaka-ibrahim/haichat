@@ -90,3 +90,61 @@ export const personaVersions = sqliteTable('persona_versions', {
   createdAt: text('created_at').notNull(),
   createdBy: text('created_by'),
 });
+
+export const contacts = sqliteTable('contacts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  /** ID chat di kanal, mis. JID WhatsApp. */
+  chatId: text('chat_id').notNull().unique(),
+  name: text('name'),
+  createdAt: text('created_at').notNull(),
+});
+
+export const conversationModes = ['AI', 'MENUNGGU_STAF', 'DITANGANI', 'JEDA'] as const;
+
+export const conversations = sqliteTable(
+  'conversations',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    contactId: integer('contact_id')
+      .notNull()
+      .unique()
+      .references(() => contacts.id, { onDelete: 'cascade' }),
+    mode: text('mode', { enum: conversationModes }).notNull(),
+    /** Staf yang menangani (mode DITANGANI). */
+    assignedUserId: integer('assigned_user_id').references(() => users.id, { onDelete: 'set null' }),
+    handoffReason: text('handoff_reason'),
+    lastMessageAt: text('last_message_at'),
+    lastInboundAt: text('last_inbound_at'),
+    unreadCount: integer('unread_count').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [index('conversations_last_message_idx').on(t.lastMessageAt)],
+);
+
+export const messages = sqliteTable(
+  'messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    conversationId: integer('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    direction: text('direction', { enum: ['in', 'out'] }).notNull(),
+    /** customer = pelanggan, ai, staff = dari inbox, phone = balasan manual dari HP, system = pesan baku. */
+    sender: text('sender', { enum: ['customer', 'ai', 'staff', 'phone', 'system'] }).notNull(),
+    /** ID pesan di kanal. Untuk pesan keluar diisi SEBELUM dikirim supaya gemanya dikenali. */
+    channelMessageId: text('channel_message_id').unique(),
+    type: text('type', { enum: ['text', 'image', 'other'] }).notNull(),
+    text: text('text').notNull(),
+    status: text('status', { enum: ['received', 'sending', 'sent', 'failed'] }).notNull(),
+    /** Pesan pelanggan yang sudah ditangani (dijawab AI, staf, atau diserahkan). Kosong = belum terjawab. */
+    handledAt: text('handled_at'),
+    /** Jejak AI (tool, data, alasan) untuk balasan AI. */
+    trace: text('trace', { mode: 'json' }).$type<unknown>(),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [
+    index('messages_conversation_idx').on(t.conversationId, t.id),
+    index('messages_unhandled_idx').on(t.conversationId, t.handledAt),
+  ],
+);

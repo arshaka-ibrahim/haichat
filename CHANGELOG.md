@@ -4,6 +4,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Mesin percakapan (belum tersambung ke WhatsApp): tabel `contacts`, `conversations`, `messages` (migrasi
+  `0005_percakapan`), kontrak `ChannelAdapter`, dan pemroses satu-per-chat dengan debounce. Pesan yang masuk saat AI
+  bekerja dijawab setelahnya dan diletakkan di akhir riwayat untuk model; antrean = pesan belum terjawab di DB, jadi
+  bertahan saat restart. Mode chat AI / menunggu staf / ditangani / jeda; balasan manual dari HP menghentikan AI;
+  ID pesan keluar dicatat sebelum dikirim supaya gemanya tidak dianggap balasan manual; staf bisa mengambil alih di
+  tengah balasan; kembali ke AI langsung memproses pesan tertunda (atau "abaikan"); pesan yang sama tidak diproses
+  dua kali; model atau pengiriman gagal → chat diserahkan ke staf. Aktivitas AI per tahap dipancarkan untuk inbox.
 - Validator anti-halusinasi sebelum balasan dikirim: nominal harga (Rp45.000, 45rb, 45 ribu, 1,5 juta), persen,
   kata promo (diskon, gratis ongkir, cashback, voucher, bonus, dll. kecuali disangkal), dan nama produk harus ada
   di hasil tool atau balasan sebelumnya. Ditolak → model menulis ulang sekali dengan umpan balik; ditolak lagi →
