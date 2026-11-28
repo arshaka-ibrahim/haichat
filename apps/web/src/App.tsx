@@ -8,6 +8,7 @@ import { useMe, useSetupStatus } from '@/lib/queries';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { ModelAiPage } from './pages/ModelAiPage';
+import { PersonaPage } from './pages/persona/PersonaPage';
 import { ImportPage } from './pages/products/ImportPage';
 import { ProductEditorPage } from './pages/products/ProductEditorPage';
 import { ProductsPage } from './pages/products/ProductsPage';
@@ -70,6 +71,11 @@ function Screen() {
         <Route path="/produk/impor">
           <ImportPage />
         </Route>
+        {canEdit ? (
+          <Route path="/persona">
+            <PersonaPage />
+          </Route>
+        ) : null}
         {user.role === 'owner' ? (
           <Route path="/model-ai">
             <ModelAiPage />

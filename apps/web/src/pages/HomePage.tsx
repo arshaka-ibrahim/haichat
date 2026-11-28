@@ -1,5 +1,5 @@
 import type { SetupStatus, User } from '@haichat/shared';
-import { Bot, MessagesSquare, Package, Smartphone } from 'lucide-react';
+import { Bot, MessagesSquare, Package, Smartphone, Sparkles } from 'lucide-react';
 import { Link } from 'wouter';
 import { PageHeader } from '@/components/AppShell';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,12 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 const items = [
   { icon: <Package />, title: 'Produk', text: 'Kategori, varian, harga, dan stok.', href: '/produk' },
   { icon: <Bot />, title: 'Model AI', text: 'Hubungkan model AI pilihan Anda dan uji koneksinya.', href: '/model-ai' },
+  {
+    icon: <Sparkles />,
+    title: 'Persona AI',
+    text: 'Atur gaya bicara AI dan langsung uji di playground.',
+    href: '/persona',
+  },
   { icon: <Smartphone />, title: 'WhatsApp', text: 'Tautkan nomor lewat kode QR.', href: null },
   { icon: <MessagesSquare />, title: 'Inbox', text: 'Pantau chat dan ambil alih dari AI.', href: null },
 ];

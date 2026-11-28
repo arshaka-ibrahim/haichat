@@ -13,6 +13,7 @@ import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connection
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
 import { llmRoutes } from './routes/llm.js';
+import { personaRoutes } from './routes/persona.js';
 import { productRoutes } from './routes/products.js';
 import { hasOwner, setupRoutes } from './routes/setup.js';
 import { createSecretBox, loadSecretKey } from './secrets.js';
@@ -66,7 +67,9 @@ export async function buildApp(
   healthRoutes(app, db);
   authRoutes(app, db);
   productRoutes(app, db);
-  llmRoutes(app, db, secretBox, opts.llmClientFactory ?? defaultLlmClientFactory);
+  const llmFactory = opts.llmClientFactory ?? defaultLlmClientFactory;
+  llmRoutes(app, db, secretBox, llmFactory);
+  personaRoutes(app, db, secretBox, llmFactory);
   setupRoutes(
     app,
     db,

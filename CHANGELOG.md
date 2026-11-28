@@ -4,6 +4,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Persona AI lewat formulir terbimbing: identitas, gaya bicara (sapaan, nada, emoji, panjang balasan), tugas, boleh,
+  tidak boleh, kapan diteruskan ke admin, pesan baku, dan contoh percakapan. Template per jenis usaha (umum,
+  fashion, makanan, jasa), pratinjau instruksi untuk AI, riwayat versi dengan pemulihan.
+- Playground di samping formulir (tab di HP): uji persona yang belum disimpan dengan model & data produk sungguhan,
+  lengkap dengan jejak data yang dipakai AI, model, dan jumlah token.
+- Inti engine: giliran AI dengan tool `cari_produk`, `detail_produk`, `info_toko` (hanya produk aktif & varian
+  yang dijual, harga sudah diformat), peringkat hasil pencarian per kata, batas 4 putaran tool, aturan wajib
+  anti-mengarang di prompt sistem, dan peralihan otomatis ke model cadangan bila model utama gagal.
+- Tabel `persona_versions` (migrasi `0004_persona`).
 - Koneksi model AI: preset OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Anthropic, Ollama, LM Studio, vLLM, dan
   kustom (URL diverifikasi dari dokumentasi resmi). Daftar model diambil dari penyedia, uji koneksi dua tahap
   (model menjawab & memanggil tool) dengan pesan error yang mudah dipahami, model utama + cadangan opsional.
