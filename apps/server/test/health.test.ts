@@ -51,4 +51,24 @@ describe('penyajian web', () => {
     expect(page.body).toContain('id="root"');
     expect(missing.statusCode).toBe(404);
   });
+
+  it('aset yang tidak ada dijawab 404, bukan index.html', async () => {
+    const webDir = join(tmp, 'web2');
+    mkdirSync(join(webDir, 'assets'), { recursive: true });
+    writeFileSync(join(webDir, 'index.html'), '<div id="root"></div>');
+    const app = await testApp({ webDir });
+    // File yang dibuat setelah server jalan tetap tersaji.
+    writeFileSync(join(webDir, 'assets', 'index-baru.js'), 'console.log(1)');
+
+    const fresh = await app.inject({ method: 'GET', url: '/assets/index-baru.js' });
+    const stale = await app.inject({ method: 'GET', url: '/assets/index-lama.js' });
+    const deepPage = await app.inject({ method: 'GET', url: '/produk/3' });
+    await app.close();
+
+    expect(fresh.statusCode).toBe(200);
+    expect(fresh.headers['cache-control']).toContain('immutable');
+    expect(stale.statusCode).toBe(404);
+    expect(deepPage.statusCode).toBe(200);
+    expect(deepPage.headers['cache-control']).toBe('no-cache');
+  });
 });

@@ -194,24 +194,39 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
               <div
                 key={JSON.stringify(v.optionValues)}
                 className={cn(
-                  'grid grid-cols-2 gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_9rem_7rem_8rem_auto] sm:items-center',
+                  'grid grid-cols-2 gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_9rem_7rem_8rem_auto] sm:items-end',
                   !v.active && 'opacity-60',
                 )}
               >
-                {hasOptions ? <span className="col-span-2 text-sm font-medium sm:col-span-1">{label}</span> : null}
-                <PriceInput
-                  label={`Harga ${label}`}
-                  value={v.price}
-                  onCommit={(price) => updateVariant(i, { price })}
-                />
-                <StockInput label={`Stok ${label}`} value={v.stock} onCommit={(stock) => updateVariant(i, { stock })} />
-                <Input
-                  aria-label={`SKU ${label}`}
-                  placeholder="SKU"
-                  value={v.sku ?? ''}
-                  onChange={(e) => updateVariant(i, { sku: e.target.value || null })}
-                />
-                <label className="flex min-h-11 items-center gap-2 text-sm">
+                {hasOptions ? (
+                  <span className="col-span-2 text-sm font-medium sm:col-span-1 sm:self-center">{label}</span>
+                ) : null}
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">Harga</span>
+                  <PriceInput
+                    label={`Harga ${label}`}
+                    value={v.price}
+                    onCommit={(price) => updateVariant(i, { price })}
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">Stok</span>
+                  <StockInput
+                    label={`Stok ${label}`}
+                    value={v.stock}
+                    onCommit={(stock) => updateVariant(i, { stock })}
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <span className="text-xs text-muted-foreground">SKU</span>
+                  <Input
+                    aria-label={`SKU ${label}`}
+                    placeholder="Opsional"
+                    value={v.sku ?? ''}
+                    onChange={(e) => updateVariant(i, { sku: e.target.value || null })}
+                  />
+                </div>
+                <label className="flex min-h-11 items-center gap-2 self-end text-sm">
                   <input
                     type="checkbox"
                     className="size-5 accent-primary"

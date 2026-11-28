@@ -131,16 +131,28 @@ export function variantLabel(values: OptionValues): string {
 }
 
 /**
- * Menyusun ulang daftar varian setelah opsi berubah. Tiap kombinasi baru mewarisi harga, stok, dan status dari
- * varian lama yang nilainya paling cocok (tidak ada nilai yang bertentangan), jadi menambah ukuran XL atau opsi
- * Warna tidak menghapus harga yang sudah diisi. SKU hanya diwarisi sekali supaya tidak dobel.
+ * Menyusun ulang daftar varian setelah opsi berubah, supaya harga yang sudah diisi tidak hilang:
+ * - kombinasi yang sudah ada dipertahankan apa adanya (id, SKU, harga, stok);
+ * - kombinasi baru meniru harga varian lama yang paling mirip. Nilai yang baru ditambahkan (mis. ukuran XL)
+ *   tidak dianggap bertentangan, jadi "Krem / XL" meniru "Krem / S", bukan varian pertama;
+ * - varian yang benar-benar baru tidak mewarisi stok: 0 bila stok dilacak, supaya AI tidak menawarkan barang
+ *   yang stoknya belum diisi. SKU tidak pernah disalin.
  */
 export function reconcileVariants<V extends VariantInput>(
   options: ProductOption[],
   existing: V[],
 ): (V | VariantInput)[] {
-  const skuTaken = new Set<V>();
+  const oldValues = new Map<string, Set<string>>();
+  for (const v of existing) {
+    for (const [k, val] of Object.entries(v.optionValues)) {
+      oldValues.set(k, (oldValues.get(k) ?? new Set()).add(val));
+    }
+  }
+  const taken = new Set<V>();
+
   return variantCombos(options).map((combo) => {
+    // Nilai baru pada opsi yang sudah ada (mis. XL): varian ini belum pernah ada.
+    const isNew = Object.entries(combo).some(([k, val]) => oldValues.has(k) && !oldValues.get(k)?.has(val));
     let best: V | undefined;
     let bestScore = -1;
     for (const v of existing) {
@@ -149,30 +161,26 @@ export function reconcileVariants<V extends VariantInput>(
       for (const [k, val] of Object.entries(combo)) {
         if (!(k in v.optionValues)) continue;
         if (v.optionValues[k] === val) score++;
-        else conflict = true;
+        else if (oldValues.get(k)?.has(val)) conflict = true;
       }
       if (!conflict && score > bestScore) {
         best = v;
         bestScore = score;
       }
     }
-    if (!best) {
-      const template = existing[0];
-      return {
-        optionValues: combo,
-        sku: null,
-        price: template?.price ?? 0,
-        stock: template?.stock ?? null,
-        active: true,
-      };
+    const source = best ?? existing[0];
+
+    if (source && !isNew && !taken.has(source)) {
+      taken.add(source);
+      return { ...source, optionValues: combo };
     }
-    if (skuTaken.has(best)) {
-      // Salinan kedua dari varian yang sama adalah varian baru: tanpa id dan SKU.
-      const { id: _id, ...rest } = best as V & { id?: number };
-      return { ...rest, optionValues: combo, sku: null };
-    }
-    skuTaken.add(best);
-    return { ...best, optionValues: combo };
+    return {
+      optionValues: combo,
+      sku: null,
+      price: source?.price ?? 0,
+      stock: source && source.stock !== null ? 0 : null,
+      active: true,
+    };
   });
 }
 

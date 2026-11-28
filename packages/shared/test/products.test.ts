@@ -34,20 +34,39 @@ describe('reconcileVariants', () => {
   it('menambah nilai opsi tanpa menghapus harga varian lama', () => {
     const before = [variant({ Ukuran: 'S' }, 10_000, 'K-S'), variant({ Ukuran: 'M' }, 12_000, 'K-M')];
     const after = reconcileVariants([{ name: 'Ukuran', values: ['S', 'M', 'L'] }], before);
-    expect(after.map((v) => [v.optionValues.Ukuran, v.price, v.sku])).toEqual([
-      ['S', 10_000, 'K-S'],
-      ['M', 12_000, 'K-M'],
-      ['L', 10_000, null],
+    expect(after.map((v) => [v.optionValues.Ukuran, v.price, v.sku, v.stock])).toEqual([
+      ['S', 10_000, 'K-S', 5],
+      ['M', 12_000, 'K-M', 5],
+      // Varian baru: harga ditiru, stok 0 sampai diisi supaya AI tidak menawarkan barang yang belum jelas stoknya.
+      ['L', 10_000, null, 0],
     ]);
   });
 
-  it('menambah opsi baru mewarisi harga per ukuran, SKU tidak dobel', () => {
-    const before = [variant({ Ukuran: 'S' }, 10_000, 'K-S'), variant({ Ukuran: 'M' }, 12_000, 'K-M')];
+  it('nilai baru meniru varian dengan nilai lain yang sama', () => {
+    const before = variantCombos([color, { name: 'Ukuran', values: ['S'] }]).map((c) =>
+      variant(c, c.Warna === 'Merah' ? 80_000 : 75_000),
+    );
+    const after = reconcileVariants([color, { name: 'Ukuran', values: ['S', 'XL'] }], before);
+    const biruXl = after.find((v) => v.optionValues.Warna === 'Biru' && v.optionValues.Ukuran === 'XL');
+    expect(biruXl?.price).toBe(75_000);
+  });
+
+  it('menambah opsi baru mewarisi harga per ukuran, SKU & id hanya dipakai sekali', () => {
+    const before = [
+      { ...variant({ Ukuran: 'S' }, 10_000, 'K-S'), id: 1 },
+      { ...variant({ Ukuran: 'M' }, 12_000, 'K-M'), id: 2 },
+    ];
     const after = reconcileVariants([size, color], before);
     expect(after).toHaveLength(4);
     const mBiru = after.find((v) => v.optionValues.Ukuran === 'M' && v.optionValues.Warna === 'Biru');
-    expect(mBiru?.price).toBe(12_000);
+    expect(mBiru).toMatchObject({ price: 12_000, sku: null, stock: 0 });
     expect(after.filter((v) => v.sku === 'K-M')).toHaveLength(1);
+    expect(after.filter((v) => 'id' in v && v.id === 2)).toHaveLength(1);
+  });
+
+  it('stok tidak dilacak tetap tidak dilacak pada varian baru', () => {
+    const after = reconcileVariants([size], [{ ...variant({}, 5000), stock: null }]);
+    expect(after.map((v) => v.stock)).toEqual([null, null]);
   });
 
   it('menghapus opsi mempertahankan varian yang cocok', () => {

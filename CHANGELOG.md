@@ -12,6 +12,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 - Data contoh fiktif satu klik saat daftar produk masih kosong.
 - Menu panel (samping di desktop, bawah di HP). Agen hanya bisa melihat produk; pemilik & admin bisa mengubah.
 - Tabel `categories`, `products`, `variants` (migrasi `0002_produk`).
+- Varian baru hasil menambah nilai opsi meniru harga varian yang paling mirip dan mendapat stok 0 (bila stok
+  dilacak) sampai diisi, supaya AI tidak menawarkan barang yang stoknya belum jelas.
+- Server menyajikan file web secara dinamis; aset yang tidak ada dijawab 404 (bukan halaman kosong), aset ber-hash
+  disimpan lama di cache browser, `index.html` selalu dicek ulang.
 - Akun pemilik: dibuat di wizard dengan kode setup dari log server, kata sandi di-hash argon2id (bawaan Node),
   sesi lewat cookie httpOnly (token disimpan sebagai hash), login/keluar, batas 10 percobaan per menit.
 - Variabel `TRUST_PROXY` untuk instalasi di belakang reverse proxy (bawaan mati agar batas percobaan tidak bisa dilewati).

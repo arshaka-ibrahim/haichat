@@ -202,6 +202,10 @@ describe('impor & ekspor', () => {
     const first = await app.inject({ method: 'POST', url: '/api/demo/products', headers });
     expect(first.statusCode).toBe(200);
     expect(first.json().created).toBeGreaterThan(3);
+
+    // Jumlah produk per kategori harus sesuai data contoh (Kaos Anak berisi dua produk).
+    const cats = (await app.inject({ method: 'GET', url: '/api/categories', headers })).json();
+    expect(cats.find((c: { name: string }) => c.name === 'Kaos Anak').productCount).toBe(2);
     const second = await app.inject({ method: 'POST', url: '/api/demo/products', headers });
     expect(second.statusCode).toBe(409);
   });

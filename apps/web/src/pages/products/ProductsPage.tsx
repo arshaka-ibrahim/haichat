@@ -80,7 +80,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
           <div className="grid gap-1">
             <p className="font-medium">Belum ada produk</p>
             <p className="text-sm text-muted-foreground">
-              Tambahkan satu per satu, impor dari file CSV/Excel, atau coba dengan data contoh.
+              Tambahkan satu per satu, impor dari file CSV (bisa disimpan dari Excel), atau coba dengan data contoh.
             </p>
           </div>
           {canEdit ? (
@@ -147,7 +147,8 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
                       </div>
                       <span className="text-sm">{priceRange(p)}</span>
                       <span className="text-xs text-muted-foreground">
-                        {p.categoryName ?? 'Tanpa kategori'} · {p.variantCount} varian · stok {stockText(p)}
+                        {p.categoryName ?? 'Tanpa kategori'} · {p.variantCount} varian ·{' '}
+                        {p.totalStock === null ? 'stok tidak dilacak' : `stok ${p.totalStock}`}
                       </span>
                     </Link>
                   </li>

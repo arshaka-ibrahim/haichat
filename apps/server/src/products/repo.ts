@@ -18,12 +18,10 @@ const now = () => new Date().toISOString();
 
 export function listCategories({ db }: Db): Category[] {
   return db
-    .select({
-      id: categories.id,
-      name: categories.name,
-      productCount: sql<number>`(select count(*) from ${products} where ${products.categoryId} = ${categories.id})`,
-    })
+    .select({ id: categories.id, name: categories.name, productCount: sql<number>`count(${products.id})` })
     .from(categories)
+    .leftJoin(products, eq(products.categoryId, categories.id))
+    .groupBy(categories.id)
     .orderBy(asc(sql`lower(${categories.name})`))
     .all();
 }
