@@ -68,10 +68,12 @@ export class ConversationProcessor {
     for (const id of conversationsWithPending(this.opts.db)) this.schedule(id);
   }
 
-  stop() {
+  /** Hentikan jadwal baru dan tunggu proses yang sedang berjalan selesai (sebelum database ditutup). */
+  async stop() {
     this.stopped = true;
     for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
+    await Promise.allSettled([...this.running.values()]);
   }
 
   /** Untuk tes: tunggu sampai tidak ada jadwal maupun proses yang berjalan. */

@@ -3,10 +3,12 @@ import { join, sep } from 'node:path';
 import fastifyCookie from '@fastify/cookie';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
 import Fastify from 'fastify';
 import { deleteExpiredSessions } from './auth/sessions.js';
 import { generateSetupCode } from './auth/setup-code.js';
 import { BaileysChannel } from './channel/baileys.js';
+import { SimulatorChannel } from './channel/simulator.js';
 import type { ChannelController, ChannelStatus, InboundMessage } from './channel/types.js';
 import { UnavailableChannel } from './channel/unavailable.js';
 import type { AppConfig } from './config.js';
@@ -18,10 +20,13 @@ import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connection
 import { EventBus } from './realtime/events.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { inboxRoutes } from './routes/inbox.js';
 import { llmRoutes } from './routes/llm.js';
 import { personaRoutes } from './routes/persona.js';
 import { productRoutes } from './routes/products.js';
+import { realtimeRoutes } from './routes/realtime.js';
 import { hasOwner, setupRoutes } from './routes/setup.js';
+import { simulatorRoutes } from './routes/simulator.js';
 import { whatsappRoutes } from './routes/whatsapp.js';
 import { createSecretBox, loadSecretKey } from './secrets.js';
 import { getSetting } from './settings.js';
@@ -46,7 +51,7 @@ export interface BuildOptions {
 }
 
 export async function buildApp(
-  config: Pick<AppConfig, 'dataDir' | 'webDir'> & Partial<Pick<AppConfig, 'trustProxy'>>,
+  config: Pick<AppConfig, 'dataDir' | 'webDir'> & Partial<Pick<AppConfig, 'trustProxy' | 'simulator'>>,
   opts: BuildOptions = {},
 ) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: config.trustProxy ?? false });
@@ -65,9 +70,11 @@ export async function buildApp(
   };
   const channel: ChannelController =
     opts.channelFactory?.(handlers) ??
-    (config.dataDir === ':memory:'
-      ? new UnavailableChannel()
-      : new BaileysChannel({ authDir: join(config.dataDir, 'wa'), ...handlers }));
+    (config.simulator
+      ? new SimulatorChannel()
+      : config.dataDir === ':memory:'
+        ? new UnavailableChannel()
+        : new BaileysChannel({ authDir: join(config.dataDir, 'wa'), ...handlers }));
   processor = new ConversationProcessor({
     db,
     adapter: channel,
@@ -84,7 +91,7 @@ export async function buildApp(
   app.addHook('onClose', async () => {
     clearInterval(cleanup);
     // Pemroses & WhatsApp berhenti dulu, baru database ditutup.
-    processor?.stop();
+    await processor?.stop();
     await channel.stop().catch(() => {});
     db.sqlite.close();
   });
@@ -105,6 +112,7 @@ export async function buildApp(
   app.decorateRequest('user', null);
   await app.register(fastifyCookie);
   await app.register(fastifyRateLimit, { global: false });
+  await app.register(fastifyWebsocket);
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) return reply.code(err.statusCode).send({ error: err.message });
@@ -122,6 +130,9 @@ export async function buildApp(
   llmRoutes(app, db, secretBox, llmFactory);
   personaRoutes(app, db, secretBox, llmFactory);
   whatsappRoutes(app, db, channel);
+  inboxRoutes(app, db, processor);
+  realtimeRoutes(app, db, events);
+  simulatorRoutes(app, !!config.simulator, processor);
   setupRoutes(
     app,
     db,

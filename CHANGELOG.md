@@ -4,6 +4,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Inbox realtime untuk semua peran: daftar chat (tab Semua/AI/Menunggu/Saya, cari nama/nomor, badge belum dibaca &
+  belum dijawab, pratinjau dengan penanda AI/Staf/HP), ruang chat dengan label pengirim, status kirim, jejak AI
+  (data yang dipakai & draf yang ditolak), alasan handoff, ambil alih, balas sebagai staf, dan kembalikan ke AI
+  dengan pilihan "jawab pesan tertunda" atau "abaikan". Aktivitas AI tampil langsung di daftar dan chat.
+  Desktop berdampingan, HP daftar → chat layar penuh.
+- WebSocket `/api/ws` (wajib login, sambung ulang otomatis, data dimuat ulang setelah tersambung lagi).
+- Mode simulasi (`SIMULATOR=1`): kanal pengganti WhatsApp dengan panel "Simulasi" di inbox untuk mengirim pesan
+  sebagai pelanggan fiktif. Untuk mencoba, demo, dan rekaman layar tanpa nomor sungguhan.
+- Menu bawah HP diringkas menjadi Beranda, Inbox, Produk, Persona, Lainnya.
+
+### Diperbaiki
+- Saat server dimatikan, pemroses menunggu balasan AI yang sedang berjalan selesai sebelum database ditutup.
 - Koneksi WhatsApp lewat Baileys `7.0.0-rc14` (versi dikunci tepat) di balik `ChannelAdapter`: halaman WhatsApp
   untuk menautkan nomor lewat QR (dengan batal), status tersambung, nomor tertaut, waktu pesan masuk terakhir, dan
   putuskan. Sesi di `DATA_DIR/wa`; sambung otomatis saat server mulai bila sudah tertaut; sambung ulang bertahap

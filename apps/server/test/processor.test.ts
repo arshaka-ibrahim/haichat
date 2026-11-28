@@ -93,7 +93,9 @@ beforeEach(() => {
   };
   processor = makeProcessor();
 });
-afterEach(() => processor.stop());
+afterEach(async () => {
+  await processor.stop();
+});
 
 const conv = () => ensureConversation(db, CHAT);
 
@@ -256,11 +258,11 @@ describe('pemroses percakapan', () => {
   });
 
   it('setelah server mulai ulang, pesan yang belum terjawab dilanjutkan', async () => {
-    processor.stop();
+    await processor.stop();
     // Pesan tersimpan, tetapi server mati sebelum AI menjawab.
     const before = makeProcessor();
     await before.handleInbound(inbound('pesan sebelum restart'));
-    before.stop();
+    await before.stop();
     expect(adapter.sent).toEqual([]);
 
     processor = makeProcessor();

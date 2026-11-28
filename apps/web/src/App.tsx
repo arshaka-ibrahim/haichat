@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { useMe, useSetupStatus } from '@/lib/queries';
 import { HomePage } from './pages/HomePage';
+import { InboxPage } from './pages/inbox/InboxPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModelAiPage } from './pages/ModelAiPage';
+import { MorePage } from './pages/MorePage';
 import { PersonaPage } from './pages/persona/PersonaPage';
 import { ImportPage } from './pages/products/ImportPage';
 import { ProductEditorPage } from './pages/products/ProductEditorPage';
@@ -62,6 +64,13 @@ function Screen() {
       <Switch>
         <Route path="/">
           <HomePage user={user} status={status.data} />
+        </Route>
+        <Route path="/inbox">
+          <InboxPage user={user} conversationId={null} />
+        </Route>
+        <Route path="/inbox/:id">{(p) => <InboxPage user={user} conversationId={Number(p.id)} />}</Route>
+        <Route path="/lainnya">
+          <MorePage user={user} />
         </Route>
         <Route path="/produk">
           <ProductsPage canEdit={canEdit} />

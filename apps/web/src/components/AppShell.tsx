@@ -1,23 +1,28 @@
 import type { SetupStatus, User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bot, Home, LogOut, MessagesSquare, Package, Smartphone, Sparkles } from 'lucide-react';
+import { Bot, Home, LogOut, Menu, MessagesSquare, Package, Smartphone, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Link, useLocation } from 'wouter';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { api, errorMessage } from '@/lib/api';
+import { useRealtime } from '@/lib/inbox';
 import { queryKeys } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 
 const nav = [
   { href: '/', label: 'Beranda', icon: <Home />, ready: true },
+  { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: true },
   { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
   { href: '/persona', label: 'Persona', icon: <Sparkles />, ready: true, editorOnly: true },
   { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
   { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: true, ownerOnly: true },
-  { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: false },
 ];
+
+// HP: menu bawah hanya untuk halaman yang sering dibuka; sisanya di halaman Lainnya.
+const mobilePrimary = ['/', '/inbox', '/produk', '/persona'];
+const moreItem = { href: '/lainnya', label: 'Lainnya', icon: <Menu />, ready: true };
 
 function isActive(href: string, location: string) {
   return href === '/' ? location === '/' : location.startsWith(href);
@@ -26,6 +31,7 @@ function isActive(href: string, location: string) {
 /** Desktop: menu di samping. HP: menu di bawah layar supaya terjangkau jempol. */
 export function AppShell({ user, status, children }: { user: User; status: SetupStatus; children: ReactNode }) {
   const [location] = useLocation();
+  useRealtime();
   const queryClient = useQueryClient();
   const logout = useMutation({
     mutationFn: () => api('/api/auth/logout', z.object({ ok: z.boolean() }), { method: 'POST' }),
@@ -82,35 +88,25 @@ export function AppShell({ user, status, children }: { user: User; status: Setup
         </Button>
       </aside>
 
-      <div className="min-w-0 pb-20 md:pb-0">{children}</div>
+      <div className="min-w-0 pb-16 md:pb-0">{children}</div>
 
       <nav
         aria-label="Menu utama"
         className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {visible
-          .filter((i) => i.ready)
-          .map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs [&_svg]:size-5',
-                isActive(item.href, location) ? 'text-primary' : 'text-muted-foreground',
-              )}
-            >
-              {item.icon}
-              {item.label}
-            </Link>
-          ))}
-        <button
-          type="button"
-          onClick={() => logout.mutate()}
-          className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground [&_svg]:size-5"
-        >
-          <LogOut />
-          Keluar
-        </button>
+        {[...visible.filter((i) => i.ready && mobilePrimary.includes(i.href)), moreItem].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs [&_svg]:size-5',
+              isActive(item.href, location) ? 'text-primary' : 'text-muted-foreground',
+            )}
+          >
+            {item.icon}
+            {item.label}
+          </Link>
+        ))}
       </nav>
     </div>
   );
