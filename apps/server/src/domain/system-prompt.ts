@@ -1,6 +1,6 @@
 import { type BusinessInfo, emojiLabels, type Persona, replyLengthLabels, toneLabels } from '@haichat/shared';
 
-// Aturan yang selalu berlaku, tidak bisa dihapus lewat formulir persona (aturan emas 1-2 di CLAUDE.md).
+// Aturan yang selalu berlaku dan tidak bisa dihapus lewat formulir persona.
 const fixedRules = `ATURAN WAJIB (tidak boleh dilanggar):
 1. Harga, stok, varian, promo, dan diskon HANYA boleh disebut bila ada di hasil tool pada percakapan ini. Jangan pernah menebak, membulatkan, atau mengarang angka.
 2. Setiap pelanggan bertanya produk, harga, atau stok, panggil tool cari_produk dulu. Bila produk tidak ditemukan, katakan terus terang dan tawarkan untuk dicek ke admin.
