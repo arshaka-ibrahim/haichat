@@ -7,6 +7,7 @@ import { errorMessage } from '@/lib/api';
 import { useMe, useSetupStatus } from '@/lib/queries';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { ModelAiPage } from './pages/ModelAiPage';
 import { ImportPage } from './pages/products/ImportPage';
 import { ProductEditorPage } from './pages/products/ProductEditorPage';
 import { ProductsPage } from './pages/products/ProductsPage';
@@ -69,6 +70,11 @@ function Screen() {
         <Route path="/produk/impor">
           <ImportPage />
         </Route>
+        {user.role === 'owner' ? (
+          <Route path="/model-ai">
+            <ModelAiPage />
+          </Route>
+        ) : null}
         <Route path="/produk/:id">{(p) => <ProductEditorPage id={Number(p.id)} />}</Route>
         <Route>
           <p className="px-4 py-6 text-sm text-muted-foreground">Halaman tidak ditemukan.</p>

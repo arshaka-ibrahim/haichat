@@ -72,3 +72,13 @@ export const variants = sqliteTable(
   },
   (t) => [index('variants_product_id_idx').on(t.productId)],
 );
+
+/** Koneksi model AI: satu utama, satu cadangan (opsional). API key disimpan terenkripsi (lihat secrets.ts). */
+export const llmConnections = sqliteTable('llm_connections', {
+  role: text('role', { enum: ['primary', 'fallback'] }).primaryKey(),
+  preset: text('preset').notNull(),
+  baseUrl: text('base_url').notNull(),
+  apiKeyEncrypted: text('api_key_encrypted'),
+  model: text('model').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});

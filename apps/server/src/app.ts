@@ -9,10 +9,13 @@ import { generateSetupCode } from './auth/setup-code.js';
 import type { AppConfig } from './config.js';
 import { openDb } from './db/client.js';
 import { HttpError } from './http.js';
+import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connections.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { llmRoutes } from './routes/llm.js';
 import { productRoutes } from './routes/products.js';
 import { hasOwner, setupRoutes } from './routes/setup.js';
+import { createSecretBox, loadSecretKey } from './secrets.js';
 
 export interface BuildOptions {
   logger?: boolean;
@@ -20,6 +23,8 @@ export interface BuildOptions {
   setupCode?: string;
   /** Dipanggil saat kode setup dibuat (bawaan: dicetak ke konsol). */
   onSetupCode?: (code: string) => void;
+  /** Untuk tes: klien LLM tiruan. */
+  llmClientFactory?: LlmClientFactory;
 }
 
 export async function buildApp(
@@ -28,6 +33,7 @@ export async function buildApp(
 ) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: config.trustProxy ?? false });
   const db = openDb(config.dataDir);
+  const secretBox = createSecretBox(loadSecretKey(config.dataDir));
 
   deleteExpiredSessions(db);
   const cleanup = setInterval(() => deleteExpiredSessions(db), 6 * 3_600_000);
@@ -60,6 +66,7 @@ export async function buildApp(
   healthRoutes(app, db);
   authRoutes(app, db);
   productRoutes(app, db);
+  llmRoutes(app, db, secretBox, opts.llmClientFactory ?? defaultLlmClientFactory);
   setupRoutes(
     app,
     db,

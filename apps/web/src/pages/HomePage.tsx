@@ -6,7 +6,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 
 const items = [
   { icon: <Package />, title: 'Produk', text: 'Kategori, varian, harga, dan stok.', href: '/produk' },
-  { icon: <Bot />, title: 'Model AI & persona', text: 'Hubungkan model AI dan atur gaya bicaranya.', href: null },
+  { icon: <Bot />, title: 'Model AI', text: 'Hubungkan model AI pilihan Anda dan uji koneksinya.', href: '/model-ai' },
   { icon: <Smartphone />, title: 'WhatsApp', text: 'Tautkan nomor lewat kode QR.', href: null },
   { icon: <MessagesSquare />, title: 'Inbox', text: 'Pantau chat dan ambil alih dari AI.', href: null },
 ];
