@@ -8,7 +8,7 @@ import { buildApp } from '../src/app.js';
 import { isPrivateChat, mapWaMessage, reconnectDelayMs } from '../src/channel/baileys-map.js';
 import type { ChannelController, ChannelStatus, InboundMessage } from '../src/channel/types.js';
 import { startFakeLlm } from './fake-llm.js';
-import { owner, sessionCookie, TEST_SETUP_CODE } from './helpers.js';
+import { owner, sessionCookie, TEST_SETUP_CODE, until } from './helpers.js';
 
 describe('pemetaan pesan Baileys', () => {
   const key = { remoteJid: '6281200000001@s.whatsapp.net', id: 'ABC', fromMe: false };
@@ -179,7 +179,10 @@ describe('WhatsApp di server', () => {
       fromMe: false,
       ts: new Date(),
     });
-    await new Promise((r) => setTimeout(r, 400));
+    await until(
+      () => channel.sent,
+      (s) => s.length > 0,
+    );
     expect(channel.sent).toEqual([
       { chatId: '6281200000001@s.whatsapp.net', text: 'Celana Jogger Santai harganya Rp75.000 Kak.' },
     ]);

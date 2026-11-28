@@ -1,5 +1,6 @@
 export * from './auth';
 export * from './health';
+export * from './inbox';
 export * from './llm';
 export * from './money';
 export * from './persona';

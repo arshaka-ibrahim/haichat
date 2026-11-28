@@ -13,6 +13,8 @@ export interface AppConfig {
    * tanpa proxy, siapa pun bisa memalsukan IP dan melewati batas percobaan login.
    */
   trustProxy: boolean | string;
+  /** SIMULATOR=1: kanal simulasi pengganti WhatsApp untuk mencoba & demo. */
+  simulator: boolean;
 }
 
 // Hasil build web di monorepo: apps/web/dist. Image Docker memakai susunan folder yang sama.
@@ -26,6 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dataDir: resolve(env.DATA_DIR ?? './data'),
     webDir: existsSync(webDir) ? webDir : null,
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    simulator: env.SIMULATOR === '1',
   };
 }
 

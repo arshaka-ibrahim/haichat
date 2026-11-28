@@ -14,7 +14,7 @@ const items = [
     href: '/persona',
   },
   { icon: <Smartphone />, title: 'WhatsApp', text: 'Tautkan nomor lewat kode QR.', href: '/whatsapp' },
-  { icon: <MessagesSquare />, title: 'Inbox', text: 'Pantau chat dan ambil alih dari AI.', href: null },
+  { icon: <MessagesSquare />, title: 'Inbox', text: 'Pantau chat dan ambil alih dari AI.', href: '/inbox' },
 ];
 
 export function HomePage({ user, status }: { user: User; status: SetupStatus }) {

@@ -18,3 +18,14 @@ export function sessionCookie(res: LightMyRequestResponse): string {
   if (!cookie) throw new Error('Cookie sesi tidak ada di respons');
   return `haichat_session=${cookie.value}`;
 }
+
+/** Tunggu sampai kondisi terpenuhi (untuk proses latar seperti balasan AI), bukan jeda tetap yang rapuh saat mesin sibuk. */
+export async function until<T>(fn: () => Promise<T> | T, ok: (v: T) => boolean, timeoutMs = 5_000): Promise<T> {
+  const start = Date.now();
+  for (;;) {
+    const v = await fn();
+    if (ok(v)) return v;
+    if (Date.now() - start > timeoutMs) throw new Error('Kondisi tidak terpenuhi dalam batas waktu');
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
