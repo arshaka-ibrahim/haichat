@@ -1,0 +1,24 @@
+# Dependensi & hasil build
+node_modules/
+dist/
+build/
+.turbo/
+coverage/
+
+# Data runtime (database, sesi WhatsApp, media, backup): tidak pernah masuk git
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Rahasia
+.env
+.env.*
+!.env.example
+
+# Editor & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

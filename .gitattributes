@@ -1,0 +1,6 @@
+# Semua file teks memakai LF di repo (image Docker & skrip shell berjalan di Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
