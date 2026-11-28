@@ -1,4 +1,4 @@
-import type { Persona } from '@haichat/shared';
+import { hoursSummary, type Persona } from '@haichat/shared';
 import type { Db } from '../db/client.js';
 import { type EngineResult, respond } from '../domain/respond.js';
 import { buildSystemPrompt } from '../domain/system-prompt.js';
@@ -9,6 +9,7 @@ import { getActivePersona } from '../persona/repo.js';
 import { allProductNames } from '../products/repo.js';
 import type { SecretBox } from '../secrets.js';
 import { getSetting } from '../settings.js';
+import { getStoreInfo } from '../store/repo.js';
 import { catalogTools, createCatalogExecutor } from './catalog-tools.js';
 
 export const DEFAULT_HANDOFF_MESSAGE = 'Baik, pertanyaannya saya teruskan ke admin ya. Mohon ditunggu sebentar.';
@@ -23,7 +24,21 @@ export async function answerWithEngine(
 ): Promise<{ result: EngineResult; usedFallback: boolean }> {
   const { db } = deps;
   const persona = input.persona ?? getActivePersona(db);
-  const systemPrompt = buildSystemPrompt(persona, getSetting(db, 'business'), new Date());
+  const store = getStoreInfo(db);
+  // Di luar jam kerja (mode AI tetap menjawab): model tahu toko tutup, dan bila diteruskan ke admin, pelanggan
+  // diberi tahu admin membalas pada jam kerja.
+  const closed = store.hours.enabled && !store.openNow;
+  const systemPrompt = [
+    buildSystemPrompt(persona, getSetting(db, 'business'), new Date()),
+    closed
+      ? `STATUS TOKO: sedang TUTUP (${hoursSummary(store.hours)}). Staf tidak tersedia sampai jam kerja berikutnya.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const handedOffMessage = closed
+    ? persona.messages.outsideHours || DEFAULT_OUTSIDE_HOURS_MESSAGE
+    : persona.messages.handedOff || DEFAULT_HANDOFF_MESSAGE;
   return withLlm(db, deps.box, deps.factory, (client) =>
     respond({
       client,
@@ -32,7 +47,28 @@ export async function answerWithEngine(
       tools: catalogTools,
       executeTool: createCatalogExecutor(db),
       catalogNames: allProductNames(db),
-      handedOffMessage: persona.messages.handedOff || DEFAULT_HANDOFF_MESSAGE,
+      handedOffMessage,
     }),
   );
+}
+
+export const DEFAULT_OUTSIDE_HOURS_MESSAGE =
+  'Terima kasih sudah menghubungi kami. Saat ini di luar jam kerja, pesan Anda akan dibalas pada jam kerja berikutnya.';
+
+/**
+ * Mode "pesan saja" di luar jam kerja: tanpa memanggil model, pelanggan menerima pesan baku dan chat menunggu staf.
+ * Pesan berikutnya tidak dibalas lagi (chat sudah MENUNGGU_STAF), jadi pelanggan tidak menerima pesan berulang.
+ */
+export function outsideHoursResult(db: Db, now = new Date()): EngineResult | null {
+  const store = getStoreInfo(db, now);
+  if (store.openNow || store.hours.outsideHours !== 'message') return null;
+  return {
+    outcome: 'handoff',
+    reply: getActivePersona(db).messages.outsideHours || DEFAULT_OUTSIDE_HOURS_MESSAGE,
+    reason: 'Pesan masuk di luar jam kerja',
+    trace: [],
+    attempts: [],
+    usage: null,
+    model: null,
+  };
 }

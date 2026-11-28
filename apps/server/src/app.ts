@@ -14,7 +14,7 @@ import { UnavailableChannel } from './channel/unavailable.js';
 import type { AppConfig } from './config.js';
 import { ConversationProcessor } from './conversations/processor.js';
 import { openDb } from './db/client.js';
-import { answerWithEngine } from './engine/answer.js';
+import { answerWithEngine, outsideHoursResult } from './engine/answer.js';
 import { HttpError } from './http.js';
 import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connections.js';
 import { EventBus } from './realtime/events.js';
@@ -27,6 +27,7 @@ import { productRoutes } from './routes/products.js';
 import { realtimeRoutes } from './routes/realtime.js';
 import { hasOwner, setupRoutes } from './routes/setup.js';
 import { simulatorRoutes } from './routes/simulator.js';
+import { storeRoutes } from './routes/store.js';
 import { whatsappRoutes } from './routes/whatsapp.js';
 import { createSecretBox, loadSecretKey } from './secrets.js';
 import { getSetting } from './settings.js';
@@ -82,6 +83,7 @@ export async function buildApp(
     debounceMs: opts.debounceMs,
     sleep: opts.sleep,
     generate: async ({ history }) =>
+      outsideHoursResult(db) ??
       (await answerWithEngine({ db, box: secretBox, factory: llmFactory }, { history })).result,
   });
 
@@ -127,6 +129,7 @@ export async function buildApp(
   healthRoutes(app, db);
   authRoutes(app, db);
   productRoutes(app, db);
+  storeRoutes(app, db);
   llmRoutes(app, db, secretBox, llmFactory);
   personaRoutes(app, db, secretBox, llmFactory);
   whatsappRoutes(app, db, channel);

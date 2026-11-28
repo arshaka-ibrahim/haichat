@@ -148,3 +148,13 @@ export const messages = sqliteTable(
     index('messages_unhandled_idx').on(t.conversationId, t.handledAt),
   ],
 );
+
+/** Tanya-jawab yang diisi pemilik; AI mencarinya lewat tool cari_faq. */
+export const faqs = sqliteTable('faqs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  active: integer('active', { mode: 'boolean' }).notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});

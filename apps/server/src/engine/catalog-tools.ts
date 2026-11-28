@@ -1,10 +1,12 @@
-import { formatRupiah, type Product, variantLabel } from '@haichat/shared';
+import { formatRupiah, hoursSummary, type Product, variantLabel } from '@haichat/shared';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
 import type { ToolExecutor, ToolResult } from '../domain/agent.js';
+import { searchFaqs } from '../domain/faq-search.js';
 import type { ToolDefinition } from '../llm/types.js';
 import { getProduct, listCategories, listProducts } from '../products/repo.js';
 import { getSetting } from '../settings.js';
+import { getStoreInfo, listFaqs } from '../store/repo.js';
 
 export const catalogTools: ToolDefinition[] = [
   {
@@ -28,8 +30,19 @@ export const catalogTools: ToolDefinition[] = [
   },
   {
     name: 'info_toko',
-    description: 'Info dasar toko: nama, jenis usaha, zona waktu, dan daftar kategori produk.',
+    description:
+      'Info toko: nama, alamat, link peta, kontak, cara pembayaran, pengiriman, jam kerja, apakah sedang buka, dan kategori produk. Wajib dipakai sebelum menjawab pertanyaan tentang toko.',
     parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'cari_faq',
+    description:
+      'Mencari jawaban di daftar tanya-jawab (FAQ) yang diisi pemilik toko, mis. garansi, retur, cara pesan.',
+    parameters: {
+      type: 'object',
+      properties: { pertanyaan: { type: 'string', description: 'Pertanyaan pelanggan atau kata kuncinya' } },
+      required: ['pertanyaan'],
+    },
   },
 ];
 
@@ -109,18 +122,41 @@ export function createCatalogExecutor(db: Db): ToolExecutor {
       }
       case 'info_toko': {
         const business = getSetting(db, 'business');
+        const store = getStoreInfo(db);
+        const d = store.details;
+        // Kolom kosong dikirim sebagai null + catatan, supaya model tahu harus meneruskan ke admin, bukan menebak.
+        const orNull = (v: string) => (v.trim() ? v.trim() : null);
         return {
           content: JSON.stringify({
             nama: business?.name ?? null,
             jenis: business?.type ?? null,
+            alamat: orNull(d.address),
+            link_peta: orNull(d.mapsUrl),
+            kontak: orNull(d.contact),
+            pembayaran: orNull(d.payment),
+            pengiriman: orNull(d.shipping),
+            catatan_toko: orNull(d.notes),
+            jam_kerja: hoursSummary(store.hours),
+            sedang_buka: store.openNow,
             zona_waktu: business?.timezone ?? null,
             kategori: listCategories(db)
               .filter((c) => c.productCount > 0)
               .map((c) => c.name),
-            catatan:
-              'Alamat, jam buka, pembayaran, dan pengiriman belum tersedia di data. Bila ditanya, teruskan ke admin.',
+            catatan: 'Info yang bernilai null belum diisi pemilik toko. Bila ditanya, katakan akan dicek ke admin.',
           }),
           summary: 'info toko',
+        };
+      }
+      case 'cari_faq': {
+        const { pertanyaan } = z.object({ pertanyaan: z.string().trim().min(1).max(300) }).parse(args);
+        const found = searchFaqs(listFaqs(db, { activeOnly: true }), pertanyaan);
+        return {
+          content: JSON.stringify(
+            found.length
+              ? { faq: found.map((f) => ({ pertanyaan: f.question, jawaban: f.answer })) }
+              : { faq: [], catatan: 'Tidak ada FAQ yang cocok.' },
+          ),
+          summary: found.length ? `${found.length} FAQ: ${found.map((f) => f.question).join('; ')}` : 'tidak ditemukan',
         };
       }
       default:

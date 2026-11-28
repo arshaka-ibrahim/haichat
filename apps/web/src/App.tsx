@@ -14,6 +14,7 @@ import { PersonaPage } from './pages/persona/PersonaPage';
 import { ImportPage } from './pages/products/ImportPage';
 import { ProductEditorPage } from './pages/products/ProductEditorPage';
 import { ProductsPage } from './pages/products/ProductsPage';
+import { StoreInfoPage } from './pages/StoreInfoPage';
 import { WhatsappPage } from './pages/WhatsappPage';
 import { ServerStatus } from './ServerStatus';
 import { Wizard } from './wizard/Wizard';
@@ -84,6 +85,11 @@ function Screen() {
         {canEdit ? (
           <Route path="/persona">
             <PersonaPage />
+          </Route>
+        ) : null}
+        {canEdit ? (
+          <Route path="/info-toko">
+            <StoreInfoPage />
           </Route>
         ) : null}
         {user.role === 'owner' ? (
