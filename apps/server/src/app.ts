@@ -6,17 +6,25 @@ import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { deleteExpiredSessions } from './auth/sessions.js';
 import { generateSetupCode } from './auth/setup-code.js';
+import { BaileysChannel } from './channel/baileys.js';
+import type { ChannelController, ChannelStatus, InboundMessage } from './channel/types.js';
+import { UnavailableChannel } from './channel/unavailable.js';
 import type { AppConfig } from './config.js';
+import { ConversationProcessor } from './conversations/processor.js';
 import { openDb } from './db/client.js';
+import { answerWithEngine } from './engine/answer.js';
 import { HttpError } from './http.js';
 import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connections.js';
+import { EventBus } from './realtime/events.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
 import { llmRoutes } from './routes/llm.js';
 import { personaRoutes } from './routes/persona.js';
 import { productRoutes } from './routes/products.js';
 import { hasOwner, setupRoutes } from './routes/setup.js';
+import { whatsappRoutes } from './routes/whatsapp.js';
 import { createSecretBox, loadSecretKey } from './secrets.js';
+import { getSetting } from './settings.js';
 
 export interface BuildOptions {
   logger?: boolean;
@@ -26,6 +34,15 @@ export interface BuildOptions {
   onSetupCode?: (code: string) => void;
   /** Untuk tes: klien LLM tiruan. */
   llmClientFactory?: LlmClientFactory;
+  /** Untuk tes: kanal tiruan pengganti WhatsApp. */
+  channelFactory?: (handlers: {
+    onMessage: (m: InboundMessage) => Promise<void>;
+    onStatus: (s: ChannelStatus) => void;
+  }) => ChannelController;
+  /** Jeda gabung pesan beruntun (bawaan 4 detik). */
+  debounceMs?: number;
+  /** Untuk tes: jeda baca & mengetik instan. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export async function buildApp(
@@ -35,13 +52,48 @@ export async function buildApp(
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: config.trustProxy ?? false });
   const db = openDb(config.dataDir);
   const secretBox = createSecretBox(loadSecretKey(config.dataDir));
+  const llmFactory = opts.llmClientFactory ?? defaultLlmClientFactory;
+  const events = new EventBus();
+
+  // Kanal & pemroses saling membutuhkan: pesan masuk diteruskan ke pemroses lewat closure.
+  let processor: ConversationProcessor | null = null;
+  const handlers = {
+    onMessage: async (m: InboundMessage) => {
+      await processor?.handleInbound(m);
+    },
+    onStatus: (_s: ChannelStatus) => {},
+  };
+  const channel: ChannelController =
+    opts.channelFactory?.(handlers) ??
+    (config.dataDir === ':memory:'
+      ? new UnavailableChannel()
+      : new BaileysChannel({ authDir: join(config.dataDir, 'wa'), ...handlers }));
+  processor = new ConversationProcessor({
+    db,
+    adapter: channel,
+    events,
+    debounceMs: opts.debounceMs,
+    sleep: opts.sleep,
+    generate: async ({ history }) =>
+      (await answerWithEngine({ db, box: secretBox, factory: llmFactory }, { history })).result,
+  });
 
   deleteExpiredSessions(db);
   const cleanup = setInterval(() => deleteExpiredSessions(db), 6 * 3_600_000);
   cleanup.unref();
   app.addHook('onClose', async () => {
     clearInterval(cleanup);
+    // Pemroses & WhatsApp berhenti dulu, baru database ditutup.
+    processor?.stop();
+    await channel.stop().catch(() => {});
     db.sqlite.close();
+  });
+  app.addHook('onReady', async () => {
+    processor?.start();
+    // Sudah pernah ditautkan: sambungkan lagi otomatis setelah server mulai ulang.
+    if (channel.hasSession() && getSetting(db, 'setup.completedAt')) {
+      channel.start().catch((err) => app.log.warn({ err: (err as Error).message }, 'WhatsApp gagal tersambung'));
+    }
   });
 
   let setupCode: string | null = null;
@@ -67,9 +119,9 @@ export async function buildApp(
   healthRoutes(app, db);
   authRoutes(app, db);
   productRoutes(app, db);
-  const llmFactory = opts.llmClientFactory ?? defaultLlmClientFactory;
   llmRoutes(app, db, secretBox, llmFactory);
   personaRoutes(app, db, secretBox, llmFactory);
+  whatsappRoutes(app, db, channel);
   setupRoutes(
     app,
     db,

@@ -41,7 +41,7 @@ docker logs haichat
 Di panel hosting (Coolify, EasyPanel, dan sejenisnya) kode terlihat di menu log aplikasi. Kode baru dibuat setiap
 server dinyalakan ulang, dan tidak dipakai lagi setelah akun pemilik dibuat.
 
-**Backup**: salin seluruh isi volume `/data`, termasuk `secret.key`. File itu adalah kunci enkripsi API key model AI;
+**Backup**: salin seluruh isi volume `/data`, termasuk `secret.key` dan folder `wa` (sesi WhatsApp; tanpa folder ini nomor perlu ditautkan ulang lewat QR). `secret.key` adalah kunci enkripsi API key model AI;
 tanpa file itu, API key harus diisi ulang setelah pemulihan. Jangan bagikan `secret.key` bersama `app.db`.
 
 Kontainer berjalan sebagai user `node` (UID 1000). Bila memakai folder host sebagai pengganti volume
