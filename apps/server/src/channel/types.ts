@@ -22,6 +22,16 @@ export interface ChannelStatus {
   phone?: string;
 }
 
+/** Adapter yang juga bisa dinyalakan, diputus, dan dipantau (untuk halaman koneksi WhatsApp). */
+export interface ChannelController extends ChannelAdapter {
+  start(): Promise<void>;
+  stop(): Promise<void>;
+  logout(): Promise<void>;
+  hasSession(): boolean;
+  /** Waktu pesan pelanggan terakhir masuk: "tersambung" belum tentu pesan benar-benar masuk. */
+  lastInboundAt(): Date | null;
+}
+
 export interface ChannelAdapter {
   /** `messageId` dibuat pemanggil dan wajib dipakai adapter, supaya gema pesan bisa dikenali. */
   sendText(chatId: string, text: string, opts: { messageId: string }): Promise<void>;

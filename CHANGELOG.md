@@ -4,6 +4,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Koneksi WhatsApp lewat Baileys `7.0.0-rc14` (versi dikunci tepat) di balik `ChannelAdapter`: halaman WhatsApp
+  untuk menautkan nomor lewat QR (dengan batal), status tersambung, nomor tertaut, waktu pesan masuk terakhir, dan
+  putuskan. Sesi di `DATA_DIR/wa`; sambung otomatis saat server mulai bila sudah tertaut; sambung ulang bertahap
+  (1-60 detik); berhenti meminta QR bila tidak di-scan; sesi dihapus bila perangkat diputus dari HP.
+- Pesan WhatsApp masuk kini diproses mesin percakapan dan dijawab AI. Hanya chat pribadi; grup, status, siaran,
+  newsletter, reaksi, dan pesan sistem diabaikan. Log Baileys dibungkam agar isi chat tidak masuk log.
+- Menautkan WhatsApp mensyaratkan persetujuan risiko dan Model AI sudah terhubung.
 - Mesin percakapan (belum tersambung ke WhatsApp): tabel `contacts`, `conversations`, `messages` (migrasi
   `0005_percakapan`), kontrak `ChannelAdapter`, dan pemroses satu-per-chat dengan debounce. Pesan yang masuk saat AI
   bekerja dijawab setelahnya dan diletakkan di akhir riwayat untuk model; antrean = pesan belum terjawab di DB, jadi

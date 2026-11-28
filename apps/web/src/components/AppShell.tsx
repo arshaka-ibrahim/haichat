@@ -15,7 +15,7 @@ const nav = [
   { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
   { href: '/persona', label: 'Persona', icon: <Sparkles />, ready: true, editorOnly: true },
   { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
-  { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: false },
+  { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: true, ownerOnly: true },
   { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: false },
 ];
 

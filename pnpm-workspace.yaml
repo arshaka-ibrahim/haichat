@@ -9,3 +9,15 @@ engineStrict: true
 # Paket yang boleh menjalankan skrip instal (biner esbuild).
 allowBuilds:
   esbuild: true
+  # Sengaja tidak dijalankan: baileys hanya mengecek versi Node (sudah dijamin engines >=24),
+  # protobufjs hanya mengecek alat CLI opsional.
+  baileys: false
+  protobufjs: false
+
+# Baileys mencantumkan sharp (pengolah gambar native) sebagai peer wajib, padahal hanya dipakai untuk thumbnail
+# media. HaiChat belum mengirim media, jadi tidak dipasang supaya image tetap kecil.
+packageExtensions:
+  baileys:
+    peerDependenciesMeta:
+      sharp:
+        optional: true

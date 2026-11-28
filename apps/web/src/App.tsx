@@ -12,6 +12,7 @@ import { PersonaPage } from './pages/persona/PersonaPage';
 import { ImportPage } from './pages/products/ImportPage';
 import { ProductEditorPage } from './pages/products/ProductEditorPage';
 import { ProductsPage } from './pages/products/ProductsPage';
+import { WhatsappPage } from './pages/WhatsappPage';
 import { ServerStatus } from './ServerStatus';
 import { Wizard } from './wizard/Wizard';
 
@@ -79,6 +80,11 @@ function Screen() {
         {user.role === 'owner' ? (
           <Route path="/model-ai">
             <ModelAiPage />
+          </Route>
+        ) : null}
+        {user.role === 'owner' ? (
+          <Route path="/whatsapp">
+            <WhatsappPage />
           </Route>
         ) : null}
         <Route path="/produk/:id">{(p) => <ProductEditorPage id={Number(p.id)} />}</Route>

@@ -13,7 +13,7 @@ const items = [
     text: 'Atur gaya bicara AI dan langsung uji di playground.',
     href: '/persona',
   },
-  { icon: <Smartphone />, title: 'WhatsApp', text: 'Tautkan nomor lewat kode QR.', href: null },
+  { icon: <Smartphone />, title: 'WhatsApp', text: 'Tautkan nomor lewat kode QR.', href: '/whatsapp' },
   { icon: <MessagesSquare />, title: 'Inbox', text: 'Pantau chat dan ambil alih dari AI.', href: null },
 ];
 
