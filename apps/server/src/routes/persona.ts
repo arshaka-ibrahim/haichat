@@ -8,7 +8,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
-import { runAgentTurn } from '../domain/agent.js';
+import { respond } from '../domain/respond.js';
 import { buildSystemPrompt } from '../domain/system-prompt.js';
 import { catalogTools, createCatalogExecutor } from '../engine/catalog-tools.js';
 import { HttpError, parseBody, requireEditor } from '../http.js';
@@ -16,8 +16,11 @@ import type { LlmClientFactory } from '../llm/connections.js';
 import { withLlm } from '../llm/runtime.js';
 import { describeLlmError, LlmError } from '../llm/types.js';
 import { getActivePersona, getPersonaState, restorePersona, savePersona } from '../persona/repo.js';
+import { allProductNames } from '../products/repo.js';
 import type { SecretBox } from '../secrets.js';
 import { getSetting } from '../settings.js';
+
+const DEFAULT_HANDOFF_MESSAGE = 'Baik, pertanyaannya saya teruskan ke admin ya. Mohon ditunggu sebentar.';
 
 const previewSchema = z.object({ persona: personaSchema.optional() });
 
@@ -52,11 +55,8 @@ export function personaRoutes(app: FastifyInstance, db: Db, box: SecretBox, fact
     async (req): Promise<PlaygroundResponse> => {
       const body = parseBody(playgroundRequestSchema, req.body);
       if (body.messages.at(-1)?.from !== 'customer') throw new HttpError(400, 'Pesan terakhir harus dari pelanggan');
-      const systemPrompt = buildSystemPrompt(
-        body.persona ?? getActivePersona(db),
-        getSetting(db, 'business'),
-        new Date(),
-      );
+      const persona = body.persona ?? getActivePersona(db);
+      const systemPrompt = buildSystemPrompt(persona, getSetting(db, 'business'), new Date());
       const history = body.messages.map((m) =>
         m.from === 'customer'
           ? { role: 'user' as const, content: m.text }
@@ -64,10 +64,21 @@ export function personaRoutes(app: FastifyInstance, db: Db, box: SecretBox, fact
       );
       try {
         const { result, usedFallback } = await withLlm(db, box, factory, (client) =>
-          runAgentTurn({ client, systemPrompt, history, tools: catalogTools, executeTool: createCatalogExecutor(db) }),
+          respond({
+            client,
+            systemPrompt,
+            history,
+            tools: catalogTools,
+            executeTool: createCatalogExecutor(db),
+            catalogNames: allProductNames(db),
+            handedOffMessage: persona.messages.handedOff || DEFAULT_HANDOFF_MESSAGE,
+          }),
         );
         return {
-          reply: result.reply || '(model tidak menulis balasan)',
+          outcome: result.outcome,
+          bubbles: result.outcome === 'reply' ? result.bubbles : [{ text: result.reply, typingMs: 1_000 }],
+          handoffReason: result.outcome === 'handoff' ? result.reason : null,
+          attempts: result.attempts,
           trace: result.trace,
           model: result.model,
           usedFallback,

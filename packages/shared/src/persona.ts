@@ -155,10 +155,20 @@ export const traceStepSchema = z.object({
 });
 export type TraceStep = z.infer<typeof traceStepSchema>;
 
+export const validationIssueSchema = z.object({
+  kind: z.enum(['harga', 'persen', 'promo', 'produk']),
+  detail: z.string(),
+});
+
 export const playgroundResponseSchema = z.object({
-  reply: z.string(),
+  outcome: z.enum(['reply', 'handoff']),
+  /** Balasan dipecah seperti yang akan dikirim ke WhatsApp. */
+  bubbles: z.array(z.object({ text: z.string(), typingMs: z.number().int() })),
+  handoffReason: z.string().nullable(),
+  /** Draf yang ditolak pemeriksa sebelum balasan akhir. */
+  attempts: z.array(z.object({ draft: z.string(), issues: z.array(validationIssueSchema) })),
   trace: z.array(traceStepSchema),
-  model: z.string(),
+  model: z.string().nullable(),
   usedFallback: z.boolean(),
   usage: z.object({ promptTokens: z.number(), completionTokens: z.number() }).nullable(),
 });

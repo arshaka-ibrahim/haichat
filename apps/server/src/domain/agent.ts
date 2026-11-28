@@ -17,6 +17,8 @@ export interface AgentResult {
   model: string;
   /** Semua hasil tool pada giliran ini; dipakai validator (bagian 5) untuk mencocokkan harga & nama produk. */
   toolOutputs: string[];
+  /** Pesan yang ditambahkan selama giliran ini (panggilan & hasil tool), tanpa balasan akhir. */
+  transcript: ChatMessage[];
 }
 
 export const MAX_TOOL_ROUNDS = 4;
@@ -59,7 +61,14 @@ export async function runAgentTurn(opts: {
 
     if (!allowTools || res.toolCalls.length === 0) {
       const usage = hasUsage ? { promptTokens, completionTokens } : null;
-      return { reply: (res.content ?? '').trim(), trace, usage, model, toolOutputs };
+      return {
+        reply: (res.content ?? '').trim(),
+        trace,
+        usage,
+        model,
+        toolOutputs,
+        transcript: messages.slice(opts.history.length + 1),
+      };
     }
 
     messages.push({ role: 'assistant', content: res.content, toolCalls: res.toolCalls });

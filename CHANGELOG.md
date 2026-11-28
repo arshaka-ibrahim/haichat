@@ -4,6 +4,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Validator anti-halusinasi sebelum balasan dikirim: nominal harga (Rp45.000, 45rb, 45 ribu, 1,5 juta), persen,
+  kata promo (diskon, gratis ongkir, cashback, voucher, bonus, dll. kecuali disangkal), dan nama produk harus ada
+  di hasil tool atau balasan sebelumnya. Ditolak → model menulis ulang sekali dengan umpan balik; ditolak lagi →
+  chat diserahkan ke staf dengan pesan baku.
+- Handoff ke staf: tool `serahkan_ke_staf` untuk model, dan pemicu wajib tanpa memanggil model (refund/retur,
+  komplain, minta bicara dengan admin/orang, grosir atau jumlah besar).
+- Humanizer: balasan dipecah 1-3 bubble dengan jeda baca 1-3 detik dan jeda mengetik ±40 karakter/detik (1-8 detik).
+- Playground menampilkan bubble seperti di WhatsApp, draf yang ditolak pemeriksa beserta alasannya, dan catatan
+  saat chat diteruskan ke admin.
+
+### Diperbaiki
+- Percakapan di playground tidak lagi hilang saat persona disimpan.
 - Persona AI lewat formulir terbimbing: identitas, gaya bicara (sapaan, nada, emoji, panjang balasan), tugas, boleh,
   tidak boleh, kapan diteruskan ke admin, pesan baku, dan contoh percakapan. Template per jenis usaha (umum,
   fashion, makanan, jasa), pratinjau instruksi untuk AI, riwayat versi dengan pemulihan.
