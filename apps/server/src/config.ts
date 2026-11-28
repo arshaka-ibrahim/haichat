@@ -1,0 +1,24 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export interface AppConfig {
+  port: number;
+  host: string;
+  dataDir: string;
+  /** Folder hasil build frontend. null = tidak menyajikan web (saat dev, web dilayani Vite). */
+  webDir: string | null;
+}
+
+// Hasil build web di monorepo: apps/web/dist. Image Docker memakai susunan folder yang sama.
+const defaultWebDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const webDir = env.WEB_DIR ? resolve(env.WEB_DIR) : defaultWebDir;
+  return {
+    port: Number(env.PORT ?? 3000),
+    host: env.HOST ?? '0.0.0.0',
+    dataDir: resolve(env.DATA_DIR ?? './data'),
+    webDir: existsSync(webDir) ? webDir : null,
+  };
+}
