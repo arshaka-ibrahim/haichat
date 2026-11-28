@@ -39,6 +39,19 @@ export async function startFakeLlm(opts: FakeLlmOptions = {}) {
     if (toolResult?.content) {
       const data = JSON.parse(toolResult.content) as { produk?: { nama: string; varian: { harga: string }[] }[] };
       const p = data.produk?.[0];
+      // Skenario uji validator: ditanya diskon, "model" mengarang; setelah ditegur pemeriksa, menjawab jujur.
+      const users = body.messages.filter((m) => m.role === 'user').map((m) => m.content ?? '');
+      const corrected = users.at(-1)?.includes('PEMERIKSA');
+      if (users.some((u) => /diskon/i.test(u)) && p) {
+        const content = corrected
+          ? `Maaf Kak, saat ini tidak ada diskon. ${p.nama} harganya ${p.varian[0]?.harga}.`
+          : `Lagi ada diskon 20% Kak! ${p.nama} jadi cuma Rp10.000.`;
+        return {
+          model: body.model,
+          choices: [{ message: { content } }],
+          usage: { prompt_tokens: 90, completion_tokens: 15 },
+        };
+      }
       return {
         model: body.model,
         choices: [

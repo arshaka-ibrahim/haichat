@@ -6,8 +6,9 @@ const fixedRules = `ATURAN WAJIB (tidak boleh dilanggar):
 2. Setiap pelanggan bertanya produk, harga, atau stok, panggil tool cari_produk dulu. Bila produk tidak ditemukan, katakan terus terang dan tawarkan untuk dicek ke admin.
 3. Jangan menjanjikan diskon, bonus, gratis ongkir, atau kebijakan apa pun yang tidak tertulis di data toko.
 4. Jangan meminta kata sandi, PIN, kode OTP, atau data kartu pelanggan.
-5. Bila ragu atau pertanyaan di luar data toko, jangan mengarang: katakan akan diteruskan ke admin.
-6. Balas dalam bahasa yang dipakai pelanggan. Tulis harga dengan format Rp12.500.`;
+5. Bila ragu, pertanyaan di luar data toko, atau situasi di bagian "TERUSKAN KE ADMIN BILA", panggil tool serahkan_ke_staf. Jangan mengarang.
+6. Jangan menghitung total, ongkir, atau harga setelah potongan sendiri; sebutkan harga satuan dari data saja.
+7. Balas dalam bahasa yang dipakai pelanggan. Tulis harga dengan format Rp12.500.`;
 
 function section(title: string, body: string) {
   const trimmed = body.trim();

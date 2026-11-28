@@ -242,3 +242,12 @@ export function findProductIdsByName({ db }: Db, names: string[]): Map<string, n
     .all();
   return new Map(rows.map((r) => [r.name.toLowerCase(), r.id]));
 }
+
+/** Semua nama produk (semua status), untuk validator yang mendeteksi produk disebut tanpa dicari. */
+export function allProductNames({ db }: Db): string[] {
+  return db
+    .select({ name: products.name })
+    .from(products)
+    .all()
+    .map((r) => r.name);
+}

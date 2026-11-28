@@ -1,5 +1,5 @@
-import type { Persona, PlaygroundMessage, TraceStep } from '@haichat/shared';
-import { Database, Loader2, RotateCcw, Send } from 'lucide-react';
+import type { Persona, PlaygroundMessage, PlaygroundResponse, TraceStep } from '@haichat/shared';
+import { Database, Loader2, RotateCcw, Send, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
@@ -9,14 +9,19 @@ import { usePlayground } from '@/lib/persona';
 import { cn } from '@/lib/utils';
 
 export interface Bubble extends PlaygroundMessage {
+  /** Balasan AI dipecah seperti yang akan terkirim di WhatsApp. */
+  parts?: string[];
   trace?: TraceStep[];
+  attempts?: PlaygroundResponse['attempts'];
+  handoffReason?: string | null;
   meta?: string;
 }
 
 const suggestions = ['Kak, kaos polos ukuran XL ada?', 'Celana jogger harganya berapa?', 'Ada diskon nggak kak?'];
 
-/** Uji persona yang sedang diedit tanpa WhatsApp. Jawaban memakai model & data produk sungguhan. */
-/** Percakapan disimpan di komponen induk supaya tidak hilang saat persona disimpan. */
+/**
+ * Uji persona yang sedang diedit tanpa WhatsApp. Jawaban memakai model & data produk sungguhan.
+ * Percakapan disimpan di komponen induk supaya tidak hilang saat persona disimpan. */
 export function Playground({
   persona,
   dirty,
@@ -52,9 +57,12 @@ export function Playground({
             ...b,
             {
               from: 'ai',
-              text: r.reply,
+              text: r.bubbles.map((x) => x.text).join('\n\n'),
+              parts: r.bubbles.map((x) => x.text),
               trace: r.trace,
-              meta: `${r.model}${r.usedFallback ? ' (cadangan)' : ''}${r.usage ? ` · ${r.usage.promptTokens + r.usage.completionTokens} token` : ''}`,
+              attempts: r.attempts,
+              handoffReason: r.handoffReason,
+              meta: `${r.model ?? 'tanpa model'}${r.usedFallback ? ' (cadangan)' : ''}${r.usage ? ` · ${r.usage.promptTokens + r.usage.completionTokens} token` : ''}`,
             },
           ]),
         onError: (err) =>
@@ -105,14 +113,41 @@ export function Playground({
         {bubbles.map((b, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: percakapan hanya bertambah di akhir.
           <div key={i} className={cn('flex flex-col gap-1', b.from === 'customer' ? 'items-end' : 'items-start')}>
-            <p
-              className={cn(
-                'max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm',
-                b.from === 'customer' ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm bg-muted',
-              )}
-            >
-              {b.text}
-            </p>
+            {(b.parts ?? [b.text]).map((part, k) => (
+              <p
+                // biome-ignore lint/suspicious/noArrayIndexKey: bubble satu balasan tidak berubah urutan.
+                key={k}
+                className={cn(
+                  'max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm',
+                  b.from === 'customer' ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm bg-muted',
+                )}
+              >
+                {part}
+              </p>
+            ))}
+            {b.handoffReason ? (
+              <p className="flex max-w-[85%] items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
+                <UserRound className="mt-0.5 size-3.5 shrink-0" />
+                <span>Chat diteruskan ke admin, AI berhenti di chat ini. Alasan: {b.handoffReason}</span>
+              </p>
+            ) : null}
+            {b.attempts?.length ? (
+              <details className="max-w-[85%] text-xs text-muted-foreground">
+                <summary className="cursor-pointer select-none">
+                  <ShieldCheck className="mr-1 inline size-3 text-primary" />
+                  Pemeriksa menolak {b.attempts.length} draf
+                </summary>
+                <ul className="mt-1 grid gap-2 pl-4">
+                  {b.attempts.map((a, j) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: urutan draf tetap.
+                    <li key={j}>
+                      <p className="line-through">{a.draft}</p>
+                      <p className="text-destructive">{a.issues.map((x) => x.detail).join('; ')}</p>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
             {b.from === 'ai' ? (
               <details className="max-w-[85%] text-xs text-muted-foreground">
                 <summary className="cursor-pointer select-none">

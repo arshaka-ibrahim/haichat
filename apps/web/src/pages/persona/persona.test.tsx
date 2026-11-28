@@ -39,7 +39,15 @@ describe('playground', () => {
   it('mengirim persona yang sedang diedit dan menampilkan data yang dipakai AI', async () => {
     const calls = mockFetch(() => ({
       body: {
-        reply: 'Celana Jogger Santai harganya Rp75.000 Kak.',
+        outcome: 'reply',
+        bubbles: [{ text: 'Celana Jogger Santai harganya Rp75.000 Kak.', typingMs: 1000 }],
+        handoffReason: null,
+        attempts: [
+          {
+            draft: 'Lagi diskon 20% Kak',
+            issues: [{ kind: 'promo', detail: 'menyebut "diskon" padahal tidak ada di data toko' }],
+          },
+        ],
         trace: [{ tool: 'cari_produk', arguments: '{"kata":"celana"}', summary: '1 produk: Celana Jogger Santai' }],
         model: 'model-uji',
         usedFallback: false,
@@ -52,6 +60,7 @@ describe('playground', () => {
 
     expect(await screen.findByText('Celana Jogger Santai harganya Rp75.000 Kak.')).toBeInTheDocument();
     expect(screen.getByText(/Data yang dipakai \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText('Pemeriksa menolak 1 draf')).toBeInTheDocument();
     expect(calls[0]?.body).toMatchObject({
       messages: [{ from: 'customer', text: 'harga celana?' }],
       persona: { aiName: 'Rani' },

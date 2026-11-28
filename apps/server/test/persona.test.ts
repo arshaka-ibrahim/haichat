@@ -120,13 +120,45 @@ describe('persona & playground', () => {
       payload: { messages: [{ from: 'customer', text: 'Celana Jogger harga berapa?' }] },
     });
     const body = playgroundResponseSchema.parse(res.json());
-    expect(body.reply).toBe('Celana Jogger Santai harganya Rp75.000 Kak.');
+    expect(body.outcome).toBe('reply');
+    expect(body.bubbles.map((b) => b.text)).toEqual(['Celana Jogger Santai harganya Rp75.000 Kak.']);
     expect(body.trace[0]).toMatchObject({ tool: 'cari_produk', summary: '1 produk: Celana Jogger Santai' });
     expect(body.usedFallback).toBe(false);
 
     // Prompt sistem yang dikirim ke model memuat aturan wajib.
     const sent = fake.seen.find((s) => s.body)?.body as { messages: { role: string; content: string }[] };
     expect(sent.messages[0]?.content).toContain('ATURAN WAJIB');
+  });
+
+  it('diskon karangan ditolak pemeriksa dan pelanggan menerima jawaban jujur', async () => {
+    await connect();
+    await app.inject({ method: 'POST', url: '/api/demo/products', headers });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/playground',
+      headers,
+      payload: { messages: [{ from: 'customer', text: 'Topi bucket ada diskon nggak?' }] },
+    });
+    const body = playgroundResponseSchema.parse(res.json());
+    expect(body.outcome).toBe('reply');
+    expect(body.attempts[0]?.draft).toContain('diskon 20%');
+    expect(body.attempts[0]?.issues.map((i) => i.kind).sort()).toEqual(['harga', 'persen', 'promo']);
+    expect(body.bubbles.map((b) => b.text).join(' ')).toBe(
+      'Maaf Kak, saat ini tidak ada diskon. Topi Bucket Mini harganya Rp35.000.',
+    );
+  });
+
+  it('permintaan refund langsung diserahkan ke staf', async () => {
+    await connect();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/playground',
+      headers,
+      payload: { messages: [{ from: 'customer', text: 'Saya mau refund kak' }] },
+    });
+    const body = playgroundResponseSchema.parse(res.json());
+    expect(body.outcome).toBe('handoff');
+    expect(body.handoffReason).toContain('refund');
   });
 
   it('beralih ke model cadangan bila model utama tidak bisa dihubungi', async () => {
