@@ -1,6 +1,6 @@
 # Arsitektur HaiChat
 
-> v0.1 (2026-11-28), Fase 0. Keputusan: `adr/0001`-`0003`.
+> v0.1 (2026-11-28). Keputusan: `adr/0001`-`0004`.
 
 ## 1. Tujuan & batasan
 - CS AI WhatsApp yang **natural, ramah, berorientasi closing, dan tidak mengarang**, untuk satu usaha per instalasi.
