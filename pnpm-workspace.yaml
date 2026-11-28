@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Versi dependensi selalu dikunci tepat (ADR 0001).
+saveExact: true
+engineStrict: true
+
+# Paket yang boleh menjalankan skrip instal (biner esbuild).
+allowBuilds:
+  esbuild: true

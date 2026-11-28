@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>HaiChat</title>
+  <rect width="512" height="512" rx="112" fill="#16a34a"/>
+  <path d="M256 120c-82.8 0-150 58.2-150 130 0 32.6 13.9 62.4 36.8 85.2L128 392l66.4-24.4c18.9 7.4 39.8 11.4 61.6 11.4 82.8 0 150-58.2 150-130S338.8 120 256 120z" fill="#fff"/>
+  <circle cx="200" cy="250" r="18" fill="#16a34a"/>
+  <circle cx="256" cy="250" r="18" fill="#16a34a"/>
+  <circle cx="312" cy="250" r="18" fill="#16a34a"/>
+</svg>
