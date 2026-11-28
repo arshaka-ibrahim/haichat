@@ -1,6 +1,6 @@
 import type { SetupStatus, User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bot, Home, LogOut, MessagesSquare, Package, Smartphone } from 'lucide-react';
+import { Bot, Home, LogOut, MessagesSquare, Package, Smartphone, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Link, useLocation } from 'wouter';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 const nav = [
   { href: '/', label: 'Beranda', icon: <Home />, ready: true },
   { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
+  { href: '/persona', label: 'Persona', icon: <Sparkles />, ready: true, editorOnly: true },
   { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
   { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: false },
   { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: false },
@@ -31,7 +32,9 @@ export function AppShell({ user, status, children }: { user: User; status: Setup
     onSuccess: () => queryClient.setQueryData(queryKeys.me, { user: null }),
     onError: (err) => toast.error(errorMessage(err)),
   });
-  const visible = nav.filter((item) => !item.ownerOnly || user.role === 'owner');
+  const visible = nav.filter(
+    (item) => (!item.ownerOnly || user.role === 'owner') && (!item.editorOnly || user.role !== 'agent'),
+  );
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">

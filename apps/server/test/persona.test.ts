@@ -1,0 +1,147 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { personaStateSchema, personaTemplates, playgroundResponseSchema } from '@haichat/shared';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { openDb } from '../src/db/client.js';
+import { createCatalogExecutor } from '../src/engine/catalog-tools.js';
+import { demoProductRows } from '../src/products/demo-data.js';
+import { applyImport } from '../src/products/import-service.js';
+import { startFakeLlm } from './fake-llm.js';
+import { owner, sessionCookie, TEST_SETUP_CODE } from './helpers.js';
+
+const tmp = mkdtempSync(join(tmpdir(), 'haichat-persona-'));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+describe('tool katalog', () => {
+  const db = openDb(':memory:');
+  applyImport(db, demoProductRows);
+  const run = createCatalogExecutor(db);
+
+  it('menemukan produk dari kalimat pelanggan dan memformat harga', async () => {
+    const res = await run('cari_produk', { kata: 'kaos polos anak ukuran xl' });
+    const data = JSON.parse(res.content);
+    expect(data.produk[0].nama).toBe('Kaos Polos Katun Ceria');
+    const xl = data.produk[0].varian.find((v: { varian: string }) => v.varian === 'XL');
+    expect(xl).toEqual({ varian: 'XL', harga: 'Rp50.000', stok: 'habis' });
+  });
+
+  it('memberi tahu model bila produk tidak ada', async () => {
+    const res = await run('cari_produk', { kata: 'sepeda listrik' });
+    expect(JSON.parse(res.content).produk).toEqual([]);
+    expect(res.summary).toBe('tidak ditemukan');
+  });
+
+  it('stok tidak dilacak dibaca sebagai tersedia', async () => {
+    const data = JSON.parse((await run('cari_produk', { kata: 'kaus kaki' })).content);
+    expect(data.produk[0].varian[0].stok).toBe('tersedia');
+  });
+});
+
+describe('persona & playground', () => {
+  let app: FastifyInstance;
+  let headers: { cookie: string };
+  let fake: Awaited<ReturnType<typeof startFakeLlm>>;
+  const dataDir = join(tmp, 'app');
+
+  beforeEach(async () => {
+    rmSync(dataDir, { recursive: true, force: true });
+    fake = await startFakeLlm();
+    app = await buildApp({ dataDir, webDir: null }, { setupCode: TEST_SETUP_CODE, onSetupCode: () => {} });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/setup/owner',
+      payload: { ...owner, setupCode: TEST_SETUP_CODE },
+    });
+    headers = { cookie: sessionCookie(res) };
+  });
+  afterEach(async () => {
+    await app.close();
+    await fake.close();
+  });
+
+  async function connect(url = fake.url, role = 'primary') {
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/api/llm/${role}`,
+      headers,
+      payload: { preset: 'custom', baseUrl: url, apiKey: 'sk-uji-1234', model: 'model-a' },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+  }
+
+  it('menyimpan persona sebagai versi, tanpa versi baru bila isinya sama, dan bisa dipulihkan', async () => {
+    const p1 = { ...personaTemplates.umum.persona, aiName: 'Rani' };
+    await app.inject({ method: 'PUT', url: '/api/persona', headers, payload: p1 });
+    await app.inject({ method: 'PUT', url: '/api/persona', headers, payload: p1 });
+    await app.inject({ method: 'PUT', url: '/api/persona', headers, payload: { ...p1, aiName: 'Dewi' } });
+
+    let state = personaStateSchema.parse((await app.inject({ method: 'GET', url: '/api/persona', headers })).json());
+    expect(state.history.map((h) => h.aiName)).toEqual(['Dewi', 'Rani']);
+    expect(state.current?.createdBy).toBe(owner.name);
+
+    const oldId = state.history[1]?.id;
+    await app.inject({ method: 'POST', url: `/api/persona/restore/${oldId}`, headers });
+    state = personaStateSchema.parse((await app.inject({ method: 'GET', url: '/api/persona', headers })).json());
+    expect(state.current?.persona.aiName).toBe('Rani');
+    expect(state.history).toHaveLength(3);
+  });
+
+  it('pratinjau prompt memakai persona yang sedang diedit', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/persona/preview',
+      headers,
+      payload: { persona: { ...personaTemplates.jasa.persona, aiName: 'Bima' } },
+    });
+    expect(res.json().prompt).toContain('Kamu adalah Bima');
+  });
+
+  it('playground meminta model diatur dulu', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/playground',
+      headers,
+      payload: { messages: [{ from: 'customer', text: 'halo' }] },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toContain('Model AI');
+  });
+
+  it('menjawab tanya harga dari data produk lewat tool', async () => {
+    await connect();
+    await app.inject({ method: 'POST', url: '/api/demo/products', headers });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/playground',
+      headers,
+      payload: { messages: [{ from: 'customer', text: 'Celana Jogger harga berapa?' }] },
+    });
+    const body = playgroundResponseSchema.parse(res.json());
+    expect(body.reply).toBe('Celana Jogger Santai harganya Rp75.000 Kak.');
+    expect(body.trace[0]).toMatchObject({ tool: 'cari_produk', summary: '1 produk: Celana Jogger Santai' });
+    expect(body.usedFallback).toBe(false);
+
+    // Prompt sistem yang dikirim ke model memuat aturan wajib.
+    const sent = fake.seen.find((s) => s.body)?.body as { messages: { role: string; content: string }[] };
+    expect(sent.messages[0]?.content).toContain('ATURAN WAJIB');
+  });
+
+  it('beralih ke model cadangan bila model utama tidak bisa dihubungi', async () => {
+    const dead = await startFakeLlm();
+    const deadUrl = dead.url;
+    await dead.close();
+    await connect(deadUrl);
+    await connect(fake.url, 'fallback');
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/playground',
+      headers,
+      payload: { messages: [{ from: 'customer', text: 'topi' }] },
+    });
+    const body = playgroundResponseSchema.parse(res.json());
+    expect(body.usedFallback).toBe(true);
+  }, 15_000);
+});

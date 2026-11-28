@@ -29,6 +29,13 @@
       "when": 1795865742816,
       "tag": "0003_koneksi_ai",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795867212377,
+      "tag": "0004_persona",
+      "breakpoints": true
     }
   ]
 }

@@ -25,23 +25,42 @@ export async function startFakeLlm(opts: FakeLlmOptions = {}) {
   app.get('/v1/models', async () => ({ data: [{ id: 'model-b' }, { id: 'model-a' }] }));
 
   app.post('/v1/chat/completions', async (req, reply) => {
-    const body = req.body as { model: string; tools?: unknown[]; messages: { content: string }[] };
+    const body = req.body as {
+      model: string;
+      tools?: { function: { name: string } }[];
+      messages: { role: string; content: string | null }[];
+    };
     const last = seen.at(-1);
     if (last) last.body = body;
     if (body.model === 'tidak-ada') return reply.code(404).send({ error: { message: 'model not found' } });
-    if (body.tools?.length && !opts.noTools) {
+
+    // Setelah menerima hasil tool, "model" menjawab dengan menyalin harga pertama dari hasil itu.
+    const toolResult = [...body.messages].reverse().find((m) => m.role === 'tool');
+    if (toolResult?.content) {
+      const data = JSON.parse(toolResult.content) as { produk?: { nama: string; varian: { harga: string }[] }[] };
+      const p = data.produk?.[0];
       return {
         model: body.model,
         choices: [
           {
             message: {
-              content: null,
-              tool_calls: [
-                { id: 'call_1', type: 'function', function: { name: 'cek_harga', arguments: '{"produk":"Kaos Uji"}' } },
-              ],
+              content: p ? `${p.nama} harganya ${p.varian[0]?.harga} Kak.` : 'Maaf Kak, produknya tidak ada.',
             },
           },
         ],
+        usage: { prompt_tokens: 80, completion_tokens: 12 },
+      };
+    }
+
+    if (body.tools?.length && !opts.noTools) {
+      const names = body.tools.map((t) => t.function.name);
+      const lastUser = [...body.messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+      const call = names.includes('cari_produk')
+        ? { name: 'cari_produk', arguments: JSON.stringify({ kata: lastUser.replace(/harga|berapa|\?/gi, '').trim() }) }
+        : { name: 'cek_harga', arguments: '{"produk":"Kaos Uji"}' };
+      return {
+        model: body.model,
+        choices: [{ message: { content: null, tool_calls: [{ id: 'call_1', type: 'function', function: call }] } }],
         usage: { prompt_tokens: 50, completion_tokens: 10 },
       };
     }

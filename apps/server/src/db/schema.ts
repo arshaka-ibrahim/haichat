@@ -82,3 +82,11 @@ export const llmConnections = sqliteTable('llm_connections', {
   model: text('model').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
+
+/** Riwayat persona: setiap simpan menjadi versi baru, versi terbaru yang dipakai. */
+export const personaVersions = sqliteTable('persona_versions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  data: text('data', { mode: 'json' }).$type<import('@haichat/shared').Persona>().notNull(),
+  createdAt: text('created_at').notNull(),
+  createdBy: text('created_by'),
+});
