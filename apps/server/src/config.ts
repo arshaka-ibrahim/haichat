@@ -8,6 +8,11 @@ export interface AppConfig {
   dataDir: string;
   /** Folder hasil build frontend. null = tidak menyajikan web (saat dev, web dilayani Vite). */
   webDir: string | null;
+  /**
+   * Percayai header X-Forwarded-* (IP & protokol asli). Aktifkan hanya bila server di belakang reverse proxy;
+   * tanpa proxy, siapa pun bisa memalsukan IP dan melewati batas percobaan login.
+   */
+  trustProxy: boolean | string;
 }
 
 // Hasil build web di monorepo: apps/web/dist. Image Docker memakai susunan folder yang sama.
@@ -20,5 +25,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     host: env.HOST ?? '0.0.0.0',
     dataDir: resolve(env.DATA_DIR ?? './data'),
     webDir: existsSync(webDir) ? webDir : null,
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
   };
+}
+
+/** "true" = percayai semua proxy; daftar IP/CIDR dipisah koma = hanya proxy itu; selain itu mati. */
+function parseTrustProxy(value: string | undefined): boolean | string {
+  if (!value || value === 'false') return false;
+  if (value === 'true') return true;
+  return value;
 }

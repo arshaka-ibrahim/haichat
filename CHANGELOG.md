@@ -4,6 +4,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Akun pemilik: dibuat di wizard dengan kode setup dari log server, kata sandi di-hash argon2id (bawaan Node),
+  sesi lewat cookie httpOnly (token disimpan sebagai hash), login/keluar, batas 10 percobaan per menit.
+- Variabel `TRUST_PROXY` untuk instalasi di belakang reverse proxy (bawaan mati agar batas percobaan tidak bisa dilewati).
+- ADR 0004: akun pemilik, kode setup, dan sesi.
+- Wizard pengaturan awal kini menyimpan data: akun pemilik, info bisnis (nama, jenis, zona waktu), persetujuan
+  risiko WhatsApp, dan status selesai. Wizard melanjutkan dari langkah terakhir bila halaman dibuka ulang.
+- Halaman masuk dan panel sementara setelah pengaturan awal selesai. Notifikasi toast untuk setiap aksi.
+- Tabel `users` dan `sessions` (migrasi `0001_akun_sesi`).
 - Fondasi dokumentasi: README, ARCHITECTURE.md, ADR 0001 (stack TypeScript satu proses + SQLite),
   ADR 0002 (WhatsApp lewat Baileys), ADR 0003 (frontend React + shadcn/ui + Motion), lisensi MIT.
 - Kerangka monorepo pnpm: `apps/server`, `apps/web`, `packages/shared`.

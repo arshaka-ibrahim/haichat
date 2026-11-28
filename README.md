@@ -31,6 +31,16 @@ docker run -d --name haichat --restart unless-stopped \
 Buka `http://IP-SERVER:3000`. Semua data (database, sesi WhatsApp, media) tersimpan di volume `haichat-data`
 (folder `/data` di dalam kontainer), jadi aman saat image diperbarui. Image tersedia untuk amd64 dan arm64.
 
+Saat pertama dibuka, wizard meminta **kode setup**. Kode ini dicetak di log server supaya hanya pemilik server
+yang bisa membuat akun pemilik:
+
+```bash
+docker logs haichat
+```
+
+Di panel hosting (Coolify, EasyPanel, dan sejenisnya) kode terlihat di menu log aplikasi. Kode baru dibuat setiap
+server dinyalakan ulang, dan tidak dipakai lagi setelah akun pemilik dibuat.
+
 Kontainer berjalan sebagai user `node` (UID 1000). Bila memakai folder host sebagai pengganti volume
 (`-v /srv/haichat:/data`), pastikan folder itu bisa ditulis UID 1000: `sudo chown 1000:1000 /srv/haichat`.
 
@@ -55,7 +65,8 @@ pnpm start        # jalankan hasil build di http://localhost:3000
 | `packages/shared` | Skema zod & tipe yang dipakai server dan web |
 
 Variabel lingkungan server: `PORT` (bawaan 3000), `DATA_DIR` (bawaan `./data`, di Docker `/data`),
-`WEB_DIR` (bawaan `apps/web/dist`). Setelah mengubah `apps/server/src/db/schema.ts`, buat migrasi dengan
+`WEB_DIR` (bawaan `apps/web/dist`), `TRUST_PROXY` (bawaan mati; isi `true` atau IP proxy bila HaiChat dipasang
+di belakang reverse proxy seperti Caddy, supaya IP asli & HTTPS terbaca dan cookie login ditandai `Secure`). Setelah mengubah `apps/server/src/db/schema.ts`, buat migrasi dengan
 `pnpm db:generate`; migrasi dijalankan otomatis saat server mulai.
 
 ## Lisensi
