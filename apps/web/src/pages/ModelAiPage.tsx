@@ -1,0 +1,312 @@
+import {
+  type LlmConnection,
+  type LlmPresetId,
+  type LlmRole,
+  llmConnectionInputSchema,
+  llmPresetIds,
+  llmPresets,
+} from '@haichat/shared';
+import { CheckCircle2, ExternalLink, ListRestart, Loader2, Save, Trash2, XCircle, Zap } from 'lucide-react';
+import { useState } from 'react';
+import { PageHeader } from '@/components/AppShell';
+import { FormField } from '@/components/FormField';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { errorMessage } from '@/lib/api';
+import { useDeleteLlm, useLlmModels, useLlmSettings, useSaveLlm, useTestLlm } from '@/lib/llm';
+import { cn } from '@/lib/utils';
+import { selectClass } from './products/ProductsPage';
+
+export function ModelAiPage() {
+  const settings = useLlmSettings();
+  const [showFallback, setShowFallback] = useState(false);
+
+  return (
+    <div className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-6">
+      <PageHeader
+        title="Model AI"
+        description="HaiChat memakai model AI pilihan Anda. Biaya pemakaian ditagih penyedia ke akun Anda."
+      />
+      {settings.isPending ? (
+        <div className="grid place-items-center py-12" role="status" aria-label="Memuat">
+          <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : settings.isError ? (
+        <p className="text-sm text-destructive">{errorMessage(settings.error)}</p>
+      ) : (
+        <>
+          <ConnectionCard
+            key={settings.data.primary?.updatedAt ?? 'primary'}
+            slot="primary"
+            title="Model utama"
+            description="Dipakai untuk menjawab semua chat pelanggan."
+            current={settings.data.primary}
+          />
+          {settings.data.fallback || showFallback ? (
+            <ConnectionCard
+              key={settings.data.fallback?.updatedAt ?? 'fallback'}
+              slot="fallback"
+              title="Model cadangan"
+              description="Dipakai otomatis bila model utama gagal atau kuotanya habis."
+              current={settings.data.fallback}
+              onCancel={settings.data.fallback ? undefined : () => setShowFallback(false)}
+            />
+          ) : settings.data.primary ? (
+            <Button variant="outline" className="justify-self-start" onClick={() => setShowFallback(true)}>
+              Tambah model cadangan (opsional)
+            </Button>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+interface Draft {
+  preset: LlmPresetId;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
+
+function ConnectionCard({
+  slot: role,
+  title,
+  description,
+  current,
+  onCancel,
+}: {
+  slot: LlmRole;
+  title: string;
+  description: string;
+  current: LlmConnection | null;
+  onCancel?: () => void;
+}) {
+  const [draft, setDraft] = useState<Draft>(() =>
+    current
+      ? { preset: current.preset, baseUrl: current.baseUrl, apiKey: '', model: current.model }
+      : { preset: 'openai', baseUrl: llmPresets.openai.baseUrl, apiKey: '', model: '' },
+  );
+  const [error, setError] = useState<string>();
+  const save = useSaveLlm(role);
+  const remove = useDeleteLlm(role);
+  const test = useTestLlm();
+  const models = useLlmModels();
+  const preset = llmPresets[draft.preset];
+  // Key tersimpan hanya dipakai server bila URL tidak berubah.
+  const savedKeyUsable = !!current?.hasApiKey && current.baseUrl === draft.baseUrl.replace(/\/+$/, '');
+
+  const update = (patch: Partial<Draft>) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    setError(undefined);
+    test.reset();
+  };
+
+  function probeBody() {
+    return {
+      role,
+      preset: draft.preset,
+      baseUrl: draft.baseUrl,
+      apiKey: draft.apiKey || undefined,
+      model: draft.model,
+    };
+  }
+
+  function validate() {
+    const parsed = llmConnectionInputSchema.safeParse({ ...draft, apiKey: draft.apiKey || undefined });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message);
+      return null;
+    }
+    if (preset.needsApiKey && !draft.apiKey && !savedKeyUsable) {
+      setError('API key wajib diisi');
+      return null;
+    }
+    return parsed.data;
+  }
+
+  const modelListId = `models-${role}`;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </CardHeader>
+      <CardContent>
+        <form
+          noValidate
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const input = validate();
+            if (input) save.mutate(input);
+          }}
+        >
+          <div className="grid gap-2">
+            <Label htmlFor={`preset-${role}`}>Penyedia</Label>
+            <select
+              id={`preset-${role}`}
+              className={selectClass}
+              value={draft.preset}
+              onChange={(e) => {
+                const id = e.target.value as LlmPresetId;
+                update({ preset: id, baseUrl: llmPresets[id].baseUrl, model: '' });
+                models.reset();
+              }}
+            >
+              {llmPresetIds.map((id) => (
+                <option key={id} value={id}>
+                  {llmPresets[id].label}
+                </option>
+              ))}
+            </select>
+            {preset.hint ? <p className="text-xs text-muted-foreground">{preset.hint}</p> : null}
+          </div>
+
+          <FormField
+            id={`url-${role}`}
+            label="URL API"
+            type="url"
+            placeholder="https://…/v1"
+            value={draft.baseUrl}
+            onChange={(e) => update({ baseUrl: e.target.value })}
+          />
+
+          <div className="grid gap-2">
+            <Label htmlFor={`key-${role}`}>API key{preset.needsApiKey ? '' : ' (opsional)'}</Label>
+            <Input
+              id={`key-${role}`}
+              type="password"
+              autoComplete="off"
+              placeholder={
+                savedKeyUsable
+                  ? `Tersimpan (…${current?.apiKeyHint ?? ''}). Kosongkan bila tidak diganti.`
+                  : 'Tempel API key'
+              }
+              value={draft.apiKey}
+              onChange={(e) => update({ apiKey: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">
+              Disimpan terenkripsi dan tidak pernah ditampilkan lagi.
+              {preset.keyUrl ? (
+                <>
+                  {' '}
+                  <a
+                    href={preset.keyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 underline"
+                  >
+                    Buat key di {preset.label} <ExternalLink className="size-3" />
+                  </a>
+                </>
+              ) : null}
+            </p>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor={`model-${role}`}>Model</Label>
+            <div className="flex gap-2">
+              <Input
+                id={`model-${role}`}
+                list={modelListId}
+                placeholder="Ketik atau pilih dari daftar"
+                value={draft.model}
+                onChange={(e) => update({ model: e.target.value })}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                aria-label="Muat daftar model"
+                disabled={models.isPending || !draft.baseUrl}
+                onClick={() => models.mutate(probeBody())}
+              >
+                {models.isPending ? <Loader2 className="animate-spin" /> : <ListRestart />}
+                <span className="hidden sm:inline">Muat daftar</span>
+              </Button>
+            </div>
+            <datalist id={modelListId}>
+              {models.data?.models.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            {models.data ? (
+              <p className="text-xs text-muted-foreground">
+                {models.data.models.length} model tersedia. Ketik untuk mencari.
+              </p>
+            ) : null}
+          </div>
+
+          {test.data ? (
+            <ul className="grid gap-2 rounded-lg border p-3 text-sm" aria-label="Hasil uji koneksi">
+              {test.data.steps.map((s) => (
+                <li key={s.id} className="flex gap-2">
+                  {s.ok ? (
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  ) : (
+                    <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+                  )}
+                  <div>
+                    <p className="font-medium">
+                      {s.label}
+                      {s.latencyMs !== null ? (
+                        <span className="font-normal text-muted-foreground">
+                          {' '}
+                          · {(s.latencyMs / 1000).toFixed(1)} dtk
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className={cn('text-muted-foreground', !s.ok && 'text-destructive')}>{s.message}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap justify-between gap-2">
+            <div className="flex gap-2">
+              {current && role === 'fallback' ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-destructive"
+                  disabled={remove.isPending}
+                  onClick={() => window.confirm('Hapus model cadangan?') && remove.mutate()}
+                >
+                  <Trash2 /> Hapus
+                </Button>
+              ) : null}
+              {onCancel ? (
+                <Button type="button" variant="ghost" onClick={onCancel}>
+                  Batal
+                </Button>
+              ) : null}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={test.isPending}
+                onClick={() => validate() && test.mutate(probeBody())}
+              >
+                {test.isPending ? <Loader2 className="animate-spin" /> : <Zap />} Uji koneksi
+              </Button>
+              <Button type="submit" disabled={save.isPending}>
+                {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Simpan
+              </Button>
+            </div>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

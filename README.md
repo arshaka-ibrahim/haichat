@@ -41,6 +41,9 @@ docker logs haichat
 Di panel hosting (Coolify, EasyPanel, dan sejenisnya) kode terlihat di menu log aplikasi. Kode baru dibuat setiap
 server dinyalakan ulang, dan tidak dipakai lagi setelah akun pemilik dibuat.
 
+**Backup**: salin seluruh isi volume `/data`, termasuk `secret.key`. File itu adalah kunci enkripsi API key model AI;
+tanpa file itu, API key harus diisi ulang setelah pemulihan. Jangan bagikan `secret.key` bersama `app.db`.
+
 Kontainer berjalan sebagai user `node` (UID 1000). Bila memakai folder host sebagai pengganti volume
 (`-v /srv/haichat:/data`), pastikan folder itu bisa ditulis UID 1000: `sudo chown 1000:1000 /srv/haichat`.
 
@@ -66,7 +69,9 @@ pnpm start        # jalankan hasil build di http://localhost:3000
 
 Variabel lingkungan server: `PORT` (bawaan 3000), `DATA_DIR` (bawaan `./data`, di Docker `/data`),
 `WEB_DIR` (bawaan `apps/web/dist`), `TRUST_PROXY` (bawaan mati; isi `true` atau IP proxy bila HaiChat dipasang
-di belakang reverse proxy seperti Caddy, supaya IP asli & HTTPS terbaca dan cookie login ditandai `Secure`). Setelah mengubah `apps/server/src/db/schema.ts`, buat migrasi dengan
+di belakang reverse proxy seperti Caddy, supaya IP asli & HTTPS terbaca dan cookie login ditandai `Secure`),
+`SECRET_KEY` (opsional, kunci enkripsi 32 byte base64 dari `openssl rand -base64 32`; bila kosong, dipakai
+`DATA_DIR/secret.key` yang dibuat otomatis). Setelah mengubah `apps/server/src/db/schema.ts`, buat migrasi dengan
 `pnpm db:generate`; migrasi dijalankan otomatis saat server mulai.
 
 ## Lisensi

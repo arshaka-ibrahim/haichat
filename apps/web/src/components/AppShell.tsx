@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 const nav = [
   { href: '/', label: 'Beranda', icon: <Home />, ready: true },
   { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
-  { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: false },
+  { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
   { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: false },
   { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: false },
 ];
@@ -31,6 +31,7 @@ export function AppShell({ user, status, children }: { user: User; status: Setup
     onSuccess: () => queryClient.setQueryData(queryKeys.me, { user: null }),
     onError: (err) => toast.error(errorMessage(err)),
   });
+  const visible = nav.filter((item) => !item.ownerOnly || user.role === 'owner');
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -43,7 +44,7 @@ export function AppShell({ user, status, children }: { user: User; status: Setup
           </div>
         </div>
         <nav aria-label="Menu utama" className="grid gap-1">
-          {nav.map((item) =>
+          {visible.map((item) =>
             item.ready ? (
               <Link
                 key={item.href}
@@ -82,9 +83,9 @@ export function AppShell({ user, status, children }: { user: User; status: Setup
 
       <nav
         aria-label="Menu utama"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {nav
+        {visible
           .filter((i) => i.ready)
           .map((item) => (
             <Link

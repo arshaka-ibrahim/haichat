@@ -4,6 +4,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Koneksi model AI: preset OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Anthropic, Ollama, LM Studio, vLLM, dan
+  kustom (URL diverifikasi dari dokumentasi resmi). Daftar model diambil dari penyedia, uji koneksi dua tahap
+  (model menjawab & memanggil tool) dengan pesan error yang mudah dipahami, model utama + cadangan opsional.
+- API key dienkripsi AES-256-GCM dengan kunci di `DATA_DIR/secret.key` atau `SECRET_KEY`, tidak pernah dikirim
+  balik ke browser, dan tidak dipakai untuk URL lain. Halaman Model AI hanya untuk pemilik. ADR 0005.
+- Tabel `llm_connections` (migrasi `0003_koneksi_ai`).
+
+### Diperbaiki
+- Menu bawah di HP kini menyesuaikan jumlah menu (sebelumnya pecah jadi dua baris).
 - Produk: kategori, produk dengan hingga 3 opsi (mis. Ukuran, Warna), varian otomatis dari semua kombinasi dengan
   SKU, harga (Rupiah integer), stok atau "tidak dilacak", dan status dijual. Mengubah opsi mempertahankan harga
   varian yang sudah diisi. Pencarian nama/deskripsi/SKU dan filter kategori.
