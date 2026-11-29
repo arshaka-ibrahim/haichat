@@ -71,6 +71,7 @@ describe('pesanan', () => {
           variantCount: 1,
           minPrice: 45_000,
           maxPrice: 45_000,
+          hasAskPrice: false,
           totalStock: 4,
           updatedAt: '',
         },

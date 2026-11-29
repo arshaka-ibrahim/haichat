@@ -51,6 +51,36 @@ describe('tool pesanan', () => {
     expect(parse(await run('keranjang_lihat', {})).keranjang).toEqual([]);
   });
 
+  it('varian dengan harga tanya admin tidak bisa masuk keranjang maupun pesanan', async () => {
+    const kue = saveProduct(db, {
+      ...kaos,
+      name: 'Kue Pesanan',
+      options: [],
+      variants: [{ optionValues: {}, sku: null, price: null, stock: null, active: true }],
+    });
+    const id = kue.variants[0]?.id as number;
+    const run = createOrderExecutor(db, { cart: memoryCart(), conversationId: null });
+    expect(parse(await run('keranjang_atur', { varian_id: id, jumlah: 1 })).error).toMatch(/dikonfirmasi admin/);
+    expect(parse(await run('keranjang_lihat', {})).keranjang).toEqual([]);
+
+    const { createOrder } = await import('../src/orders/repo.js');
+    expect(() =>
+      createOrder(
+        db,
+        {
+          conversationId: null,
+          customerName: 'Uji',
+          phone: '',
+          address: '',
+          note: '',
+          items: [{ variantId: id, quantity: 1 }],
+        },
+        'staff',
+        'Uji',
+      ),
+    ).toThrow(/belum diisi/);
+  });
+
   it('pesanan_buat: keranjang kosong & data kurang ditolak; berhasil membuat pesanan Baru oleh AI dan mengosongkan keranjang', async () => {
     const conv = ensureConversation(db, '62811@s.whatsapp.net', 'Rina');
     const created: number[] = [];

@@ -151,7 +151,7 @@ export function exportCsv(db: Db): string {
         p.description,
         ...opts,
         v.sku ?? '',
-        String(v.price),
+        v.price === null ? '' : String(v.price),
         v.stock === null ? '' : String(v.stock),
         ...extraKeys.map((k) => p.attributes[k] ?? ''),
       ];

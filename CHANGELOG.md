@@ -4,6 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Harga "tanya admin": harga varian boleh kosong (juga saat impor, kosong atau "tanya admin"). AI menyebut produknya ada, harga dikonfirmasi admin, lalu meneruskan ke staf. Varian tanpa harga tidak bisa masuk pesanan.
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
   - Sudah diterjemahkan: menu, halaman masuk, wizard, status server, dan pesan galat umum dari server serta validasi.
@@ -92,6 +93,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- Pemeriksa balasan menolak bantahan jujur seperti "tidak ada diskon 50%" karena angka dari pelanggan dianggap karangan. Angka yang disebut pelanggan kini boleh diulang bila dibantah di klausa yang sama; bila diucapkan sebagai fakta tetap ditolak.
+- AI menyebut "stok tersedia" untuk produk yang stoknya tidak dicatat. Data untuk AI kini menyebut stok "tidak dicatat" dan pemeriksa menolak klaim stok tersedia tanpa jumlah stok.
+- Migrasi database yang membangun ulang tabel bisa memutus relasi pesanan ke varian. Foreign key kini dimatikan selama migrasi lalu diperiksa ulang.
 - Tes pembaca baris impor tidak lagi bergantung pada memuat seluruh halaman Impor (sempat gagal waktu saat mesin sibuk).
 - Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).

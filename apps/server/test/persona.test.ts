@@ -35,9 +35,19 @@ describe('tool katalog', () => {
     expect(res.summary).toBe('tidak ditemukan');
   });
 
-  it('stok tidak dilacak dibaca sebagai tersedia', async () => {
+  it('stok tidak dilacak tidak dilaporkan sebagai tersedia', async () => {
     const data = JSON.parse((await run('cari_produk', { kata: 'kaus kaki' })).content);
-    expect(data.produk[0].varian[0].stok).toBe('tersedia');
+    const stok: string = data.produk[0].varian[0].stok;
+    expect(stok.startsWith('tidak dicatat')).toBe(true);
+    expect(stok).not.toMatch(/^tersedia/);
+  });
+
+  it('produk tanpa harga tetap ditemukan dengan harga "tanya admin"', async () => {
+    const r = applyImport(db, [{ produk: 'Brownies Fudgy', harga: 'tanya admin' }]);
+    expect(r.created).toBe(1);
+    const data = JSON.parse((await run('cari_produk', { kata: 'brownies' })).content);
+    expect(data.produk[0]).toMatchObject({ nama: 'Brownies Fudgy', varian: [{ harga: 'tanya admin' }] });
+    expect(data.produk[0].catatan_harga).toMatch(/serahkan ke admin/);
   });
 });
 

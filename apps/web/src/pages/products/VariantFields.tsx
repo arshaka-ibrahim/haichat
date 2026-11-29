@@ -7,27 +7,30 @@ import { Label } from '@/components/ui/label';
 import { t } from '@/i18n';
 import { cn } from '@/lib/utils';
 
-/** Input harga: bebas diketik ("12.500", "Rp12500"), dibaca saat fokus pindah. */
+const show = (v: number | null) => (v === null ? '' : formatRupiah(v));
+
+/** Input harga: bebas diketik ("12.500", "Rp12500"), dibaca saat fokus pindah. Kosong = harga tanya admin. */
 export function PriceInput({
   value,
   onCommit,
   label,
   className,
 }: {
-  value: number;
-  onCommit: (v: number) => void;
+  value: number | null;
+  onCommit: (v: number | null) => void;
   label: string;
   className?: string;
 }) {
-  const [text, setText] = useState(formatRupiah(value));
+  const [text, setText] = useState(show(value));
   const [invalid, setInvalid] = useState(false);
-  useEffect(() => setText(formatRupiah(value)), [value]);
+  useEffect(() => setText(show(value)), [value]);
 
   return (
     <Input
       inputMode="numeric"
       aria-label={label}
       aria-invalid={invalid || undefined}
+      placeholder={t('Tanya admin')}
       className={cn('text-right tabular-nums', invalid && 'border-destructive', className)}
       value={text}
       onFocus={(e) => e.target.select()}
@@ -36,6 +39,10 @@ export function PriceInput({
         setInvalid(false);
       }}
       onBlur={() => {
+        if (!text.trim()) {
+          if (value !== null) onCommit(null);
+          return;
+        }
         const parsed = parseRupiah(text);
         if (parsed === null) {
           setInvalid(true);

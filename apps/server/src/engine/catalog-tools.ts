@@ -48,10 +48,13 @@ export const catalogTools: ToolDefinition[] = [
 
 const MAX_RESULTS = 5;
 
+// Stok yang tidak dilacak tidak boleh dilaporkan sebagai "tersedia": toko tidak tahu jumlahnya.
 function stockText(stock: number | null) {
-  if (stock === null) return 'tersedia';
+  if (stock === null) return 'tidak dicatat (boleh bilang bisa dipesan, jangan bilang stok tersedia/ready)';
   return stock === 0 ? 'habis' : `tersedia (${stock})`;
 }
+
+const ASK_PRICE = 'tanya admin';
 
 /** Bentuk data untuk model: hanya varian yang dijual, harga sudah diformat supaya model menyalin apa adanya. */
 function forModel(db: Db, p: Product, categoryName: string | null, full: boolean) {
@@ -69,9 +72,15 @@ function forModel(db: Db, p: Product, categoryName: string | null, full: boolean
       .map((v) => ({
         varian_id: v.id,
         varian: variantLabel(v.optionValues),
-        harga: formatRupiah(v.price),
+        harga: v.price === null ? ASK_PRICE : formatRupiah(v.price),
         stok: stockText(v.stock),
       })),
+    ...(p.variants.some((v) => v.active && v.price === null)
+      ? {
+          catatan_harga:
+            'Produk ini dijual. Harga "tanya admin" belum ditetapkan di sistem: jangan menyebut atau menebak harga, katakan harga akan dikonfirmasi admin, lalu serahkan ke admin.',
+        }
+      : {}),
   };
 }
 

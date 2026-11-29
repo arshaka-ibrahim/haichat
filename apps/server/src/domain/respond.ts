@@ -99,6 +99,7 @@ export async function respond(input: RespondInput): Promise<EngineResult> {
   const previousReplies = input.history
     .filter((m): m is Extract<ChatMessage, { role: 'assistant' }> => m.role === 'assistant')
     .map((m) => m.content ?? '');
+  const customerMessages = input.history.filter((m) => m.role === 'user').map((m) => textOf(m.content));
   const attempts: Attempt[] = [];
   const trace: TraceStep[] = [];
   const toolOutputs: string[] = [];
@@ -124,7 +125,13 @@ export async function respond(input: RespondInput): Promise<EngineResult> {
     if (reason) return handoff(reason, { trace, attempts, usage, model });
     if (!turn.reply) return handoff('AI tidak menulis balasan', { trace, attempts, usage, model });
 
-    const issues = validateReply({ reply: turn.reply, toolOutputs, previousReplies, catalogNames: input.catalogNames });
+    const issues = validateReply({
+      reply: turn.reply,
+      toolOutputs,
+      previousReplies,
+      catalogNames: input.catalogNames,
+      customerMessages,
+    });
     if (issues.length === 0) {
       const { readMs, bubbles } = humanize(turn.reply, { random: input.random });
       return { outcome: 'reply', reply: turn.reply, readMs, bubbles, trace, attempts, usage, model };

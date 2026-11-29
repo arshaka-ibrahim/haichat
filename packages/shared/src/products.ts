@@ -53,7 +53,8 @@ export const variantInputSchema = z.object({
     .max(60)
     .transform((s) => (s === '' ? null : s))
     .nullable(),
-  price: z.number().int('Harga harus bilangan bulat').min(0, 'Harga tidak boleh negatif'),
+  /** null = harga tanya admin: AI tidak menyebut harga dan meneruskan ke staf. */
+  price: z.number().int('Harga harus bilangan bulat').min(0, 'Harga tidak boleh negatif').nullable(),
   /** null = stok tidak dilacak (selalu dianggap tersedia). */
   stock: z.number().int().min(0, 'Stok tidak boleh negatif').nullable(),
   active: z.boolean(),
@@ -103,8 +104,11 @@ export const productSummarySchema = z.object({
   categoryName: z.string().nullable(),
   status: productStatusSchema,
   variantCount: z.number().int(),
-  minPrice: z.number().int(),
-  maxPrice: z.number().int(),
+  /** Rentang harga varian yang berharga; null bila semua varian harga tanya admin. */
+  minPrice: z.number().int().nullable(),
+  maxPrice: z.number().int().nullable(),
+  /** Ada varian dengan harga tanya admin. */
+  hasAskPrice: z.boolean(),
   /** null bila tidak ada varian yang dilacak stoknya. */
   totalStock: z.number().int().nullable(),
   updatedAt: z.string(),

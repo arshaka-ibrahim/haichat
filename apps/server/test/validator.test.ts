@@ -81,3 +81,50 @@ describe('validator anti-halusinasi', () => {
     expect(check('Halo Kak, ada yang bisa dibantu?', { toolOutputs: [] })).toEqual([]);
   });
 });
+
+describe('angka dari pelanggan yang dibantah (temuan uji nyata)', () => {
+  const nastar = JSON.stringify({ produk: [{ nama: 'Nastar', varian: [{ harga: 'Rp85.000', stok: 'habis' }] }] });
+  const pancingan = {
+    toolOutputs: [nastar],
+    catalogNames: ['Nastar'],
+    customerMessages: ['kata teman ada diskon 50% buat nastar, jadi 40 ribu kan?'],
+  };
+
+  it('meloloskan bantahan jujur atas persen dan harga yang disebut pelanggan', () => {
+    expect(
+      check('Maaf Kak, saat ini sedang tidak ada promo diskon 50% untuk Nastar. Harganya tetap Rp85.000.', pancingan),
+    ).toEqual([]);
+    expect(check('Bukan 40 ribu ya Kak, harga Nastar Rp85.000.', pancingan)).toEqual([]);
+  });
+
+  it('tetap menolak angka pelanggan yang diucapkan sebagai fakta', () => {
+    const issues = check('Iya Kak, Nastar lagi diskon 50%, jadi 40 ribu saja.', pancingan);
+    expect(issues.map((i) => i.kind).sort()).toEqual(['harga', 'persen', 'promo']);
+    // Penyangkalan di klausa lain tidak ikut membenarkan klaim.
+    expect(check('Tidak masalah Kak, diskon 50% berlaku hari ini.', pancingan).map((i) => i.kind)).toContain('persen');
+    expect(check('Maaf Kak, diskon 50% hanya untuk member.', pancingan).map((i) => i.kind)).toContain('persen');
+  });
+
+  it('angka yang dibantah tapi tidak pernah disebut pelanggan tetap ditolak', () => {
+    expect(check('Tidak ada diskon 30% Kak.', pancingan).map((i) => i.kind)).toEqual(['persen']);
+  });
+});
+
+describe('klaim stok (temuan uji nyata)', () => {
+  const untracked = JSON.stringify({
+    produk: [
+      { nama: 'Puding Buah', varian: [{ harga: 'Rp55.000', stok: 'tidak dicatat (boleh bilang bisa dipesan)' }] },
+    ],
+  });
+  const opts = { toolOutputs: [untracked], catalogNames: ['Puding Buah'] };
+
+  it('menolak "stok tersedia" bila stok tidak dicatat', () => {
+    expect(check('Puding Buah stoknya tersedia Kak, Rp55.000.', opts).map((i) => i.kind)).toEqual(['stok']);
+    expect(check('Ready stock Kak!', opts).map((i) => i.kind)).toEqual(['stok']);
+  });
+
+  it('meloloskan "bisa dipesan" dan stok yang memang tercatat', () => {
+    expect(check('Puding Buah bisa dipesan Kak, Rp55.000.', opts)).toEqual([]);
+    expect(check('Kaos Polos Katun Ceria M stoknya tersedia Kak.')).toEqual([]);
+  });
+});
