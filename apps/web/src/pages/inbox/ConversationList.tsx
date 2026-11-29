@@ -42,7 +42,7 @@ function Item({ c, active }: { c: ConversationSummary; active: boolean }) {
     <Link
       href={`/inbox/${c.id}`}
       aria-current={active ? 'page' : undefined}
-      className={cn('grid gap-1 border-b px-4 py-3 hover:bg-muted/50', active && 'bg-muted')}
+      className={cn('grid grid-cols-[minmax(0,1fr)] gap-1 border-b px-4 py-3 hover:bg-muted/50', active && 'bg-muted')}
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className={cn('truncate', c.unreadCount ? 'font-semibold' : 'font-medium')}>
@@ -74,9 +74,16 @@ function Item({ c, active }: { c: ConversationSummary; active: boolean }) {
           ) : null}
         </span>
       </div>
-      <span className={cn('justify-self-start rounded-full px-2 py-0.5 text-[11px] font-medium', modeTone[c.mode])}>
-        {conversationModeLabels[c.mode]}
-        {c.mode === 'DITANGANI' && c.assignedUserName ? ` · ${c.assignedUserName}` : ''}
+      <span className="flex min-w-0 flex-wrap items-center gap-1">
+        <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', modeTone[c.mode])}>
+          {conversationModeLabels[c.mode]}
+          {c.mode === 'DITANGANI' && c.assignedUserName ? ` · ${c.assignedUserName}` : ''}
+        </span>
+        {c.contactTags.slice(0, 3).map((t) => (
+          <span key={t} className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">
+            {t}
+          </span>
+        ))}
       </span>
     </Link>
   );

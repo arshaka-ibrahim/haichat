@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Balasan cepat: pemilik & admin mengatur teks siap pakai dengan pintasan (menu Balasan cepat). Di inbox, ketik `/`
+  atau tekan tombol petir untuk memilih; `{nama}` diganti nama pelanggan. Bisa dengan papan ketik (panah, Enter, Esc).
+- Kontak: halaman Kontak (cari nama/nomor/catatan, saring per label) dan panel Info kontak di chat (lembar bawah di
+  HP, laci di tablet, kolom kanan di layar lebar). Staf bisa memberi nama panggilan, label, dan catatan internal.
+  Nama panggilan tidak ditimpa nama profil WhatsApp. Catatan tidak pernah dikirim ke pelanggan maupun ke AI.
+  Label tampil di daftar inbox dan ikut dicari. Migrasi `0007_kontak_balasan_cepat`.
 - Inbox realtime untuk semua peran: daftar chat (tab Semua/AI/Menunggu/Saya, cari nama/nomor, badge belum dibaca &
   belum dijawab, pratinjau dengan penanda AI/Staf/HP), ruang chat dengan label pengirim, status kirim, jejak AI
   (data yang dipakai & draf yang ditolak), alasan handoff, ambil alih, balas sebagai staf, dan kembalikan ke AI
@@ -15,6 +21,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 - Menu bawah HP diringkas menjadi Beranda, Inbox, Produk, Persona, Lainnya.
 
 ### Diperbaiki
+- Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).
+- Pencarian inbox dengan tanda `%` atau `_` kini mencari tanda itu apa adanya.
 - Saat server dimatikan, pemroses menunggu balasan AI yang sedang berjalan selesai sebelum database ditutup.
 - Koneksi WhatsApp lewat Baileys `7.0.0-rc14` (versi dikunci tepat) di balik `ChannelAdapter`: halaman WhatsApp
   untuk menautkan nomor lewat QR (dengan batal), status tersambung, nomor tertaut, waktu pesan masuk terakhir, dan

@@ -5,7 +5,8 @@ import {
   type InboxMessage,
   type InboxTab,
 } from '@haichat/shared';
-import { and, desc, eq, like, lt, or, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, lt, or, type SQL, sql } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import type { Db } from '../db/client.js';
 import { contacts, conversations, messages, users } from '../db/schema.js';
 import type { MessageRow } from './repo.js';
@@ -18,6 +19,12 @@ export function contactHandle(chatId: string): string {
   return chatId;
 }
 
+/** Kolom mana pun memuat `q` (tanpa beda huruf besar/kecil). % dan _ di ketikan pengguna dicari apa adanya. */
+export function containsText(q: string, columns: SQLiteColumn[]): SQL {
+  const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  return or(...columns.map((c) => sql`${c} like ${pattern} escape '\\'`)) as SQL;
+}
+
 // Subquery memakai nama tabel lengkap: Drizzle bisa menulis kolom tanpa nama tabel di subquery,
 // yang membuat "id" terbaca sebagai kolom tabel yang salah.
 const lastText = sql<
@@ -28,11 +35,16 @@ const lastSender = sql<
 >`(select m.sender from messages m where m.conversation_id = "conversations"."id" order by m.id desc limit 1)`;
 const pending = sql<number>`(select count(*) from messages m where m.conversation_id = "conversations"."id" and m.direction = 'in' and m.handled_at is null)`;
 
+/** Nama tampilan kontak: isian staf dulu, baru nama profil WhatsApp. */
+export const displayName = sql<string | null>`coalesce(${contacts.customName}, ${contacts.name})`;
+
 function baseQuery({ db }: Db) {
   return db
     .select({
       id: conversations.id,
-      contactName: contacts.name,
+      contactId: contacts.id,
+      contactName: displayName,
+      contactTags: contacts.tags,
       chatId: contacts.chatId,
       mode: conversations.mode,
       assignedUserId: conversations.assignedUserId,
@@ -65,8 +77,7 @@ export function listConversations(d: Db, opts: { tab: InboxTab; userId: number; 
   }
   const q = opts.q?.trim();
   if (q) {
-    const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    conds.push(or(like(contacts.name, pattern), like(contacts.chatId, pattern)) as SQL);
+    conds.push(containsText(q, [contacts.name, contacts.customName, contacts.chatId, contacts.tags]));
   }
   return baseQuery(d)
     .where(conds.length ? and(...conds) : undefined)

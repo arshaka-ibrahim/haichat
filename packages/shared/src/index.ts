@@ -1,4 +1,5 @@
 export * from './auth';
+export * from './contacts';
 export * from './health';
 export * from './inbox';
 export * from './llm';

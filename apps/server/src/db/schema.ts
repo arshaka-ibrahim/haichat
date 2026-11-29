@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 // Waktu disimpan sebagai teks ISO 8601 (UTC).
@@ -95,8 +96,15 @@ export const contacts = sqliteTable('contacts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   /** ID chat di kanal, mis. JID WhatsApp. */
   chatId: text('chat_id').notNull().unique(),
+  /** Nama profil WhatsApp; diperbarui otomatis dari pesan masuk. */
   name: text('name'),
+  /** Nama yang diisi staf; tidak ditimpa nama profil. */
+  customName: text('custom_name'),
+  /** Catatan internal staf. Tidak pernah dikirim ke model AI. */
+  notes: text('notes').notNull().default(''),
+  tags: text('tags', { mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
   createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at'),
 });
 
 export const conversationModes = ['AI', 'MENUNGGU_STAF', 'DITANGANI', 'JEDA'] as const;
@@ -155,6 +163,14 @@ export const faqs = sqliteTable('faqs', {
   question: text('question').notNull(),
   answer: text('answer').notNull(),
   active: integer('active', { mode: 'boolean' }).notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const quickReplies = sqliteTable('quick_replies', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  shortcut: text('shortcut').notNull().unique(),
+  text: text('text').notNull(),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });

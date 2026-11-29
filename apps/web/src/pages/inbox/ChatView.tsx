@@ -1,4 +1,12 @@
-import { conversationModeLabels, type InboxMessage, type User } from '@haichat/shared';
+import {
+  conversationModeLabels,
+  fillQuickReply,
+  type InboxMessage,
+  matchQuickReplies,
+  type QuickReply,
+  quickReplyQuery,
+  type User,
+} from '@haichat/shared';
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,12 +19,17 @@ import {
   Send,
   ShieldCheck,
   Undo2,
+  UserRound,
+  X,
+  Zap,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'wouter';
+import { ContactForm } from '@/components/ContactForm';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
+import { useContact, useQuickReplies } from '@/lib/contacts';
 import {
   activityText,
   useAiActivity,
@@ -104,6 +117,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
   const reply = useStaffReply();
   const [text, setText] = useState('');
   const [confirmReturn, setConfirmReturn] = useState(false);
+  const [showContact, setShowContact] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const markReadMutate = markRead.mutate;
 
@@ -141,115 +155,293 @@ export function ChatView({ id, user }: { id: number; user: User }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center gap-2 border-b px-3 py-2">
-        <Button variant="ghost" size="icon" asChild className="md:hidden">
-          <Link href="/inbox" aria-label="Kembali ke daftar chat">
-            <ArrowLeft />
-          </Link>
-        </Button>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{c.contactName ?? c.contactHandle}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {c.contactName ? `${c.contactHandle} · ` : ''}
-            <span className={cn('rounded-full px-1.5 py-0.5 font-medium', modeTone[c.mode])}>
-              {conversationModeLabels[c.mode]}
-              {c.mode === 'DITANGANI' && c.assignedUserName ? ` · ${c.assignedUserName}` : ''}
-            </span>
-          </p>
-        </div>
-        {c.mode === 'AI' ? (
-          <Button variant="outline" onClick={() => takeOver.mutate({ id })} disabled={takeOver.isPending}>
-            <Hand /> <span className="hidden sm:inline">Ambil alih</span>
+    <div className="flex h-full min-h-0">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-2 border-b px-3 py-2">
+          <Button variant="ghost" size="icon" asChild className="md:hidden">
+            <Link href="/inbox" aria-label="Kembali ke daftar chat">
+              <ArrowLeft />
+            </Link>
           </Button>
-        ) : (
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{c.contactName ?? c.contactHandle}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {c.contactName ? `${c.contactHandle} · ` : ''}
+              <span className={cn('rounded-full px-1.5 py-0.5 font-medium', modeTone[c.mode])}>
+                {conversationModeLabels[c.mode]}
+                {c.mode === 'DITANGANI' && c.assignedUserName ? ` · ${c.assignedUserName}` : ''}
+              </span>
+            </p>
+          </div>
           <Button
-            variant="outline"
-            onClick={() =>
-              pending > 0 ? setConfirmReturn(true) : giveBack.mutate({ id, body: { ignorePending: false } })
-            }
-            disabled={giveBack.isPending}
+            variant="ghost"
+            size="icon"
+            aria-label="Info kontak"
+            aria-pressed={showContact}
+            onClick={() => setShowContact((v) => !v)}
           >
-            <Undo2 /> <span className="hidden sm:inline">Kembalikan ke AI</span>
+            <UserRound />
           </Button>
-        )}
-      </header>
-
-      {c.handoffReason && c.mode !== 'AI' ? (
-        <p className="border-b bg-amber-500/10 px-4 py-2 text-xs">Diteruskan AI karena: {c.handoffReason}</p>
-      ) : null}
-
-      {confirmReturn ? (
-        <div className="grid gap-2 border-b bg-muted/50 px-4 py-3 text-sm" role="dialog" aria-label="Kembalikan ke AI">
-          <p>Ada {pending} pesan pelanggan yang belum dijawab. Apa yang dilakukan AI?</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => {
-                giveBack.mutate({ id, body: { ignorePending: false } });
-                setConfirmReturn(false);
-              }}
-            >
-              Jawab pesan itu
+          {c.mode === 'AI' ? (
+            <Button variant="outline" onClick={() => takeOver.mutate({ id })} disabled={takeOver.isPending}>
+              <Hand /> <span className="hidden sm:inline">Ambil alih</span>
             </Button>
+          ) : (
             <Button
               variant="outline"
-              onClick={() => {
-                giveBack.mutate({ id, body: { ignorePending: true } });
-                setConfirmReturn(false);
-              }}
+              onClick={() =>
+                pending > 0 ? setConfirmReturn(true) : giveBack.mutate({ id, body: { ignorePending: false } })
+              }
+              disabled={giveBack.isPending}
             >
-              Abaikan, tunggu pesan baru
+              <Undo2 /> <span className="hidden sm:inline">Kembalikan ke AI</span>
             </Button>
-            <Button variant="ghost" onClick={() => setConfirmReturn(false)}>
-              Batal
+          )}
+        </header>
+
+        {c.handoffReason && c.mode !== 'AI' ? (
+          <p className="border-b bg-amber-500/10 px-4 py-2 text-xs">Diteruskan AI karena: {c.handoffReason}</p>
+        ) : null}
+
+        {confirmReturn ? (
+          <div
+            className="grid gap-2 border-b bg-muted/50 px-4 py-3 text-sm"
+            role="dialog"
+            aria-label="Kembalikan ke AI"
+          >
+            <p>Ada {pending} pesan pelanggan yang belum dijawab. Apa yang dilakukan AI?</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  giveBack.mutate({ id, body: { ignorePending: false } });
+                  setConfirmReturn(false);
+                }}
+              >
+                Jawab pesan itu
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  giveBack.mutate({ id, body: { ignorePending: true } });
+                  setConfirmReturn(false);
+                }}
+              >
+                Abaikan, tunggu pesan baru
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirmReturn(false)}>
+                Batal
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+          {messages.data.map((m) => (
+            <Bubble key={m.id} m={m} />
+          ))}
+          {activity ? (
+            <p className="flex items-center gap-1.5 text-xs text-primary" role="status">
+              <Bot className="size-3.5" /> {activityText(activity)}
+            </p>
+          ) : null}
+          <div ref={endRef} />
+        </div>
+
+        {mine ? (
+          <Composer
+            text={text}
+            setText={setText}
+            customerName={c.contactName}
+            pending={reply.isPending}
+            onSubmit={sendReply}
+          />
+        ) : (
+          <div className="flex items-center justify-between gap-2 border-t p-3 text-sm text-muted-foreground">
+            <span>
+              {c.mode === 'AI'
+                ? 'AI sedang menangani chat ini.'
+                : c.mode === 'DITANGANI'
+                  ? `Ditangani ${c.assignedUserName ?? 'staf lain'}.`
+                  : 'Ambil alih untuk membalas.'}
+            </span>
+            <Button onClick={() => takeOver.mutate({ id })} disabled={takeOver.isPending}>
+              <Hand /> Balas
             </Button>
           </div>
+        )}
+      </div>
+      {showContact ? <ContactPanel contactId={c.contactId} onClose={() => setShowContact(false)} /> : null}
+    </div>
+  );
+}
+
+/** HP: lembar dari bawah. Tablet: laci dari kanan. Layar lebar: kolom tetap di kanan chat. */
+function ContactPanel({ contactId, onClose }: { contactId: number; onClose: () => void }) {
+  const contact = useContact(contactId);
+  return (
+    <div className="fixed inset-0 z-30 isolate flex flex-col justify-end bg-black/40 md:flex-row xl:static xl:z-auto xl:w-80 xl:shrink-0 xl:border-l xl:bg-transparent">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Tutup panel"
+        className="absolute inset-0 -z-10 xl:hidden"
+        onClick={onClose}
+      />
+      <section
+        aria-label="Info kontak"
+        className="max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-card p-4 md:h-full md:max-h-none md:w-96 md:rounded-none xl:w-full"
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="font-semibold">Info kontak</h2>
+          <Button variant="ghost" size="icon" aria-label="Tutup info kontak" onClick={onClose}>
+            <X />
+          </Button>
+        </div>
+        {contact.isPending ? (
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        ) : contact.isError ? (
+          <p className="text-sm text-destructive">{errorMessage(contact.error)}</p>
+        ) : (
+          <div className="grid gap-4">
+            <p className="text-sm text-muted-foreground">{contact.data.handle}</p>
+            <ContactForm key={contact.data.id} contact={contact.data} />
+            <Link
+              href={`/kontak/${contact.data.id}`}
+              className="text-sm text-primary underline-offset-4 hover:underline"
+            >
+              Buka di halaman Kontak
+            </Link>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** Kolom balasan staf. Ketik "/" untuk memilih balasan cepat. */
+function Composer({
+  text,
+  setText,
+  customerName,
+  pending,
+  onSubmit,
+}: {
+  text: string;
+  setText: (t: string) => void;
+  customerName: string | null;
+  pending: boolean;
+  onSubmit: (e: React.FormEvent) => void;
+}) {
+  const listId = useId();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const replies = useQuickReplies();
+  const [active, setActive] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const query = quickReplyQuery(text);
+  const open = query !== null && !dismissed;
+  const matches: QuickReply[] = open ? matchQuickReplies(replies.data ?? [], query) : [];
+  const current = Math.min(active, Math.max(matches.length - 1, 0));
+  const hasList = open && matches.length > 0;
+
+  function change(t: string) {
+    setText(t);
+    setActive(0);
+    setDismissed(false);
+  }
+
+  function pick(r: QuickReply) {
+    setText(fillQuickReply(r.text, { name: customerName }));
+    setDismissed(true);
+    inputRef.current?.focus();
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="relative flex items-end gap-2 border-t p-3">
+      {open ? (
+        <div className="absolute inset-x-3 bottom-full mb-2 overflow-hidden rounded-xl border bg-popover shadow-lg">
+          {replies.isPending ? (
+            <p className="p-3 text-sm text-muted-foreground">Memuat balasan cepat…</p>
+          ) : matches.length === 0 ? (
+            <p className="p-3 text-sm text-muted-foreground">
+              {replies.data?.length
+                ? 'Tidak ada balasan cepat yang cocok.'
+                : 'Belum ada balasan cepat. Pemilik atau admin bisa menambahkannya di menu Balasan cepat.'}
+            </p>
+          ) : (
+            <div id={listId} role="listbox" aria-label="Pilihan balasan cepat" className="max-h-64 overflow-y-auto">
+              {matches.map((r, i) => (
+                <div
+                  key={r.id}
+                  id={`${listId}-${r.id}`}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={i === current}
+                  className={cn('grid min-h-11 cursor-pointer gap-0.5 px-3 py-2', i === current && 'bg-muted')}
+                  onMouseDown={(e) => {
+                    // Cegah textarea kehilangan fokus sebelum pilihan diterapkan.
+                    e.preventDefault();
+                    pick(r);
+                  }}
+                  onMouseEnter={() => setActive(i)}
+                >
+                  <code className="text-sm font-medium">/{r.shortcut}</code>
+                  <span className="truncate text-xs text-muted-foreground">{r.text}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : null}
-
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-        {messages.data.map((m) => (
-          <Bubble key={m.id} m={m} />
-        ))}
-        {activity ? (
-          <p className="flex items-center gap-1.5 text-xs text-primary" role="status">
-            <Bot className="size-3.5" /> {activityText(activity)}
-          </p>
-        ) : null}
-        <div ref={endRef} />
-      </div>
-
-      {mine ? (
-        <form onSubmit={sendReply} className="flex items-end gap-2 border-t p-3">
-          <Textarea
-            aria-label="Balasan staf"
-            rows={1}
-            className="max-h-32 min-h-11"
-            placeholder="Tulis balasan…"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) sendReply(e);
-            }}
-          />
-          <Button type="submit" size="icon" aria-label="Kirim balasan" disabled={reply.isPending || !text.trim()}>
-            {reply.isPending ? <Loader2 className="animate-spin" /> : <Send />}
-          </Button>
-        </form>
-      ) : (
-        <div className="flex items-center justify-between gap-2 border-t p-3 text-sm text-muted-foreground">
-          <span>
-            {c.mode === 'AI'
-              ? 'AI sedang menangani chat ini.'
-              : c.mode === 'DITANGANI'
-                ? `Ditangani ${c.assignedUserName ?? 'staf lain'}.`
-                : 'Ambil alih untuk membalas.'}
-          </span>
-          <Button onClick={() => takeOver.mutate({ id })} disabled={takeOver.isPending}>
-            <Hand /> Balas
-          </Button>
-        </div>
-      )}
-    </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="Balasan cepat"
+        onClick={() => {
+          change('/');
+          inputRef.current?.focus();
+        }}
+      >
+        <Zap />
+      </Button>
+      <Textarea
+        ref={inputRef}
+        aria-label="Balasan staf"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={hasList}
+        aria-controls={hasList ? listId : undefined}
+        aria-activedescendant={hasList && matches[current] ? `${listId}-${matches[current].id}` : undefined}
+        rows={1}
+        className="max-h-32 min-h-11"
+        placeholder="Tulis balasan, atau / untuk balasan cepat"
+        value={text}
+        onChange={(e) => change(e.target.value)}
+        onKeyDown={(e) => {
+          if (hasList) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              const step = e.key === 'ArrowDown' ? 1 : -1;
+              setActive((current + step + matches.length) % matches.length);
+              return;
+            }
+            if (e.key === 'Enter' || e.key === 'Tab') {
+              e.preventDefault();
+              pick(matches[current] as QuickReply);
+              return;
+            }
+          }
+          if (open && e.key === 'Escape') {
+            e.preventDefault();
+            setDismissed(true);
+            return;
+          }
+          if (e.key === 'Enter' && !e.shiftKey) onSubmit(e);
+        }}
+      />
+      <Button type="submit" size="icon" aria-label="Kirim balasan" disabled={pending || !text.trim()}>
+        {pending ? <Loader2 className="animate-spin" /> : <Send />}
+      </Button>
+    </form>
   );
 }

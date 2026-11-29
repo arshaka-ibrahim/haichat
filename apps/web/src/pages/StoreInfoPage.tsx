@@ -9,15 +9,14 @@ import {
   weekdays,
   workingHoursSchema,
 } from '@haichat/shared';
-import { Loader2, Pencil, Plus, Save, Trash2 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { PageHeader } from '@/components/AppShell';
 import { FormField } from '@/components/FormField';
+import { Area, SaveBar } from '@/components/form-parts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
 import { useDeleteFaq, useFaqs, useSaveDetails, useSaveFaq, useSaveHours, useStoreInfo } from '@/lib/store';
 import { cn } from '@/lib/utils';
@@ -43,46 +42,6 @@ export function StoreInfoPage() {
           <FaqCard />
         </>
       )}
-    </div>
-  );
-}
-
-function Area({
-  id,
-  label,
-  hint,
-  value,
-  onChange,
-  placeholder,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-}) {
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Textarea id={id} rows={3} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-    </div>
-  );
-}
-
-function SaveBar({ pending, error, children }: { pending: boolean; error?: string; children?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      {error ? (
-        <p role="alert" className="mr-auto text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-      {children}
-      <Button type="submit" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <Save />} Simpan
-      </Button>
     </div>
   );
 }
