@@ -24,7 +24,8 @@ jadi pencatatan bisa dibantu. Risikonya:
 - **Stok berkurang saat dikonfirmasi**, bukan saat dicatat, dan kembali bila pesanan yang sudah dikonfirmasi dibatalkan.
   Stok tidak cukup saat konfirmasi ditolak.
 - **Bagian 1**: staf mencatat dan memproses pesanan (dari chat atau halaman Pesanan).
-- **Bagian 2** (menyusul): AI mencatat pesanan lewat tool. AI hanya boleh membuat pesanan berstatus Baru dan menyebut
+- **Bagian 2**: AI mencatat pesanan lewat tool (`keranjang_atur`, `keranjang_lihat`, `pesanan_buat`). Keranjang
+  disimpan per chat. Tool hanya tersedia saat modul aktif. AI hanya boleh membuat pesanan berstatus Baru dan menyebut
   subtotal dari data; konfirmasi, ongkir, dan total tetap oleh staf.
 
 ## Akibat

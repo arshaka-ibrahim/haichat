@@ -11,6 +11,7 @@ import type { SecretBox } from '../secrets.js';
 import { getSetting } from '../settings.js';
 import { getStoreInfo } from '../store/repo.js';
 import { catalogTools, createCatalogExecutor } from './catalog-tools.js';
+import { createOrderExecutor, dbCart, memoryCart, ORDER_RULES, ORDER_TOOL_NAMES, orderTools } from './order-tools.js';
 
 export const DEFAULT_HANDOFF_MESSAGE = 'Baik, pertanyaannya saya teruskan ke admin ya. Mohon ditunggu sebentar.';
 
@@ -19,8 +20,9 @@ export const DEFAULT_HANDOFF_MESSAGE = 'Baik, pertanyaannya saya teruskan ke adm
  * Dipakai playground dan pemroses WhatsApp, supaya perilaku di keduanya sama persis.
  */
 export async function answerWithEngine(
-  deps: { db: Db; box: SecretBox; factory: LlmClientFactory },
-  input: { history: ChatMessage[]; persona?: Persona },
+  deps: { db: Db; box: SecretBox; factory: LlmClientFactory; onOrderCreated?: (conversationId: number) => void },
+  /** conversationId kosong = playground (pesanan tidak benar-benar dibuat). */
+  input: { history: ChatMessage[]; persona?: Persona; conversationId?: number },
 ): Promise<{ result: EngineResult; usedFallback: boolean }> {
   const { db } = deps;
   const persona = input.persona ?? getActivePersona(db);
@@ -28,11 +30,24 @@ export async function answerWithEngine(
   // Di luar jam kerja (mode AI tetap menjawab): model tahu toko tutup, dan bila diteruskan ke admin, pelanggan
   // diberi tahu admin membalas pada jam kerja.
   const closed = store.hours.enabled && !store.openNow;
+  const ordersOn = getSetting(db, 'orders')?.enabled ?? false;
+  const conversationId = input.conversationId ?? null;
+  const catalog = createCatalogExecutor(db);
+  const orderExecutor = ordersOn
+    ? createOrderExecutor(db, {
+        cart: conversationId === null ? memoryCart() : dbCart(db, conversationId),
+        conversationId,
+        onOrderCreated: () => {
+          if (conversationId !== null) deps.onOrderCreated?.(conversationId);
+        },
+      })
+    : null;
   const systemPrompt = [
     buildSystemPrompt(persona, getSetting(db, 'business'), new Date()),
     closed
       ? `STATUS TOKO: sedang TUTUP (${hoursSummary(store.hours)}). Staf tidak tersedia sampai jam kerja berikutnya.`
       : '',
+    ordersOn ? ORDER_RULES : '',
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -44,8 +59,9 @@ export async function answerWithEngine(
       client,
       systemPrompt,
       history: input.history,
-      tools: catalogTools,
-      executeTool: createCatalogExecutor(db),
+      tools: ordersOn ? [...catalogTools, ...orderTools] : catalogTools,
+      executeTool: (name, args) =>
+        orderExecutor && ORDER_TOOL_NAMES.has(name) ? orderExecutor(name, args) : catalog(name, args),
       catalogNames: allProductNames(db),
       handedOffMessage,
     }),

@@ -95,9 +95,19 @@ export async function buildApp(
     media,
     debounceMs: opts.debounceMs,
     sleep: opts.sleep,
-    generate: async ({ history }) =>
+    generate: async ({ conversationId, history }) =>
       outsideHoursResult(db) ??
-      (await answerWithEngine({ db, box: secretBox, factory: llmFactory }, { history })).result,
+      (
+        await answerWithEngine(
+          {
+            db,
+            box: secretBox,
+            factory: llmFactory,
+            onOrderCreated: (id) => events.emit('alert', { kind: 'order', conversationId: id }),
+          },
+          { history, conversationId },
+        )
+      ).result,
   });
 
   deleteExpiredSessions(db);

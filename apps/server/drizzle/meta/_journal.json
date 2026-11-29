@@ -99,6 +99,13 @@
       "when": 1795924968637,
       "tag": "0013_pesanan",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1795926061482,
+      "tag": "0014_keranjang",
+      "breakpoints": true
     }
   ]
 }

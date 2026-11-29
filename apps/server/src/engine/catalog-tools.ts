@@ -66,7 +66,12 @@ function forModel(db: Db, p: Product, categoryName: string | null, full: boolean
     opsi: p.options.map((o) => `${o.name}: ${o.values.join(', ')}`),
     varian: p.variants
       .filter((v) => v.active)
-      .map((v) => ({ varian: variantLabel(v.optionValues), harga: formatRupiah(v.price), stok: stockText(v.stock) })),
+      .map((v) => ({
+        varian_id: v.id,
+        varian: variantLabel(v.optionValues),
+        harga: formatRupiah(v.price),
+        stok: stockText(v.stock),
+      })),
   };
 }
 
