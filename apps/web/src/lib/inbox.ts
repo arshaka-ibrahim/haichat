@@ -190,6 +190,7 @@ export function useRealtime(userId: number) {
           void qc.invalidateQueries({ queryKey: ['inbox', 'list'] });
         } else if (e.type === 'alert') {
           handleAlert(e.kind, e.conversation, userId);
+          if (e.kind === 'order') void qc.invalidateQueries({ queryKey: ['orders'] });
         } else {
           setActivity(e.conversationId, e.activity);
           const t = clearTimers.get(e.conversationId);

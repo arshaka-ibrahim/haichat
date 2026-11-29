@@ -11,6 +11,19 @@ Cari produk, pilih variannya, atur jumlah, lalu isi nomor HP, alamat, dan catata
 saat itu dan tidak berubah walau harga produk diubah kemudian. Produk berstatus Draf, Diarsipkan, atau varian yang
 dimatikan tidak bisa dipesan.
 
+## Pesanan yang dicatat AI
+
+Saat modul aktif, AI bisa mencatat pesanan dari chat:
+
+1. AI memasukkan barang yang diminta ke keranjang. Varian yang habis atau stoknya kurang ditolak.
+2. AI menyebutkan ringkasan isi keranjang dan subtotal, lalu meminta nama dan alamat kirim.
+3. Setelah pelanggan setuju, AI membuat pesanan berstatus **Baru** dan menyampaikan bahwa admin akan mengonfirmasi
+   ongkir dan total.
+
+AI tidak pernah menyebut ongkir atau total akhir. Staf menerima notifikasi "Pesanan baru dari …", lalu memeriksa dan
+mengonfirmasi pesanan seperti biasa. Pesanan dari AI ditandai "dicatat AI". Di playground, pesanan hanya disimulasikan
+dan tidak disimpan.
+
 ## Langkah pesanan
 
 | Status | Artinya | Langkah berikutnya |

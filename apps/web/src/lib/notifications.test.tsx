@@ -98,4 +98,12 @@ describe('notifikasi alert', () => {
     handleAlert('customer', c, 1, 22_000);
     expect(toast).toHaveBeenCalledTimes(2);
   });
+
+  it('pesanan baru dari AI tampil dengan judul yang jelas', () => {
+    handleAlert('order', conv({ mode: 'AI' }), 1);
+    expect(toast).toHaveBeenCalledWith(
+      'Pesanan baru dari Rina Contoh',
+      expect.objectContaining({ description: 'Dicatat AI, menunggu konfirmasi ongkir' }),
+    );
+  });
 });

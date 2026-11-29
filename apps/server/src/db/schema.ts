@@ -249,3 +249,12 @@ export const orderItems = sqliteTable(
   },
   (t) => [index('order_items_order_idx').on(t.orderId)],
 );
+
+/** Keranjang yang sedang disusun AI untuk satu chat; dikosongkan setelah menjadi pesanan. */
+export const carts = sqliteTable('carts', {
+  conversationId: integer('conversation_id')
+    .primaryKey()
+    .references(() => conversations.id, { onDelete: 'cascade' }),
+  items: text('items', { mode: 'json' }).$type<{ variantId: number; quantity: number }[]>().notNull(),
+  updatedAt: text('updated_at').notNull(),
+});

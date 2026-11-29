@@ -15,8 +15,9 @@ export const defaultNotificationSettings: NotificationSettings = { waitingRemind
  * - `handoff`: AI menyerahkan chat ke staf.
  * - `waiting`: chat sudah menunggu staf melewati batas waktu.
  * - `customer`: pelanggan menulis di chat yang dipegang manusia.
+ * - `order`: AI mencatat pesanan baru yang perlu dikonfirmasi staf.
  */
-export const alertKindSchema = z.enum(['handoff', 'waiting', 'customer']);
+export const alertKindSchema = z.enum(['handoff', 'waiting', 'customer', 'order']);
 export type AlertKind = z.infer<typeof alertKindSchema>;
 
 /** Teks notifikasi. Isi chat sengaja tidak ikut, karena notifikasi bisa tampil di layar kunci. */
@@ -24,6 +25,7 @@ export function alertText(kind: AlertKind, c: ConversationSummary): { title: str
   const who = c.contactName ?? c.contactHandle;
   if (kind === 'handoff') return { title: `${who} menunggu staf`, body: c.handoffReason ?? 'Diteruskan oleh AI' };
   if (kind === 'waiting') return { title: `${who} masih menunggu`, body: 'Belum ada staf yang mengambil chat ini' };
+  if (kind === 'order') return { title: `Pesanan baru dari ${who}`, body: 'Dicatat AI, menunggu konfirmasi ongkir' };
   return { title: `Pesan baru dari ${who}`, body: 'Pelanggan menulis di chat yang ditangani staf' };
 }
 

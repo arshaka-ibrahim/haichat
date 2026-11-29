@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Pesanan bagian 2: AI mencatat pesanan dari chat lewat tool keranjang dan `pesanan_buat` (hanya saat modul pesanan aktif).
+  - Varian habis atau stok kurang ditolak.
+  - Pesanan dibuat berstatus Baru dengan subtotal dari data. Ongkir dan total tetap dikonfirmasi staf.
+  - Staf menerima notifikasi pesanan baru.
+  - Hasil `cari_produk` kini menyertakan `varian_id`.
+  - Migrasi `0014_keranjang`.
 - Modul pesanan (opsional, mati bawaan), bagian 1 (ADR 0007, panduan bab 8, migrasi `0013_pesanan`):
   - Staf mencatat pesanan dari chat (tombol Pesanan) atau dari halaman Pesanan.
   - Langkah tetap Baru → Dikonfirmasi (dengan ongkir) → Dibayar → Dikirim → Selesai, dan Dibatalkan sampai sebelum dikirim.

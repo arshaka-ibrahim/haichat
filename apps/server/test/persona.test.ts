@@ -25,7 +25,8 @@ describe('tool katalog', () => {
     const data = JSON.parse(res.content);
     expect(data.produk[0].nama).toBe('Kaos Polos Katun Ceria');
     const xl = data.produk[0].varian.find((v: { varian: string }) => v.varian === 'XL');
-    expect(xl).toEqual({ varian: 'XL', harga: 'Rp50.000', stok: 'habis' });
+    expect(xl).toMatchObject({ varian: 'XL', harga: 'Rp50.000', stok: 'habis' });
+    expect(typeof xl.varian_id).toBe('number');
   });
 
   it('memberi tahu model bila produk tidak ada', async () => {
