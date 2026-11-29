@@ -707,6 +707,10 @@ export const en: Record<string, string> = {
   'Pesan baku': 'Standard messages',
   Sambutan: 'Greeting',
   'Dipakai saat pelanggan baru pertama kali chat.': 'Used when a new customer chats for the first time.',
+  'Saat komplain atau refund': 'On complaints or refunds',
+  'Dipakai bila chat diteruskan karena keluhan, barang rusak, atau permintaan refund.':
+    'Used when a chat is handed over because of a complaint, a damaged item, or a refund request.',
+  'Kosong: memakai permintaan maaf bawaan': 'Empty: uses the default apology',
   'Saat diteruskan ke admin': 'When handed to an admin',
   'Jam kerja diatur di menu Info toko.': 'Working hours are set in the Store info menu.',
   'Contoh percakapan': 'Example conversations',

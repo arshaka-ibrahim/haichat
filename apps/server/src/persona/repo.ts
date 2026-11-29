@@ -8,7 +8,9 @@ import { getSetting } from '../settings.js';
 const HISTORY_LIMIT = 20;
 
 function toVersion(row: typeof personaVersions.$inferSelect): PersonaVersion {
-  return { id: row.id, persona: row.data, createdAt: row.createdAt, createdBy: row.createdBy };
+  // Versi yang disimpan sebelum ada pesan komplain belum punya kolom itu.
+  const persona = { ...row.data, messages: { ...row.data.messages, complaint: row.data.messages.complaint ?? '' } };
+  return { id: row.id, persona, createdAt: row.createdAt, createdBy: row.createdBy };
 }
 
 export function getPersonaState({ db }: Db): PersonaState {

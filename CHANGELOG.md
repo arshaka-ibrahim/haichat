@@ -5,6 +5,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 ## [Belum dirilis]
 ### Ditambahkan
 - Preset penyedia 9Router (lokal).
+- Pesan baku "Saat komplain atau refund" di Persona: chat yang diteruskan karena keluhan, barang rusak, atau refund mendapat permintaan maaf, bukan pesan serah biasa. Bila kosong, memakai kalimat bawaan.
 - Harga "tanya admin": harga varian boleh kosong (juga saat impor, kosong atau "tanya admin"). AI meneruskan ke staf dan pelanggan menerima pesan "Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya". Varian tanpa harga tidak bisa masuk pesanan.
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
