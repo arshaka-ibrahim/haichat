@@ -94,6 +94,19 @@ export class BaileysChannel implements ChannelController {
     await sock.sendMessage(chatId, { text }, { messageId: opts.messageId });
   }
 
+  async sendImage(
+    chatId: string,
+    image: { bytes: Uint8Array; mimeType: string; caption: string },
+    opts: { messageId: string },
+  ): Promise<void> {
+    const sock = this.requireSocket();
+    await sock.sendMessage(
+      chatId,
+      { image: Buffer.from(image.bytes), mimetype: image.mimeType, caption: image.caption || undefined },
+      { messageId: opts.messageId },
+    );
+  }
+
   async markRead(chatId: string, messageIds: string[]): Promise<void> {
     if (!messageIds.length) return;
     await this.requireSocket().readMessages(messageIds.map((id) => ({ remoteJid: chatId, id, fromMe: false })));

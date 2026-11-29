@@ -222,6 +222,32 @@ describe('inbox (mode simulasi)', () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  it('staf mengirim gambar lewat API dan gambarnya bisa dibuka lagi', async () => {
+    await customer('kak ada foto aslinya?');
+    const id = (await until(list, (l) => l[0]?.lastMessageSender === 'ai'))[0]?.id as number;
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/conversations/${id}/reply-image`,
+      headers,
+      payload: { image: `data:image/png;base64,${png}`, caption: 'Ini foto aslinya' },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const sent = inboxMessageSchema.parse(res.json());
+    expect(sent).toMatchObject({ sender: 'staff', type: 'image', text: 'Ini foto aslinya', status: 'sent' });
+    const img = await app.inject({ method: 'GET', url: sent.mediaUrl as string, headers });
+    expect(img.rawPayload.equals(Buffer.from(png, 'base64'))).toBe(true);
+    expect((await list('saya')).map((c) => c.id)).toEqual([id]);
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: `/api/conversations/${id}/reply-image`,
+      headers,
+      payload: { image: 'data:image/gif;base64,R0lGOA==' },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
   it('WebSocket menolak koneksi tanpa login', async () => {
     const ws = await app.injectWS('/api/ws');
     const code = await new Promise<number>((r) => ws.on('close', (c) => r(c)));

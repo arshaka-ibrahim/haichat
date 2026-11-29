@@ -19,6 +19,9 @@ export class UnavailableChannel implements ChannelController {
   async sendText(): Promise<void> {
     throw new Error('WhatsApp tidak tersedia');
   }
+  async sendImage(): Promise<void> {
+    throw new Error('WhatsApp tidak tersedia');
+  }
   async markRead() {}
   async setTyping() {}
 }

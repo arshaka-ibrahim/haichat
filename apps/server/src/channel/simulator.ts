@@ -19,6 +19,7 @@ export class SimulatorChannel implements ChannelController {
   async stop() {}
   async logout() {}
   async sendText() {}
+  async sendImage() {}
   async markRead() {}
   async setTyping() {}
 }

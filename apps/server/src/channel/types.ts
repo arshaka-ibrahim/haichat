@@ -38,6 +38,12 @@ export interface ChannelController extends ChannelAdapter {
 export interface ChannelAdapter {
   /** `messageId` dibuat pemanggil dan wajib dipakai adapter, supaya gema pesan bisa dikenali. */
   sendText(chatId: string, text: string, opts: { messageId: string }): Promise<void>;
+  /** Gambar dari staf, dengan keterangan opsional. */
+  sendImage(
+    chatId: string,
+    image: { bytes: Uint8Array; mimeType: string; caption: string },
+    opts: { messageId: string },
+  ): Promise<void>;
   markRead(chatId: string, messageIds: string[]): Promise<void>;
   setTyping(chatId: string, on: boolean): Promise<void>;
   status(): ChannelStatus;
