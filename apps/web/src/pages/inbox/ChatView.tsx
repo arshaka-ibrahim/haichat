@@ -34,6 +34,7 @@ import { Link } from 'wouter';
 import { ContactForm } from '@/components/ContactForm';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useContact, useQuickReplies } from '@/lib/contacts';
 import {
@@ -56,16 +57,16 @@ import { formatTime, modeTone } from './ConversationList';
 const senderLabel: Record<InboxMessage['sender'], string | null> = {
   customer: null,
   ai: 'AI',
-  staff: 'Staf',
-  phone: 'Dari HP',
-  system: 'Pesan otomatis',
+  staff: t('Staf'),
+  phone: t('Dari HP'),
+  system: t('Pesan otomatis'),
 };
 
 function StatusIcon({ status }: { status: InboxMessage['status'] }) {
-  if (status === 'sending') return <Clock className="size-3" aria-label="Mengirim" />;
-  if (status === 'failed') return <AlertCircle className="size-3 text-destructive" aria-label="Gagal terkirim" />;
-  if (status === 'sent') return <CheckCheck className="size-3" aria-label="Terkirim" />;
-  return <Check className="size-3" aria-label="Diterima" />;
+  if (status === 'sending') return <Clock className="size-3" aria-label={t('Mengirim')} />;
+  if (status === 'failed') return <AlertCircle className="size-3 text-destructive" aria-label={t('Gagal terkirim')} />;
+  if (status === 'sent') return <CheckCheck className="size-3" aria-label={t('Terkirim')} />;
+  return <Check className="size-3" aria-label={t('Diterima')} />;
 }
 
 function Bubble({ m }: { m: InboxMessage }) {
@@ -85,7 +86,7 @@ function Bubble({ m }: { m: InboxMessage }) {
           <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="mb-1 block">
             <img
               src={m.mediaUrl}
-              alt={m.text ? `Gambar: ${m.text}` : 'Gambar dari pelanggan'}
+              alt={m.text ? t('Gambar: {keterangan}', { keterangan: m.text }) : t('Gambar dari pelanggan')}
               loading="lazy"
               className="max-h-64 w-auto max-w-full rounded-lg object-contain"
             />
@@ -93,7 +94,7 @@ function Bubble({ m }: { m: InboxMessage }) {
         ) : null}
         {m.text || !m.mediaUrl ? (
           <p className="whitespace-pre-wrap break-words">
-            {m.text || (m.type === 'image' ? '[gambar tidak bisa diunduh]' : '[pesan jenis lain]')}
+            {m.text || (m.type === 'image' ? t('[gambar tidak bisa diunduh]') : t('[pesan jenis lain]'))}
           </p>
         ) : null}
         <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
@@ -105,21 +106,21 @@ function Bubble({ m }: { m: InboxMessage }) {
         <details className="max-w-[85%] text-xs text-muted-foreground md:max-w-[70%]">
           <summary className="cursor-pointer select-none">
             <ShieldCheck className="mr-1 inline size-3" />
-            Jejak AI: {m.trace.trace.length} pencarian data
-            {m.trace.attempts.length ? `, ${m.trace.attempts.length} draf ditolak` : ''}
+            {t('Jejak AI: {jumlah} pencarian data', { jumlah: m.trace.trace.length })}
+            {m.trace.attempts.length ? t(', {jumlah} draf ditolak', { jumlah: m.trace.attempts.length }) : ''}
             {m.trace.model ? ` · ${m.trace.model}` : ''}
           </summary>
           <ul className="mt-1 grid gap-1 pl-4">
-            {m.trace.trace.map((t, i) => (
+            {m.trace.trace.map((step, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: urutan jejak tetap.
               <li key={i}>
-                <code>{t.tool}</code> {t.arguments} → {t.summary}
+                <code>{step.tool}</code> {step.arguments} → {step.summary}
               </li>
             ))}
             {m.trace.attempts.map((a, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: urutan draf tetap.
               <li key={`a${i}`} className="text-destructive">
-                Ditolak: “{a.draft}” ({a.issues.map((x) => x.detail).join('; ')})
+                {t('Ditolak: “{draf}” ({alasan})', { draf: a.draft, alasan: a.issues.map((x) => x.detail).join('; ') })}
               </li>
             ))}
           </ul>
@@ -159,7 +160,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
 
   if (conv.isPending || messages.isPending) {
     return (
-      <div className="grid h-full place-items-center" role="status" aria-label="Memuat chat">
+      <div className="grid h-full place-items-center" role="status" aria-label={t('Memuat chat')}>
         <Loader2 className="size-5 animate-spin text-muted-foreground" />
       </div>
     );
@@ -197,7 +198,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b px-3 py-2">
           <Button variant="ghost" size="icon" asChild className="md:hidden">
-            <Link href="/inbox" aria-label="Kembali ke daftar chat">
+            <Link href="/inbox" aria-label={t('Kembali ke daftar chat')}>
               <ArrowLeft />
             </Link>
           </Button>
@@ -206,7 +207,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
             <p className="truncate text-xs text-muted-foreground">
               {c.contactName ? `${c.contactHandle} · ` : ''}
               <span className={cn('rounded-full px-1.5 py-0.5 font-medium', modeTone[c.mode])}>
-                {conversationModeLabels[c.mode]}
+                {t(conversationModeLabels[c.mode])}
                 {c.mode === 'DITANGANI' && c.assignedUserName ? ` · ${c.assignedUserName}` : ''}
               </span>
             </p>
@@ -214,7 +215,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Info kontak"
+            aria-label={t('Info kontak')}
             aria-pressed={panel === 'contact'}
             onClick={() => setPanel((v) => (v === 'contact' ? null : 'contact'))}
           >
@@ -224,7 +225,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Pesanan"
+              aria-label={t('Pesanan')}
               aria-pressed={panel === 'order'}
               onClick={() => setPanel((v) => (v === 'order' ? null : 'order'))}
             >
@@ -233,7 +234,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
           ) : null}
           {c.mode === 'AI' ? (
             <Button variant="outline" onClick={() => takeOver.mutate({ id })} disabled={takeOver.isPending}>
-              <Hand /> <span className="hidden sm:inline">Ambil alih</span>
+              <Hand /> <span className="hidden sm:inline">{t('Ambil alih')}</span>
             </Button>
           ) : (
             <Button
@@ -243,22 +244,24 @@ export function ChatView({ id, user }: { id: number; user: User }) {
               }
               disabled={giveBack.isPending}
             >
-              <Undo2 /> <span className="hidden sm:inline">Kembalikan ke AI</span>
+              <Undo2 /> <span className="hidden sm:inline">{t('Kembalikan ke AI')}</span>
             </Button>
           )}
         </header>
 
         {c.handoffReason && c.mode !== 'AI' ? (
-          <p className="border-b bg-amber-500/10 px-4 py-2 text-xs">Diteruskan AI karena: {c.handoffReason}</p>
+          <p className="border-b bg-amber-500/10 px-4 py-2 text-xs">
+            {t('Diteruskan AI karena: {alasan}', { alasan: c.handoffReason })}
+          </p>
         ) : null}
 
         {confirmReturn ? (
           <div
             className="grid gap-2 border-b bg-muted/50 px-4 py-3 text-sm"
             role="dialog"
-            aria-label="Kembalikan ke AI"
+            aria-label={t('Kembalikan ke AI')}
           >
-            <p>Ada {pending} pesan pelanggan yang belum dijawab. Apa yang dilakukan AI?</p>
+            <p>{t('Ada {jumlah} pesan pelanggan yang belum dijawab. Apa yang dilakukan AI?', { jumlah: pending })}</p>
             <div className="flex flex-wrap gap-2">
               <Button
                 onClick={() => {
@@ -266,7 +269,7 @@ export function ChatView({ id, user }: { id: number; user: User }) {
                   setConfirmReturn(false);
                 }}
               >
-                Jawab pesan itu
+                {t('Jawab pesan itu')}
               </Button>
               <Button
                 variant="outline"
@@ -275,10 +278,10 @@ export function ChatView({ id, user }: { id: number; user: User }) {
                   setConfirmReturn(false);
                 }}
               >
-                Abaikan, tunggu pesan baru
+                {t('Abaikan, tunggu pesan baru')}
               </Button>
               <Button variant="ghost" onClick={() => setConfirmReturn(false)}>
-                Batal
+                {t('Batal')}
               </Button>
             </div>
           </div>
@@ -310,13 +313,13 @@ export function ChatView({ id, user }: { id: number; user: User }) {
           <div className="flex items-center justify-between gap-2 border-t p-3 text-sm text-muted-foreground">
             <span>
               {c.mode === 'AI'
-                ? 'AI sedang menangani chat ini.'
+                ? t('AI sedang menangani chat ini.')
                 : c.mode === 'DITANGANI'
-                  ? `Ditangani ${c.assignedUserName ?? 'staf lain'}.`
-                  : 'Ambil alih untuk membalas.'}
+                  ? t('Ditangani {nama}.', { nama: c.assignedUserName ?? t('staf lain') })
+                  : t('Ambil alih untuk membalas.')}
             </span>
             <Button onClick={() => takeOver.mutate({ id })} disabled={takeOver.isPending}>
-              <Hand /> Balas
+              <Hand /> {t('Balas')}
             </Button>
           </div>
         )}
@@ -337,7 +340,7 @@ function SidePanel({ title, onClose, children }: { title: string; onClose: () =>
       <button
         type="button"
         tabIndex={-1}
-        aria-label="Tutup panel"
+        aria-label={t('Tutup panel')}
         className="absolute inset-0 -z-10 xl:hidden"
         onClick={onClose}
       />
@@ -347,7 +350,7 @@ function SidePanel({ title, onClose, children }: { title: string; onClose: () =>
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="font-semibold">{title}</h2>
-          <Button variant="ghost" size="icon" aria-label={`Tutup ${title.toLowerCase()}`} onClick={onClose}>
+          <Button variant="ghost" size="icon" aria-label={t('Tutup')} onClick={onClose}>
             <X />
           </Button>
         </div>
@@ -360,7 +363,7 @@ function SidePanel({ title, onClose, children }: { title: string; onClose: () =>
 function ContactPanel({ contactId, onClose }: { contactId: number; onClose: () => void }) {
   const contact = useContact(contactId);
   return (
-    <SidePanel title="Info kontak" onClose={onClose}>
+    <SidePanel title={t('Info kontak')} onClose={onClose}>
       {contact.isPending ? (
         <Loader2 className="size-5 animate-spin text-muted-foreground" />
       ) : contact.isError ? (
@@ -370,7 +373,7 @@ function ContactPanel({ contactId, onClose }: { contactId: number; onClose: () =
           <p className="text-sm text-muted-foreground">{contact.data.handle}</p>
           <ContactForm key={contact.data.id} contact={contact.data} />
           <Link href={`/kontak/${contact.data.id}`} className="text-sm text-primary underline-offset-4 hover:underline">
-            Buka di halaman Kontak
+            {t('Buka di halaman Kontak')}
           </Link>
         </div>
       )}
@@ -391,7 +394,7 @@ function OrderPanel({
   const orders = useOrders(null, conversationId);
   const [creating, setCreating] = useState(false);
   return (
-    <SidePanel title="Pesanan" onClose={onClose}>
+    <SidePanel title={t('Pesanan')} onClose={onClose}>
       <div className="grid gap-4">
         {orders.data?.length ? (
           <ul className="grid gap-2">
@@ -418,7 +421,7 @@ function OrderPanel({
           />
         ) : (
           <Button onClick={() => setCreating(true)} className="justify-self-start">
-            <Plus /> Buat pesanan
+            <Plus /> {t('Buat pesanan')}
           </Button>
         )}
       </div>
@@ -455,8 +458,8 @@ function Composer({
   const current = Math.min(active, Math.max(matches.length - 1, 0));
   const hasList = open && matches.length > 0;
 
-  function change(t: string) {
-    setText(t);
+  function change(value: string) {
+    setText(value);
     setActive(0);
     setDismissed(false);
   }
@@ -471,10 +474,14 @@ function Composer({
     <form onSubmit={onSubmit} className="relative flex items-end gap-2 border-t p-3">
       {image ? (
         <div className="absolute bottom-full left-3 mb-2 rounded-xl border bg-popover p-2 shadow-lg">
-          <img src={image} alt="Gambar yang akan dikirim" className="max-h-40 max-w-60 rounded-md object-contain" />
+          <img
+            src={image}
+            alt={t('Gambar yang akan dikirim')}
+            className="max-h-40 max-w-60 rounded-md object-contain"
+          />
           <button
             type="button"
-            aria-label="Batalkan gambar"
+            aria-label={t('Batalkan gambar')}
             className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full border bg-card"
             onClick={() => setImage(undefined)}
           >
@@ -485,15 +492,20 @@ function Composer({
       {open ? (
         <div className="absolute inset-x-3 bottom-full mb-2 overflow-hidden rounded-xl border bg-popover shadow-lg">
           {replies.isPending ? (
-            <p className="p-3 text-sm text-muted-foreground">Memuat balasan cepat…</p>
+            <p className="p-3 text-sm text-muted-foreground">{t('Memuat balasan cepat…')}</p>
           ) : matches.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">
               {replies.data?.length
-                ? 'Tidak ada balasan cepat yang cocok.'
-                : 'Belum ada balasan cepat. Pemilik atau admin bisa menambahkannya di menu Balasan cepat.'}
+                ? t('Tidak ada balasan cepat yang cocok.')
+                : t('Belum ada balasan cepat. Pemilik atau admin bisa menambahkannya di menu Balasan cepat.')}
             </p>
           ) : (
-            <div id={listId} role="listbox" aria-label="Pilihan balasan cepat" className="max-h-64 overflow-y-auto">
+            <div
+              id={listId}
+              role="listbox"
+              aria-label={t('Pilihan balasan cepat')}
+              className="max-h-64 overflow-y-auto"
+            >
               {matches.map((r, i) => (
                 <div
                   key={r.id}
@@ -521,7 +533,7 @@ function Composer({
         type="button"
         variant="ghost"
         size="icon"
-        aria-label="Balasan cepat"
+        aria-label={t('Balasan cepat')}
         onClick={() => {
           change('/');
           inputRef.current?.focus();
@@ -531,7 +543,7 @@ function Composer({
       </Button>
       <label className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-accent">
         <ImagePlus className="size-4" />
-        <span className="sr-only">Lampirkan gambar</span>
+        <span className="sr-only">{t('Lampirkan gambar')}</span>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -541,7 +553,7 @@ function Composer({
             e.target.value = '';
             if (!file) return;
             if (file.size > 5 * 1024 * 1024) {
-              toast.error('Gambar maksimal 5 MB');
+              toast.error(t('Gambar maksimal 5 MB'));
               return;
             }
             const reader = new FileReader();
@@ -553,7 +565,7 @@ function Composer({
       </label>
       <Textarea
         ref={inputRef}
-        aria-label="Balasan staf"
+        aria-label={t('Balasan staf')}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={hasList}
@@ -561,7 +573,7 @@ function Composer({
         aria-activedescendant={hasList && matches[current] ? `${listId}-${matches[current].id}` : undefined}
         rows={1}
         className="max-h-32 min-h-11"
-        placeholder={image ? 'Keterangan gambar (opsional)' : 'Tulis balasan, atau / untuk balasan cepat'}
+        placeholder={image ? t('Keterangan gambar (opsional)') : t('Tulis balasan, atau / untuk balasan cepat')}
         value={text}
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
@@ -586,7 +598,7 @@ function Composer({
           if (e.key === 'Enter' && !e.shiftKey) onSubmit(e);
         }}
       />
-      <Button type="submit" size="icon" aria-label="Kirim balasan" disabled={pending || (!text.trim() && !image)}>
+      <Button type="submit" size="icon" aria-label={t('Kirim balasan')} disabled={pending || (!text.trim() && !image)}>
         {pending ? <Loader2 className="animate-spin" /> : <Send />}
       </Button>
     </form>

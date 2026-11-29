@@ -3,16 +3,17 @@ import { Bot, Loader2, MessagesSquare } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { Link } from 'wouter';
 import { Input } from '@/components/ui/input';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { activityText, useAiActivity, useConversations } from '@/lib/inbox';
 import { cn } from '@/lib/utils';
 import { SimulatorPanel } from './SimulatorPanel';
 
 const tabs: { id: InboxTab; label: string }[] = [
-  { id: 'semua', label: 'Semua' },
+  { id: 'semua', label: t('Semua') },
   { id: 'ai', label: 'AI' },
-  { id: 'menunggu', label: 'Menunggu' },
-  { id: 'saya', label: 'Saya' },
+  { id: 'menunggu', label: t('Menunggu') },
+  { id: 'saya', label: t('Saya') },
 ];
 
 export function formatTime(iso: string | null) {
@@ -32,7 +33,12 @@ export const modeTone: Record<ConversationSummary['mode'], string> = {
 };
 
 // Siapa yang terakhir menulis, supaya staf tahu chat sudah dibalas AI, staf, atau dari HP.
-const previewPrefix: Record<string, string | undefined> = { ai: 'AI', staff: 'Staf', phone: 'HP', system: 'Otomatis' };
+const previewPrefix: Record<string, string | undefined> = {
+  ai: 'AI',
+  staff: t('Staf'),
+  phone: 'HP',
+  system: t('Otomatis'),
+};
 
 function Item({ c, active }: { c: ConversationSummary; active: boolean }) {
   const activity = useAiActivity(c.id);
@@ -62,7 +68,7 @@ function Item({ c, active }: { c: ConversationSummary; active: boolean }) {
           {c.pendingCount > 0 && c.mode !== 'AI' ? (
             <span
               className="rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold text-white"
-              title="Belum dijawab"
+              title={t('Belum dijawab')}
             >
               {c.pendingCount}
             </span>
@@ -76,7 +82,7 @@ function Item({ c, active }: { c: ConversationSummary; active: boolean }) {
       </div>
       <span className="flex min-w-0 flex-wrap items-center gap-1">
         <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', modeTone[c.mode])}>
-          {conversationModeLabels[c.mode]}
+          {t(conversationModeLabels[c.mode])}
           {c.mode === 'DITANGANI' && c.assignedUserName ? ` · ${c.assignedUserName}` : ''}
         </span>
         {c.contactTags.slice(0, 3).map((t) => (
@@ -99,17 +105,17 @@ export function ConversationList({ activeId }: { activeId: number | null }) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="grid gap-2 border-b p-3">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-semibold">Inbox</h1>
+          <h1 className="text-lg font-semibold">{t('Inbox')}</h1>
           <SimulatorPanel />
         </div>
         <Input
           type="search"
-          placeholder="Cari nama atau nomor"
-          aria-label="Cari chat"
+          placeholder={t('Cari nama atau nomor')}
+          aria-label={t('Cari chat')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <div role="tablist" aria-label="Filter chat" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+        <div role="tablist" aria-label={t('Filter chat')} className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -129,7 +135,7 @@ export function ConversationList({ activeId }: { activeId: number | null }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {list.isPending ? (
-          <div className="grid place-items-center py-12" role="status" aria-label="Memuat chat">
+          <div className="grid place-items-center py-12" role="status" aria-label={t('Memuat chat')}>
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
           </div>
         ) : list.isError ? (
@@ -138,8 +144,8 @@ export function ConversationList({ activeId }: { activeId: number | null }) {
           <div className="grid justify-items-center gap-2 px-6 py-12 text-center text-sm text-muted-foreground">
             <MessagesSquare className="size-8" />
             {tab === 'semua' && !q
-              ? 'Belum ada chat. Chat pelanggan dari WhatsApp akan muncul di sini.'
-              : 'Tidak ada chat di sini.'}
+              ? t('Belum ada chat. Chat pelanggan dari WhatsApp akan muncul di sini.')
+              : t('Tidak ada chat di sini.')}
           </div>
         ) : (
           list.data.map((c) => <Item key={c.id} c={c} active={c.id === activeId} />)

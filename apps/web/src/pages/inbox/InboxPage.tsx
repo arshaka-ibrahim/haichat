@@ -1,5 +1,6 @@
 import type { User } from '@haichat/shared';
 import { MessagesSquare } from 'lucide-react';
+import { t } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { ChatView } from './ChatView';
 import { ConversationList } from './ConversationList';
@@ -18,7 +19,7 @@ export function InboxPage({ user, conversationId }: { user: User; conversationId
           <div className="grid h-full place-items-center text-sm text-muted-foreground">
             <div className="grid justify-items-center gap-2">
               <MessagesSquare className="size-8" />
-              Pilih chat di sebelah kiri.
+              {t('Pilih chat di sebelah kiri.')}
             </div>
           </div>
         )}

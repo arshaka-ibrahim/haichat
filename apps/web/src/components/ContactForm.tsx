@@ -5,6 +5,7 @@ import { FormField } from '@/components/FormField';
 import { Area, SaveBar } from '@/components/form-parts';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 import { useContactTags, useSaveContact } from '@/lib/contacts';
 
 /** Isian staf untuk satu kontak. Dipakai di halaman Kontak dan panel info di inbox. */
@@ -19,8 +20,8 @@ export function ContactForm({ contact, onSaved }: { contact: Contact; onSaved?: 
   const save = useSaveContact();
 
   function addTag(raw: string) {
-    const t = raw.trim().replace(/,$/, '').trim().toLowerCase();
-    if (t && !tags.includes(t)) setTags([...tags, t]);
+    const tag = raw.trim().replace(/,$/, '').trim().toLowerCase();
+    if (tag && !tags.includes(tag)) setTags([...tags, tag]);
     setDraft('');
   }
 
@@ -41,29 +42,29 @@ export function ContactForm({ contact, onSaved }: { contact: Contact; onSaved?: 
     >
       <FormField
         id={`${uid}-name`}
-        label="Nama panggilan"
-        placeholder="mis. Bu Rina"
+        label={t('Nama panggilan')}
+        placeholder={t('mis. Bu Rina')}
         hint={
           contact.profileName
-            ? `Nama di WhatsApp: ${contact.profileName}. Kosongkan untuk memakai nama itu.`
+            ? t('Nama di WhatsApp: {nama}. Kosongkan untuk memakai nama itu.', { nama: contact.profileName })
             : undefined
         }
         value={customName}
         onChange={(e) => setCustomName(e.target.value)}
       />
       <div className="grid gap-2">
-        <Label htmlFor={`${uid}-tag`}>Label</Label>
+        <Label htmlFor={`${uid}-tag`}>{t('Label')}</Label>
         {tags.length ? (
-          <ul className="flex flex-wrap gap-2" aria-label="Label kontak">
-            {tags.map((t) => (
-              <li key={t}>
+          <ul className="flex flex-wrap gap-2" aria-label={t('Label kontak')}>
+            {tags.map((tag) => (
+              <li key={tag}>
                 <button
                   type="button"
                   className="flex min-h-11 items-center gap-1 rounded-full bg-muted px-3 text-sm"
-                  aria-label={`Hapus label ${t}`}
-                  onClick={() => setTags(tags.filter((x) => x !== t))}
+                  aria-label={t('Hapus label {label}', { label: tag })}
+                  onClick={() => setTags(tags.filter((x) => x !== tag))}
                 >
-                  {t} <X className="size-3.5" />
+                  {tag} <X className="size-3.5" />
                 </button>
               </li>
             ))}
@@ -72,7 +73,7 @@ export function ContactForm({ contact, onSaved }: { contact: Contact; onSaved?: 
         <Input
           id={`${uid}-tag`}
           list={`${uid}-tags`}
-          placeholder="Ketik label lalu Enter, mis. reseller"
+          placeholder={t('Ketik label lalu Enter, mis. reseller')}
           value={draft}
           onChange={(e) => (e.target.value.endsWith(',') ? addTag(e.target.value) : setDraft(e.target.value))}
           onKeyDown={(e) => {
@@ -84,17 +85,17 @@ export function ContactForm({ contact, onSaved }: { contact: Contact; onSaved?: 
         />
         <datalist id={`${uid}-tags`}>
           {(known.data ?? [])
-            .filter((t) => !tags.includes(t))
-            .map((t) => (
-              <option key={t} value={t} />
+            .filter((tag) => !tags.includes(tag))
+            .map((tag) => (
+              <option key={tag} value={tag} />
             ))}
         </datalist>
       </div>
       <Area
         id={`${uid}-notes`}
-        label="Catatan internal"
-        hint="Hanya terlihat oleh staf, tidak dikirim ke pelanggan maupun ke AI."
-        placeholder="mis. Sudah transfer DP, minta kirim hari Sabtu"
+        label={t('Catatan internal')}
+        hint={t('Hanya terlihat oleh staf, tidak dikirim ke pelanggan maupun ke AI.')}
+        placeholder={t('mis. Sudah transfer DP, minta kirim hari Sabtu')}
         value={notes}
         onChange={setNotes}
       />
