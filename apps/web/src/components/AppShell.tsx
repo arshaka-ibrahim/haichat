@@ -1,6 +1,18 @@
 import type { SetupStatus, User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bot, Home, LogOut, Menu, MessagesSquare, Package, Smartphone, Sparkles, Store } from 'lucide-react';
+import {
+  Bot,
+  Home,
+  LogOut,
+  Menu,
+  MessagesSquare,
+  Package,
+  Smartphone,
+  Sparkles,
+  Store,
+  Users,
+  Zap,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Link, useLocation } from 'wouter';
@@ -14,9 +26,11 @@ import { cn } from '@/lib/utils';
 const nav = [
   { href: '/', label: 'Beranda', icon: <Home />, ready: true },
   { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: true },
+  { href: '/kontak', label: 'Kontak', icon: <Users />, ready: true },
   { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
   { href: '/persona', label: 'Persona', icon: <Sparkles />, ready: true, editorOnly: true },
   { href: '/info-toko', label: 'Info toko', icon: <Store />, ready: true, editorOnly: true },
+  { href: '/balasan-cepat', label: 'Balasan cepat', icon: <Zap />, ready: true, editorOnly: true },
   { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
   { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: true, ownerOnly: true },
 ];

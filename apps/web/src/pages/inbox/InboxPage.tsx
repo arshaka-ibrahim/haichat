@@ -7,7 +7,7 @@ import { ConversationList } from './ConversationList';
 /** Desktop: daftar + chat berdampingan. HP: daftar, lalu chat layar penuh (/inbox/:id). */
 export function InboxPage({ user, conversationId }: { user: User; conversationId: number | null }) {
   return (
-    <div className="grid h-[calc(100dvh-4rem)] md:h-dvh md:grid-cols-[22rem_1fr]">
+    <div className="grid h-[calc(100dvh-4rem)] grid-cols-[minmax(0,1fr)] md:h-dvh md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div className={cn('min-h-0 border-r', conversationId !== null && 'hidden md:block')}>
         <ConversationList activeId={conversationId} />
       </div>

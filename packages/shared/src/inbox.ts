@@ -16,7 +16,10 @@ export type InboxTab = z.infer<typeof inboxTabSchema>;
 
 export const conversationSummarySchema = z.object({
   id: z.number().int(),
+  contactId: z.number().int(),
+  /** Nama dari staf bila ada, kalau tidak nama profil WhatsApp. */
   contactName: z.string().nullable(),
+  contactTags: z.array(z.string()),
   /** Nomor/ID chat untuk ditampilkan ke staf. */
   contactHandle: z.string(),
   mode: conversationModeSchema,

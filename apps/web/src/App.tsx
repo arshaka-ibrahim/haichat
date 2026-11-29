@@ -5,6 +5,7 @@ import { AppShell } from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { useMe, useSetupStatus } from '@/lib/queries';
+import { ContactDetailPage, ContactsPage } from './pages/ContactsPage';
 import { HomePage } from './pages/HomePage';
 import { InboxPage } from './pages/inbox/InboxPage';
 import { LoginPage } from './pages/LoginPage';
@@ -14,6 +15,7 @@ import { PersonaPage } from './pages/persona/PersonaPage';
 import { ImportPage } from './pages/products/ImportPage';
 import { ProductEditorPage } from './pages/products/ProductEditorPage';
 import { ProductsPage } from './pages/products/ProductsPage';
+import { QuickRepliesPage } from './pages/QuickRepliesPage';
 import { StoreInfoPage } from './pages/StoreInfoPage';
 import { WhatsappPage } from './pages/WhatsappPage';
 import { ServerStatus } from './ServerStatus';
@@ -70,6 +72,10 @@ function Screen() {
           <InboxPage user={user} conversationId={null} />
         </Route>
         <Route path="/inbox/:id">{(p) => <InboxPage user={user} conversationId={Number(p.id)} />}</Route>
+        <Route path="/kontak">
+          <ContactsPage />
+        </Route>
+        <Route path="/kontak/:id">{(p) => <ContactDetailPage id={Number(p.id)} />}</Route>
         <Route path="/lainnya">
           <MorePage user={user} />
         </Route>
@@ -90,6 +96,11 @@ function Screen() {
         {canEdit ? (
           <Route path="/info-toko">
             <StoreInfoPage />
+          </Route>
+        ) : null}
+        {canEdit ? (
+          <Route path="/balasan-cepat">
+            <QuickRepliesPage />
           </Route>
         ) : null}
         {user.role === 'owner' ? (

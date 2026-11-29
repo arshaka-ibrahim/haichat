@@ -19,6 +19,7 @@ import { HttpError } from './http.js';
 import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connections.js';
 import { EventBus } from './realtime/events.js';
 import { authRoutes } from './routes/auth.js';
+import { contactRoutes } from './routes/contacts.js';
 import { healthRoutes } from './routes/health.js';
 import { inboxRoutes } from './routes/inbox.js';
 import { llmRoutes } from './routes/llm.js';
@@ -134,6 +135,7 @@ export async function buildApp(
   personaRoutes(app, db, secretBox, llmFactory);
   whatsappRoutes(app, db, channel);
   inboxRoutes(app, db, processor);
+  contactRoutes(app, db, events);
   realtimeRoutes(app, db, events);
   simulatorRoutes(app, !!config.simulator, processor);
   setupRoutes(
