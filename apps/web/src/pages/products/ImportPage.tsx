@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api, errorMessage } from '@/lib/api';
 import { useInvalidateProducts } from '@/lib/products';
+import { readFirstSheet } from '@/lib/xlsx';
 
 // Contoh di template: data karangan.
 const templateRows = [
@@ -39,6 +40,28 @@ function normalizeHeader(h: string) {
   return h.trim().toLowerCase().replace(/\s+/g, '_');
 }
 
+const missingColumns = 'Kolom "produk" dan "harga" tidak ditemukan. Gunakan template yang disediakan.';
+
+/** Baris pertama = judul kolom. Baris yang seluruhnya kosong dilewati, seperti pada CSV. */
+export function rowsFromTable(table: string[][]): ImportRow[] {
+  const [header = [], ...body] = table;
+  const fields = header.map(normalizeHeader);
+  if (!fields.includes('produk') || !fields.includes('harga')) throw new Error(missingColumns);
+  return body
+    .filter((cells) => cells.some((c) => c.trim() !== ''))
+    .map((cells) => Object.fromEntries(fields.map((f, i) => [f, cells[i] ?? ''])) as ImportRow);
+}
+
+async function parseFile(file: File): Promise<ImportRow[]> {
+  if (/\.xlsx$/i.test(file.name)) {
+    return rowsFromTable(readFirstSheet(new Uint8Array(await file.arrayBuffer())));
+  }
+  if (/\.xls$/i.test(file.name)) {
+    throw new Error('Format .xls lama belum didukung. Simpan ulang sebagai .xlsx atau CSV.');
+  }
+  return parseCsv(file);
+}
+
 function parseCsv(file: File): Promise<ImportRow[]> {
   return new Promise((resolve, reject) => {
     Papa.parse<Record<string, string>>(file, {
@@ -48,7 +71,7 @@ function parseCsv(file: File): Promise<ImportRow[]> {
       complete: (result) => {
         const fields = result.meta.fields ?? [];
         if (!fields.includes('produk') || !fields.includes('harga')) {
-          reject(new Error('Kolom "produk" dan "harga" tidak ditemukan. Gunakan template yang disediakan.'));
+          reject(new Error(missingColumns));
           return;
         }
         resolve(result.data);
@@ -86,7 +109,7 @@ export function ImportPage() {
     if (!file) return;
     setFileName(file.name);
     try {
-      const data = await parseCsv(file);
+      const data = await parseFile(file);
       if (data.length > MAX_IMPORT_ROWS) throw new Error(`Maksimal ${MAX_IMPORT_ROWS} baris per impor`);
       setRows(data);
       check.mutate(data);
@@ -120,7 +143,10 @@ export function ImportPage() {
             Satu baris = satu varian. Baris dengan nama produk yang sama digabung jadi satu produk. Kosongkan kolom stok
             bila tidak ingin dilacak. Produk yang namanya sudah ada akan diperbarui.
           </p>
-          <p>Dari Excel atau Google Sheets, simpan sebagai CSV (File → Download → CSV).</p>
+          <p>
+            File Excel (.xlsx) bisa langsung dipilih; yang dibaca hanya lembar pertama. Dari Google Sheets: File →
+            Download → .xlsx atau CSV.
+          </p>
           <Button variant="outline" className="justify-self-start" onClick={downloadTemplate}>
             <FileDown /> Unduh template
           </Button>
@@ -129,15 +155,15 @@ export function ImportPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">2. Pilih file CSV</CardTitle>
+          <CardTitle className="text-base">2. Pilih file</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
           <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-center text-sm hover:bg-muted/50">
             <Upload className="size-5 text-muted-foreground" />
-            {fileName ?? 'Ketuk untuk memilih file .csv'}
+            {fileName ?? 'Ketuk untuk memilih file .xlsx atau .csv'}
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="sr-only"
               onChange={(e) => {
                 onFile(e.target.files?.[0]);

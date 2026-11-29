@@ -4,6 +4,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Impor produk langsung dari file Excel (.xlsx), dibaca dari lembar pertama, selain CSV. File .xls lama ditolak dengan
+  saran menyimpan ulang. File dibaca di browser dengan pembaca kecil berbasis `fflate`, tanpa pustaka spreadsheet besar.
 - Analitik (pemilik & admin), rentang hari ini / 7 / 30 hari menurut zona waktu toko:
   - jumlah chat dan persentase yang selesai oleh AI;
   - chat yang diserahkan ke staf beserta alasannya;
