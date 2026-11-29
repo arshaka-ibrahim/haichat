@@ -10,6 +10,7 @@ export const llmPresetIds = [
   'ollama',
   'lmstudio',
   'vllm',
+  '9router',
   'custom',
 ] as const;
 export const llmPresetSchema = z.enum(llmPresetIds);
@@ -92,6 +93,13 @@ export const llmPresets: Record<LlmPresetId, LlmPreset> = {
     label: 'vLLM',
     baseUrl: 'http://host.docker.internal:8000/v1',
     needsApiKey: false,
+  },
+  '9router': {
+    id: '9router',
+    label: '9Router (lokal)',
+    baseUrl: 'http://host.docker.internal:20128/v1',
+    needsApiKey: false,
+    hint: 'Router model yang berjalan di komputer Anda. Bila 9Router di komputer lain, API key dari dasbor 9Router wajib diisi.',
   },
   custom: {
     id: 'custom',

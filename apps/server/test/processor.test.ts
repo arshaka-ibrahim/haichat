@@ -465,3 +465,29 @@ describe('staf mengirim gambar', () => {
     expect(row?.status).toBe('failed');
   });
 });
+
+describe('AI mengirim foto produk', () => {
+  it('foto dikirim setelah teks, sebagai salinan; foto yang hilang dilewati', async () => {
+    const media = new MediaStore(':memory:');
+    const photo = media.save(new Uint8Array([0xff, 0xd8, 0xff, 0x01]), 'image/jpeg') as string;
+    processor = new ConversationProcessor({
+      db,
+      adapter,
+      events,
+      media,
+      generate: async () => ({ ...reply('Ini fotonya Kak'), images: [photo, 'a'.repeat(32).concat('.jpg')] }),
+      debounceMs: 10,
+      sleep: async () => {},
+    });
+    await processor.handleInbound(inbound('ada fotonya kak?'));
+    await processor.idle();
+    expect(adapter.sent.map((s) => s.text)).toEqual(['Ini fotonya Kak', '[gambar] ']);
+    expect(adapter.images).toEqual([{ chatId: CHAT, caption: '', bytes: 4 }]);
+    const out = recentMessages(db, conv().id, 10).filter((m) => m.type === 'image');
+    expect(out).toHaveLength(1);
+    // Riwayat chat memakai salinan, jadi foto produk boleh dihapus tanpa merusak chat.
+    expect(out[0]?.mediaName).not.toBe(photo);
+    media.remove(photo);
+    expect(media.read(out[0]?.mediaName as string)).not.toBeNull();
+  });
+});

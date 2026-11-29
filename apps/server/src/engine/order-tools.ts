@@ -99,9 +99,10 @@ function describeCart(d: Db, lines: CartLine[]) {
   const byId = new Map(rows.map((r) => [r.variant.id, r]));
   const items = lines.flatMap((l) => {
     const r = byId.get(l.variantId);
-    if (!r) return [];
+    if (!r || r.variant.price === null) return [];
+    const price = r.variant.price;
     const label = variantLabel(r.variant.optionValues);
-    return [{ ...l, name: label ? `${r.name} (${label})` : r.name, price: r.variant.price }];
+    return [{ ...l, name: label ? `${r.name} (${label})` : r.name, price }];
   });
   return { items, subtotal: items.reduce((s, i) => s + i.price * i.quantity, 0) };
 }
@@ -132,6 +133,14 @@ export function createOrderExecutor(
           return result(
             { error: 'Varian tidak ditemukan atau tidak dijual. Cari ulang dengan cari_produk.' },
             'varian tidak ada',
+          );
+        }
+        if (a.data.jumlah > 0 && row.variant.price === null) {
+          return result(
+            {
+              error: 'Harga varian ini dikonfirmasi admin, jadi belum bisa dimasukkan ke keranjang. Serahkan ke admin.',
+            },
+            `harga tanya admin: ${row.name}`,
           );
         }
         if (a.data.jumlah > 0 && row.variant.stock !== null && row.variant.stock < a.data.jumlah) {

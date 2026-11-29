@@ -6,10 +6,11 @@ import {
   llmPresetIds,
   llmPresets,
 } from '@haichat/shared';
-import { CheckCircle2, ExternalLink, ListRestart, Loader2, Save, Trash2, XCircle, Zap } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Loader2, Save, Trash2, XCircle, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/AppShell';
 import { FormField } from '@/components/FormField';
+import { ModelPicker } from '@/components/ModelPicker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -130,8 +131,6 @@ function ConnectionCard({
     return parsed.data;
   }
 
-  const modelListId = `models-${role}`;
-
   return (
     <Card>
       <CardHeader>
@@ -210,38 +209,15 @@ function ConnectionCard({
             </p>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor={`model-${role}`}>{t('Model')}</Label>
-            <div className="flex gap-2">
-              <Input
-                id={`model-${role}`}
-                list={modelListId}
-                placeholder={t('Ketik atau pilih dari daftar')}
-                value={draft.model}
-                onChange={(e) => update({ model: e.target.value })}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                aria-label={t('Muat daftar model')}
-                disabled={models.isPending || !draft.baseUrl}
-                onClick={() => models.mutate(probeBody())}
-              >
-                {models.isPending ? <Loader2 className="animate-spin" /> : <ListRestart />}
-                <span className="hidden sm:inline">{t('Muat daftar')}</span>
-              </Button>
-            </div>
-            <datalist id={modelListId}>
-              {models.data?.models.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-            {models.data ? (
-              <p className="text-xs text-muted-foreground">
-                {t('{jumlah} model tersedia. Ketik untuk mencari.', { jumlah: models.data.models.length })}
-              </p>
-            ) : null}
-          </div>
+          <ModelPicker
+            id={`model-${role}`}
+            value={draft.model}
+            onChange={(model) => update({ model })}
+            models={models.data?.models}
+            loading={models.isPending}
+            canLoad={!!draft.baseUrl}
+            onLoad={() => models.mutate(probeBody())}
+          />
 
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <input

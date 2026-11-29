@@ -29,7 +29,7 @@ interface ParsedRow {
   optionValues: OptionValues;
   optionNames: string[];
   sku: string | null;
-  price: number;
+  price: number | null;
   stock: number | null;
 }
 
@@ -164,10 +164,13 @@ function parseRow(row: ImportRow, line: number): ParsedRow | string {
     optionValues[name] = value;
   }
 
+  // Harga kosong atau "tanya ..." = harga tanya admin (dijual, harganya dikonfirmasi staf).
   const priceText = cell(row, 'harga');
-  if (!priceText) return 'Kolom harga wajib diisi';
-  const price = parseRupiah(priceText);
-  if (price === null) return `Harga "${priceText}" tidak valid (contoh: 12500 atau Rp12.500)`;
+  const askPrice = !priceText || /^tanya(\s|$)/i.test(priceText);
+  const price = askPrice ? null : parseRupiah(priceText);
+  if (!askPrice && price === null) {
+    return `Harga "${priceText}" tidak valid (contoh: 12500 atau Rp12.500; kosongkan bila harga tanya admin)`;
+  }
 
   const stockText = cell(row, 'stok');
   let stock: number | null = null;

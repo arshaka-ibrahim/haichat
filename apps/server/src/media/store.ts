@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -30,6 +30,14 @@ export class MediaStore {
     const name = `${randomBytes(16).toString('hex')}.${ext}`;
     writeFileSync(join(this.dir, name), bytes);
     return name;
+  }
+
+  exists(name: string): boolean {
+    return MEDIA_NAME.test(name) && existsSync(join(this.dir, name));
+  }
+
+  remove(name: string): void {
+    if (MEDIA_NAME.test(name)) rmSync(join(this.dir, name), { force: true });
   }
 
   read(name: string): { bytes: Buffer; mimeType: string } | null {

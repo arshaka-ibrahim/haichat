@@ -195,13 +195,16 @@ describe('pemeriksaan file backup', () => {
   });
 });
 
-/** Isi SQL migrasi terakhir. Tes di bawah mengandalkan migrasi terakhir berupa ALTER TABLE ... ADD atau CREATE TABLE. */
+/**
+ * Isi SQL migrasi terakhir. Tes di bawah mengandalkan migrasi terakhir berupa ALTER TABLE ... ADD, CREATE TABLE,
+ * atau pembangunan ulang tabel (CREATE TABLE `__new_x` lalu RENAME), yang aman dijalankan ulang.
+ */
 function lastMigrationSql(): string {
   const folder = join(import.meta.dirname, '..', 'drizzle');
   const journal = JSON.parse(readFileSync(join(folder, 'meta', '_journal.json'), 'utf8'));
   const sql = readFileSync(join(folder, `${journal.entries.at(-1).tag}.sql`), 'utf8');
   if (!/ALTER TABLE `\w+` ADD `\w+`|CREATE TABLE `\w+`/.test(sql)) {
-    throw new Error('Sesuaikan tes: migrasi terakhir bukan penambahan kolom atau tabel');
+    throw new Error('Sesuaikan tes: migrasi terakhir bukan penambahan kolom/tabel atau pembangunan ulang tabel');
   }
   return sql;
 }
@@ -219,7 +222,10 @@ describe('backup otomatis sebelum pembaruan database', () => {
       raw.exec(`alter table ${table} drop column ${column}`);
     }
     // Tabel baru dibuang dalam urutan terbalik supaya tabel anak (foreign key) lebih dulu.
-    for (const [, table] of [...sql.matchAll(/CREATE TABLE `(\w+)`/g)].reverse()) raw.exec(`drop table ${table}`);
+    // Tabel sementara `__new_x` dari pembangunan ulang tabel tidak perlu dibuang: tabel itu sudah di-RENAME.
+    for (const [, table] of [...sql.matchAll(/CREATE TABLE `(\w+)`/g)].reverse()) {
+      if (!table?.startsWith('__new_')) raw.exec(`drop table ${table}`);
+    }
     raw.close();
 
     const logs: string[] = [];
@@ -236,5 +242,41 @@ describe('backup otomatis sebelum pembaruan database', () => {
     const quiet: string[] = [];
     openDb(dir, (m) => quiet.push(m)).sqlite.close();
     expect(quiet).toEqual([]);
+  });
+
+  it('pembangunan ulang tabel saat migrasi tidak memutus relasi pesanan ke varian', () => {
+    const dir = freshDir();
+    openDb(dir).sqlite.close();
+    const raw = new Database(join(dir, 'app.db'));
+    const t = '2026-11-01T00:00:00.000Z';
+    raw.exec(`
+      insert into products (id, name, status, options, created_at, updated_at) values (1, 'Kue', 'active', '[]', '${t}', '${t}');
+      insert into variants (id, product_id, position, option_values, price, active) values (7, 1, 0, '{}', 10000, 1);
+      insert into orders (id, status, customer_name, subtotal, created_by, history, created_at, updated_at)
+        values (1, 'BARU', 'Uji', 10000, 'staff', '[]', '${t}', '${t}');
+      insert into order_items (order_id, variant_id, product_name, variant_label, price, quantity)
+        values (1, 7, 'Kue', 'Standar', 10000, 1);
+    `);
+    // Jalankan ulang migrasi pembangunan ulang tabel varian beserta migrasi sesudahnya.
+    const folder = join(import.meta.dirname, '..', 'drizzle');
+    const entries: { tag: string; when: number }[] = JSON.parse(
+      readFileSync(join(folder, 'meta', '_journal.json'), 'utf8'),
+    ).entries;
+    const sqlOf = (tag: string) => readFileSync(join(folder, `${tag}.sql`), 'utf8');
+    const rebuild = entries.findIndex((e) => sqlOf(e.tag).includes('RENAME TO `variants`'));
+    expect(rebuild).toBeGreaterThan(-1);
+    raw.prepare('delete from __drizzle_migrations where created_at >= ?').run(entries[rebuild]?.when);
+    // Kolom yang ditambahkan migrasi sesudahnya dibuang dulu supaya bisa ditambahkan lagi.
+    for (const e of entries.slice(rebuild + 1)) {
+      for (const [, table, column] of sqlOf(e.tag).matchAll(/ALTER TABLE `(\w+)` ADD `(\w+)`/g)) {
+        raw.exec(`alter table ${table} drop column ${column}`);
+      }
+    }
+    raw.close();
+
+    const db = openDb(dir, () => {});
+    expect(db.sqlite.prepare('select variant_id from order_items').get()).toEqual({ variant_id: 7 });
+    expect(db.sqlite.pragma('foreign_keys', { simple: true })).toBe(1);
+    db.sqlite.close();
   });
 });

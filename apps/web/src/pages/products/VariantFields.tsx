@@ -7,27 +7,30 @@ import { Label } from '@/components/ui/label';
 import { t } from '@/i18n';
 import { cn } from '@/lib/utils';
 
-/** Input harga: bebas diketik ("12.500", "Rp12500"), dibaca saat fokus pindah. */
+const show = (v: number | null) => (v === null ? '' : formatRupiah(v));
+
+/** Input harga: bebas diketik ("12.500", "Rp12500"), dibaca saat fokus pindah. Kosong = harga tanya admin. */
 export function PriceInput({
   value,
   onCommit,
   label,
   className,
 }: {
-  value: number;
-  onCommit: (v: number) => void;
+  value: number | null;
+  onCommit: (v: number | null) => void;
   label: string;
   className?: string;
 }) {
-  const [text, setText] = useState(formatRupiah(value));
+  const [text, setText] = useState(show(value));
   const [invalid, setInvalid] = useState(false);
-  useEffect(() => setText(formatRupiah(value)), [value]);
+  useEffect(() => setText(show(value)), [value]);
 
   return (
     <Input
       inputMode="numeric"
       aria-label={label}
       aria-invalid={invalid || undefined}
+      placeholder={t('Tanya admin')}
       className={cn('text-right tabular-nums', invalid && 'border-destructive', className)}
       value={text}
       onFocus={(e) => e.target.select()}
@@ -36,6 +39,10 @@ export function PriceInput({
         setInvalid(false);
       }}
       onBlur={() => {
+        if (!text.trim()) {
+          if (value !== null) onCommit(null);
+          return;
+        }
         const parsed = parseRupiah(text);
         if (parsed === null) {
           setInvalid(true);
@@ -127,7 +134,7 @@ export function OptionsEditor({
         // biome-ignore lint/suspicious/noArrayIndexKey: urutan opsi = identitasnya; draf belum punya id.
         <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
           <div className="grid gap-1.5">
-            <Label htmlFor={`opt-name-${i}`}>{t('Nama opsi')}</Label>
+            <Label htmlFor={`opt-name-${i}`}>{t('Jenis varian')}</Label>
             <Input
               id={`opt-name-${i}`}
               placeholder={t('Ukuran')}
@@ -137,7 +144,7 @@ export function OptionsEditor({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor={`opt-values-${i}`}>{t('Nilai (pisahkan dengan koma)')}</Label>
+            <Label htmlFor={`opt-values-${i}`}>{t('Pilihan (pisahkan dengan koma)')}</Label>
             <Input
               id={`opt-values-${i}`}
               placeholder="S, M, L, XL"
@@ -150,7 +157,7 @@ export function OptionsEditor({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={t('Hapus opsi {nama}', { nama: d.name || i + 1 })}
+            aria-label={t('Hapus varian {nama}', { nama: d.name || i + 1 })}
             onClick={() => {
               const next = drafts.filter((_, j) => j !== i);
               setDrafts(next);
@@ -168,7 +175,7 @@ export function OptionsEditor({
           className="justify-self-start"
           onClick={() => setDrafts([...drafts, { name: '', values: '' }])}
         >
-          <Plus /> {t('Tambah opsi')}
+          <Plus /> {drafts.length ? t('Tambah jenis varian lain') : t('Tambah varian')}
         </Button>
       ) : null}
     </div>

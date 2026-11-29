@@ -10,6 +10,7 @@ import {
   LogOut,
   Smartphone,
   Store,
+  UserCog,
   Users,
   Zap,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ export function MorePage({ user }: { user: User }) {
     { href: '/pesanan', label: t('Pesanan'), icon: <ClipboardList /> },
     { href: '/kontak', label: t('Kontak'), icon: <Users /> },
     { href: '/notifikasi', label: t('Notifikasi'), icon: <Bell /> },
+    { href: '/akun', label: t('Akun & usaha'), icon: <UserCog /> },
     ...(user.role !== 'agent'
       ? [
           { href: '/analitik', label: t('Analitik'), icon: <BarChart3 /> },

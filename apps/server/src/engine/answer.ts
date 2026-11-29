@@ -14,6 +14,8 @@ import { catalogTools, createCatalogExecutor } from './catalog-tools.js';
 import { createOrderExecutor, dbCart, memoryCart, ORDER_RULES, ORDER_TOOL_NAMES, orderTools } from './order-tools.js';
 
 export const DEFAULT_HANDOFF_MESSAGE = 'Baik, pertanyaannya saya teruskan ke admin ya. Mohon ditunggu sebentar.';
+export const DEFAULT_COMPLAINT_MESSAGE =
+  'Mohon maaf atas ketidaknyamanannya. Keluhan Anda sudah kami teruskan ke admin dan akan segera ditindaklanjuti.';
 
 /**
  * Merakit engine dari pengaturan yang tersimpan (persona, info bisnis, katalog, model) lalu menjawab.
@@ -64,8 +66,19 @@ export async function answerWithEngine(
         orderExecutor && ORDER_TOOL_NAMES.has(name) ? orderExecutor(name, args) : catalog(name, args),
       catalogNames: allProductNames(db),
       handedOffMessage,
+      askPriceMessage: closed ? undefined : (products) => askPriceMessage(products, persona.greetingWord),
+      // Di luar jam kerja tetap pesan luar jam kerja, supaya pelanggan tahu kapan dibalas.
+      complaintMessage: closed ? undefined : persona.messages.complaint || DEFAULT_COMPLAINT_MESSAGE,
     }),
   );
+}
+
+/** "Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya, mohon ditunggu sebentar." */
+export function askPriceMessage(products: string[], greetingWord: string): string {
+  const what = products.length === 1 ? products[0] : products.length ? products.join(' dan ') : 'Produknya';
+  const verb = products.length > 1 ? 'tersedia' : 'ada';
+  const greet = greetingWord.trim() ? `, ${greetingWord.trim()}` : '';
+  return `${what} ${verb}${greet}. Harganya dikonfirmasi admin dulu ya, mohon ditunggu sebentar.`;
 }
 
 export const DEFAULT_OUTSIDE_HOURS_MESSAGE =

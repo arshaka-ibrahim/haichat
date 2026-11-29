@@ -1,11 +1,17 @@
-import { loginRequestSchema, type MeResponse } from '@haichat/shared';
+import { changePasswordSchema, loginRequestSchema, type MeResponse } from '@haichat/shared';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { dummyPasswordHash, verifyPassword } from '../auth/password.js';
-import { createSession, deleteSession, findSessionUser, SESSION_COOKIE } from '../auth/sessions.js';
+import { dummyPasswordHash, hashPassword, verifyPassword } from '../auth/password.js';
+import {
+  createSession,
+  deleteOtherSessions,
+  deleteSession,
+  findSessionUser,
+  SESSION_COOKIE,
+} from '../auth/sessions.js';
 import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
-import { HttpError, parseBody } from '../http.js';
+import { HttpError, parseBody, requireUser } from '../http.js';
 
 export const authRateLimit = { max: 10, timeWindow: '1 minute' };
 
@@ -38,6 +44,23 @@ export function authRoutes(app: FastifyInstance, db: Db) {
     const session = createSession(db, row.id);
     setSessionCookie(reply, session.token, session.expiresAt);
     return { user: { id: row.id, name: row.name, email: row.email, role: row.role } };
+  });
+
+  app.post('/api/auth/password', { preHandler: requireUser, config: { rateLimit: authRateLimit } }, async (req) => {
+    const body = parseBody(changePasswordSchema, req.body);
+    const userId = req.user?.id as number;
+    const row = db.db.select().from(users).where(eq(users.id, userId)).get();
+    if (!row || !(await verifyPassword(body.currentPassword, row.passwordHash))) {
+      throw new HttpError(400, 'Kata sandi lama salah');
+    }
+    db.db
+      .update(users)
+      .set({ passwordHash: await hashPassword(body.newPassword) })
+      .where(eq(users.id, userId))
+      .run();
+    // Perangkat lain yang mungkin memakai kata sandi lama dikeluarkan; perangkat ini tetap masuk.
+    deleteOtherSessions(db, userId, req.cookies[SESSION_COOKIE] as string);
+    return { ok: true };
   });
 
   app.post('/api/auth/logout', async (req, reply) => {

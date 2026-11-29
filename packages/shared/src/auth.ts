@@ -33,3 +33,9 @@ export const apiErrorSchema = z.object({ error: z.string() });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
 export { email as emailSchema };
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Kata sandi lama wajib diisi'),
+  newPassword: newPasswordSchema,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
