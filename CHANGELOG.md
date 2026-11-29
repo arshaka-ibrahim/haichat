@@ -4,6 +4,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Data pemesan (nama, nomor HP, alamat, catatan) bisa diubah di detail pesanan selama belum dikirim atau dibatalkan.
+- Ikon aplikasi PNG (192, 512, maskable, dan apple-touch-icon) untuk Android dan iOS yang belum menerima ikon SVG.
 - Pesanan bagian 2: AI mencatat pesanan dari chat lewat tool keranjang dan `pesanan_buat` (hanya saat modul pesanan aktif).
   - Varian habis atau stok kurang ditolak.
   - Pesanan dibuat berstatus Baru dengan subtotal dari data. Ongkir dan total tetap dikonfirmasi staf.
@@ -83,6 +85,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- Tes pembaca baris impor tidak lagi bergantung pada memuat seluruh halaman Impor (sempat gagal waktu saat mesin sibuk).
 - Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).
 - Pencarian inbox dengan tanda `%` atau `_` kini mencari tanda itu apa adanya.

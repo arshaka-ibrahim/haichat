@@ -132,4 +132,30 @@ describe('pesanan', () => {
     );
     expect(await screen.findByText('Rp102.000')).toBeInTheDocument();
   });
+
+  it('data pemesan bisa diubah sebelum dikirim, dan tombolnya hilang setelah dikirim', async () => {
+    const calls = stub({
+      '/api/orders/7': (body: unknown) => (body ? { ...baseOrder, ...(body as object) } : baseOrder),
+    });
+    wrap(<OrderDetailPage id={7} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Ubah data pemesan/ }));
+    fireEvent.change(screen.getByLabelText('Alamat kirim'), { target: { value: 'Jl. Baru 2' } });
+    fireEvent.click(screen.getByRole('button', { name: /simpan/i }));
+    await vi.waitFor(() =>
+      expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+        customerName: 'Bu Rina',
+        phone: '0812',
+        address: 'Jl. Baru 2',
+        note: '',
+      }),
+    );
+    expect(await screen.findByText('Jl. Baru 2')).toBeInTheDocument();
+  });
+
+  it('pesanan yang sudah dikirim tidak menampilkan tombol ubah', async () => {
+    stub({ '/api/orders/7': { ...baseOrder, status: 'DIKIRIM', shippingFee: 0, total: 90_000 } });
+    wrap(<OrderDetailPage id={7} />);
+    expect(await screen.findByText('Dikirim')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ubah data pemesan/ })).not.toBeInTheDocument();
+  });
 });

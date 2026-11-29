@@ -4,21 +4,31 @@ import {
   type Order,
   type OrderStatus,
   orderActionLabels,
+  orderDetailsSchema,
   orderStatusLabels,
   orderStatusSchema,
   orderTransitions,
   parseRupiah,
 } from '@haichat/shared';
-import { ArrowLeft, Loader2, MessageSquare, Plus } from 'lucide-react';
+import { ArrowLeft, Loader2, MessageSquare, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { PageHeader } from '@/components/AppShell';
+import { FormField } from '@/components/FormField';
+import { Area, SaveBar } from '@/components/form-parts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/api';
-import { useChangeOrderStatus, useOrder, useOrderSettings, useOrders, useSaveOrderSettings } from '@/lib/orders';
+import {
+  useChangeOrderStatus,
+  useOrder,
+  useOrderSettings,
+  useOrders,
+  useSaveOrderSettings,
+  useUpdateOrderDetails,
+} from '@/lib/orders';
 import { cn } from '@/lib/utils';
 import { formatTime } from '../inbox/ConversationList';
 import { OrderForm } from './OrderForm';
@@ -213,6 +223,85 @@ function StatusActions({ order }: { order: Order }) {
   );
 }
 
+/** Data pemesan; bisa diubah selama pesanan belum dikirim atau dibatalkan. */
+function CustomerDetails({ order }: { order: Order }) {
+  const editable = !['DIKIRIM', 'SELESAI', 'DIBATALKAN'].includes(order.status);
+  const [editing, setEditing] = useState(false);
+  const [v, setV] = useState({
+    customerName: order.customerName,
+    phone: order.phone,
+    address: order.address,
+    note: order.note,
+  });
+  const [error, setError] = useState<string>();
+  const save = useUpdateOrderDetails();
+
+  if (editing) {
+    return (
+      <form
+        noValidate
+        className="grid gap-3 border-t pt-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const parsed = orderDetailsSchema.safeParse(v);
+          if (!parsed.success) return setError(parsed.error.issues[0]?.message);
+          setError(undefined);
+          save.mutate({ id: order.id, body: parsed.data }, { onSuccess: () => setEditing(false) });
+        }}
+      >
+        <FormField
+          id="edit-name"
+          label="Nama pemesan"
+          value={v.customerName}
+          onChange={(e) => setV({ ...v, customerName: e.target.value })}
+        />
+        <FormField
+          id="edit-phone"
+          label="Nomor HP"
+          inputMode="tel"
+          value={v.phone}
+          onChange={(e) => setV({ ...v, phone: e.target.value })}
+        />
+        <Area
+          id="edit-address"
+          label="Alamat kirim"
+          value={v.address}
+          onChange={(address) => setV({ ...v, address })}
+        />
+        <Area id="edit-note" label="Catatan" value={v.note} onChange={(note) => setV({ ...v, note })} />
+        <SaveBar pending={save.isPending} error={error}>
+          <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+            Batal
+          </Button>
+        </SaveBar>
+      </form>
+    );
+  }
+
+  return (
+    <div className="grid gap-2 border-t pt-3">
+      <dl className="grid gap-1">
+        {[
+          ['Pemesan', order.customerName],
+          ['Nomor HP', order.phone],
+          ['Alamat', order.address],
+          ['Catatan', order.note],
+        ].map(([k, val]) => (
+          <div key={k} className="grid grid-cols-[6rem_1fr] gap-2">
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="whitespace-pre-wrap break-words">{val || '–'}</dd>
+          </div>
+        ))}
+      </dl>
+      {editable ? (
+        <Button variant="outline" className="justify-self-start" onClick={() => setEditing(true)}>
+          <Pencil /> Ubah data pemesan
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 export function OrderDetailPage({ id }: { id: number }) {
   const order = useOrder(id);
   return (
@@ -274,18 +363,7 @@ export function OrderDetailPage({ id }: { id: number }) {
                   <dd className="tabular-nums">{order.data.total === null ? '–' : formatRupiah(order.data.total)}</dd>
                 </div>
               </dl>
-              <dl className="grid gap-1 border-t pt-3">
-                {[
-                  ['Nomor HP', order.data.phone],
-                  ['Alamat', order.data.address],
-                  ['Catatan', order.data.note],
-                ].map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[6rem_1fr] gap-2">
-                    <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="whitespace-pre-wrap break-words">{v || '–'}</dd>
-                  </div>
-                ))}
-              </dl>
+              <CustomerDetails key={`d-${order.data.updatedAt}`} order={order.data} />
               <StatusActions key={order.data.updatedAt} order={order.data} />
               <details className="text-xs text-muted-foreground">
                 <summary className="cursor-pointer">Riwayat</summary>

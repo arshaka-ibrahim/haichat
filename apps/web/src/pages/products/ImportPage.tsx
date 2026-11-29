@@ -15,6 +15,7 @@ import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api, errorMessage } from '@/lib/api';
+import { missingColumns, normalizeHeader, rowsFromTable } from '@/lib/import-rows';
 import { useInvalidateProducts } from '@/lib/products';
 import { readFirstSheet } from '@/lib/xlsx';
 
@@ -36,22 +37,6 @@ function downloadTemplate() {
 }
 
 /** Judul kolom dinormalkan: "Opsi 1" → "opsi_1", "Harga" → "harga". */
-function normalizeHeader(h: string) {
-  return h.trim().toLowerCase().replace(/\s+/g, '_');
-}
-
-const missingColumns = 'Kolom "produk" dan "harga" tidak ditemukan. Gunakan template yang disediakan.';
-
-/** Baris pertama = judul kolom. Baris yang seluruhnya kosong dilewati, seperti pada CSV. */
-export function rowsFromTable(table: string[][]): ImportRow[] {
-  const [header = [], ...body] = table;
-  const fields = header.map(normalizeHeader);
-  if (!fields.includes('produk') || !fields.includes('harga')) throw new Error(missingColumns);
-  return body
-    .filter((cells) => cells.some((c) => c.trim() !== ''))
-    .map((cells) => Object.fromEntries(fields.map((f, i) => [f, cells[i] ?? ''])) as ImportRow);
-}
-
 async function parseFile(file: File): Promise<ImportRow[]> {
   if (/\.xlsx$/i.test(file.name)) {
     return rowsFromTable(readFirstSheet(new Uint8Array(await file.arrayBuffer())));
