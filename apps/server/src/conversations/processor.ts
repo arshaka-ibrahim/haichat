@@ -16,6 +16,7 @@ import {
   getConversation,
   insertInbound,
   insertOutbound,
+  logModeChange,
   type MessageRow,
   markAllHandled,
   markHandled,
@@ -327,10 +328,11 @@ export class ConversationProcessor {
   }
 
   private transition(conv: ConversationRow, event: ModeEvent): ConversationRow {
-    const next = nextMode(
-      { mode: conv.mode, assignedUserId: conv.assignedUserId, handoffReason: conv.handoffReason },
-      event,
-    );
+    const prev = { mode: conv.mode, assignedUserId: conv.assignedUserId, handoffReason: conv.handoffReason };
+    const next = nextMode(prev, event);
+    if (next.mode !== prev.mode || next.assignedUserId !== prev.assignedUserId) {
+      logModeChange(this.opts.db, conv.id, prev, next, event);
+    }
     const entersWaiting = next.mode === 'MENUNGGU_STAF' && conv.mode !== 'MENUNGGU_STAF';
     const waiting =
       next.mode !== 'MENUNGGU_STAF'

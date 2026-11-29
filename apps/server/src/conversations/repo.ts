@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { contacts, conversations, messages } from '../db/schema.js';
-import type { ModeState } from '../domain/conversation-mode.js';
+import { contacts, conversations, messages, modeChanges } from '../db/schema.js';
+import type { ModeEvent, ModeState } from '../domain/conversation-mode.js';
 
 export type ConversationRow = typeof conversations.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
@@ -167,6 +167,20 @@ export function saveMode(
     .where(eq(conversations.id, conversationId))
     .returning()
     .get() as ConversationRow;
+}
+
+export function logModeChange({ db }: Db, conversationId: number, from: ModeState, to: ModeState, event: ModeEvent) {
+  db.insert(modeChanges)
+    .values({
+      conversationId,
+      fromMode: from.mode,
+      toMode: to.mode,
+      event: event.type,
+      reason: event.type === 'ai_handoff' ? event.reason : null,
+      userId: event.type === 'staff_takeover' ? event.userId : null,
+      createdAt: now(),
+    })
+    .run();
 }
 
 export function clearUnread({ db }: Db, conversationId: number) {

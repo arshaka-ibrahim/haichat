@@ -178,3 +178,21 @@ export const quickReplies = sqliteTable('quick_replies', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
+
+/** Riwayat perpindahan mode chat, untuk analitik (alasan handoff, chat yang selesai oleh AI). */
+export const modeChanges = sqliteTable(
+  'mode_changes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    conversationId: integer('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    fromMode: text('from_mode', { enum: conversationModes }).notNull(),
+    toMode: text('to_mode', { enum: conversationModes }).notNull(),
+    event: text('event', { enum: ['ai_handoff', 'staff_takeover', 'staff_return', 'phone_reply'] }).notNull(),
+    reason: text('reason'),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [index('mode_changes_created_idx').on(t.createdAt)],
+);

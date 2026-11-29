@@ -4,6 +4,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Analitik (pemilik & admin), rentang hari ini / 7 / 30 hari menurut zona waktu toko:
+  - jumlah chat dan persentase yang selesai oleh AI;
+  - chat yang diserahkan ke staf beserta alasannya;
+  - median waktu tanggap AI dan staf;
+  - grafik chat per hari;
+  - pemakaian token per model dan perkiraan biaya dari harga per 1 juta token yang diisi sendiri.
+
+  Hanya metadata pesan yang dibaca, isi chat tidak. Perpindahan mode chat kini dicatat (migrasi `0009_riwayat_mode`).
 - Notifikasi selama panel terbuka: bunyi, notifikasi di layar (bila diizinkan di perangkat itu), dan penghitung di
   judul tab. Muncul saat AI menyerahkan chat, chat menunggu terlalu lama, atau pelanggan menulis di chat yang dipegang
   staf (hanya untuk staf pemegangnya). Isi chat tidak ditampilkan di notifikasi. Bila tab sedang dilihat, muncul
