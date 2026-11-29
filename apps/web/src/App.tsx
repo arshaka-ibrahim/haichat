@@ -5,6 +5,7 @@ import { AppShell } from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { useMe, useSetupStatus } from '@/lib/queries';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ContactDetailPage, ContactsPage } from './pages/ContactsPage';
 import { HomePage } from './pages/HomePage';
 import { InboxPage } from './pages/inbox/InboxPage';
@@ -100,6 +101,11 @@ function Screen() {
         {canEdit ? (
           <Route path="/info-toko">
             <StoreInfoPage />
+          </Route>
+        ) : null}
+        {canEdit ? (
+          <Route path="/analitik">
+            <AnalyticsPage />
           </Route>
         ) : null}
         {canEdit ? (

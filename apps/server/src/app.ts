@@ -18,6 +18,7 @@ import { answerWithEngine, outsideHoursResult } from './engine/answer.js';
 import { HttpError } from './http.js';
 import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connections.js';
 import { EventBus } from './realtime/events.js';
+import { analyticsRoutes } from './routes/analytics.js';
 import { authRoutes } from './routes/auth.js';
 import { contactRoutes } from './routes/contacts.js';
 import { healthRoutes } from './routes/health.js';
@@ -145,6 +146,7 @@ export async function buildApp(
   inboxRoutes(app, db, processor);
   contactRoutes(app, db, events);
   notificationRoutes(app, db);
+  analyticsRoutes(app, db);
   realtimeRoutes(app, db, events);
   simulatorRoutes(app, !!config.simulator, processor);
   setupRoutes(

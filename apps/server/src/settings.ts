@@ -1,4 +1,4 @@
-import type { BusinessInfo, NotificationSettings, StoreDetails, WorkingHours } from '@haichat/shared';
+import type { BusinessInfo, NotificationSettings, StoreDetails, TokenPricing, WorkingHours } from '@haichat/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from './db/client.js';
 import { settings } from './db/schema.js';
@@ -11,6 +11,7 @@ export interface SettingValues {
   'store.details': StoreDetails;
   'store.hours': WorkingHours;
   notifications: NotificationSettings;
+  'analytics.pricing': TokenPricing;
 }
 
 export function getSetting<K extends keyof SettingValues>({ db }: Db, key: K): SettingValues[K] | null {

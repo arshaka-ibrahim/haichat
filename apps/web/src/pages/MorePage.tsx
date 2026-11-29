@@ -1,6 +1,6 @@
 import type { User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, Bot, ChevronRight, LogOut, Smartphone, Store, Users, Zap } from 'lucide-react';
+import { BarChart3, Bell, Bot, ChevronRight, LogOut, Smartphone, Store, Users, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'wouter';
 import { z } from 'zod';
@@ -21,6 +21,7 @@ export function MorePage({ user }: { user: User }) {
     { href: '/notifikasi', label: 'Notifikasi', icon: <Bell /> },
     ...(user.role !== 'agent'
       ? [
+          { href: '/analitik', label: 'Analitik', icon: <BarChart3 /> },
           { href: '/info-toko', label: 'Info toko & FAQ', icon: <Store /> },
           { href: '/balasan-cepat', label: 'Balasan cepat', icon: <Zap /> },
         ]

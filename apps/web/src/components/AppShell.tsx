@@ -1,6 +1,7 @@
 import type { SetupStatus, User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
   Bell,
   Bot,
   Home,
@@ -28,6 +29,7 @@ const nav = [
   { href: '/', label: 'Beranda', icon: <Home />, ready: true },
   { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: true },
   { href: '/kontak', label: 'Kontak', icon: <Users />, ready: true },
+  { href: '/analitik', label: 'Analitik', icon: <BarChart3 />, ready: true, editorOnly: true },
   { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
   { href: '/persona', label: 'Persona', icon: <Sparkles />, ready: true, editorOnly: true },
   { href: '/info-toko', label: 'Info toko', icon: <Store />, ready: true, editorOnly: true },
