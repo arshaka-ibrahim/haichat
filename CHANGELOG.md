@@ -92,6 +92,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- Balasan panjang yang dipecah jadi dua bubble bisa kehilangan sebagian teks bila ada harga seperti "Rp140.000" (titik ribuan dianggap akhir kalimat), dan emoji di akhir terkirim sebagai pesan sendiri. Pemecah kalimat kini tidak pernah membuang teks dan emoji ikut bubble sebelumnya.
 - Tes pembaca baris impor tidak lagi bergantung pada memuat seluruh halaman Impor (sempat gagal waktu saat mesin sibuk).
 - Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).
