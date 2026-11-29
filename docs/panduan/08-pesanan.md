@@ -38,3 +38,4 @@ dan tidak disimpan.
   konfirmasi ditolak.
 - **Pembayaran** diperiksa sendiri oleh staf (transfer, QRIS, COD); HaiChat belum menerima pembayaran online.
 - Riwayat setiap pesanan mencatat siapa yang mengubah statusnya dan kapan.
+- Data pemesan bisa diubah lewat **Ubah data pemesan** selama pesanan belum dikirim atau dibatalkan.

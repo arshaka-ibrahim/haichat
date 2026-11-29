@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { rowsFromTable } from './import-rows';
 import { columnIndex, readFirstSheet } from './xlsx';
 
 const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
@@ -56,7 +57,6 @@ describe('pembaca xlsx', () => {
 
 describe('baris impor dari tabel xlsx', () => {
   it('judul kolom dinormalkan, baris kosong dilewati, angka tetap teks', async () => {
-    const { rowsFromTable } = await import('@/pages/products/ImportPage');
     expect(
       rowsFromTable([
         ['Kategori', 'Produk', 'Harga', 'Stok'],
@@ -72,7 +72,6 @@ describe('baris impor dari tabel xlsx', () => {
   });
 
   it('tanpa kolom produk/harga ditolak', async () => {
-    const { rowsFromTable } = await import('@/pages/products/ImportPage');
     expect(() => rowsFromTable([['nama', 'nilai']])).toThrow(/Kolom "produk" dan "harga"/);
   });
 });
