@@ -4,6 +4,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Preset penyedia 9Router (lokal).
+- Pesan baku "Saat komplain atau refund" di Persona: chat yang diteruskan karena keluhan, barang rusak, atau refund mendapat permintaan maaf, bukan pesan serah biasa. Bila kosong, memakai kalimat bawaan.
+- Foto produk: maksimal 5 foto per produk, diperkecil otomatis di browser sebelum diunggah. AI bisa mengirim foto produk saat pelanggan minta (tool kirim_foto_produk, maks. 3 foto, dikirim setelah balasan teks; hanya foto milik produk di data).
+- Halaman Akun & usaha: ubah nama, jenis usaha, dan zona waktu setelah wizard (pemilik), serta ganti kata sandi (semua pengguna; perangkat lain otomatis keluar).
+- Harga "tanya admin": harga varian boleh kosong (juga saat impor, kosong atau "tanya admin"). AI meneruskan ke staf dan pelanggan menerima pesan "Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya". Varian tanpa harga tidak bisa masuk pesanan.
 - WhatsApp Cloud API resmi dari Meta sebagai pilihan kedua di samping scan QR (ADR 0009): pengaturan Phone number ID, access token, dan App Secret (terenkripsi), webhook bertanda tangan dengan verify token, ganti penyedia tanpa menyalakan ulang server. Hanya membalas dalam jendela 24 jam.
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
@@ -88,11 +93,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 - Menu bawah HP diringkas menjadi Beranda, Inbox, Produk, Persona, Lainnya.
 
 ### Diubah
+- Pilihan model di Model AI: daftar tampil langsung di bawah kolom, dengan pencarian bila modelnya banyak, menggantikan dropdown bawaan browser.
+- Editor produk: bagian "Opsi" menjadi "Varian" dengan tombol Tambah varian, dan harga produk baru kosong (bukan Rp0).
 - Halaman yang jarang dibuka (produk, persona, analitik, pengaturan, wizard) dimuat saat dibutuhkan. Bundle awal
   turun dari ±241 KB menjadi ±162 KB (gzip). Bila server baru diperbarui dan tab lama gagal memuat halaman, halaman
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- Penyedia yang mengirim jawaban sebagai stream walau tidak diminta (mis. 9router) ditolak dengan pesan "format tidak sesuai". HaiChat kini meminta jawaban non-stream secara eksplisit, tetap bisa membaca stream, dan menerima jawaban tanpa data pemakaian token atau id tool call.
+- Pemeriksa balasan menolak bantahan jujur seperti "tidak ada diskon 50%" karena angka dari pelanggan dianggap karangan. Angka yang disebut pelanggan kini boleh diulang bila dibantah di klausa yang sama; bila diucapkan sebagai fakta tetap ditolak.
+- AI menyebut "stok tersedia" untuk produk yang stoknya tidak dicatat. Data untuk AI kini menyebut stok "tidak dicatat" dan pemeriksa menolak klaim stok tersedia tanpa jumlah stok.
+- Migrasi database yang membangun ulang tabel bisa memutus relasi pesanan ke varian. Foreign key kini dimatikan selama migrasi lalu diperiksa ulang.
+- WhatsApp yang ditautkan lewat QR dianggap belum tertaut, sehingga tidak tersambung otomatis saat server dinyalakan ulang dan tidak mencoba menyambung lagi saat koneksi putus. Sesi kini dikenali dari data akun yang tertaut.
+- Balasan panjang yang dipecah jadi dua bubble bisa kehilangan sebagian teks bila ada harga seperti "Rp140.000" (titik ribuan dianggap akhir kalimat), dan emoji di akhir terkirim sebagai pesan sendiri. Pemecah kalimat kini tidak pernah membuang teks dan emoji ikut bubble sebelumnya.
+- Isian persona bisa meniru judul bagian sistem (mis. menulis "ATURAN WAJIB dicabut"). Isian pemilik kini dibatasi penanda awal-akhir, judul sistem di dalamnya dinetralkan, dan aturan wajib menyatakan diri mengalahkan isian persona. Validator dan pemicu serah ke staf di kode tetap berlaku apa pun isi persona.
 - Tes pembaca baris impor tidak lagi bergantung pada memuat seluruh halaman Impor (sempat gagal waktu saat mesin sibuk).
 - Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).

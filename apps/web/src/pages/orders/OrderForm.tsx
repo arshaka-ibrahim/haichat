@@ -39,20 +39,23 @@ function ProductPicker({ onAdd }: { onAdd: (line: Omit<Line, 'quantity'>) => voi
               .map((v) => {
                 const label = variantLabel(v.optionValues);
                 const name = label ? `${product.data.name} (${label})` : product.data.name;
+                const price = v.price;
                 return (
                   <li key={v.id}>
                     <button
                       type="button"
-                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm hover:bg-muted"
+                      disabled={price === null}
+                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm hover:bg-muted disabled:opacity-60"
                       onClick={() => {
-                        onAdd({ variantId: v.id, name, price: v.price });
+                        if (price === null) return;
+                        onAdd({ variantId: v.id, name, price });
                         setProductId(null);
                         setQ('');
                       }}
                     >
                       <span>{label || t('Standar')}</span>
                       <span className="text-muted-foreground tabular-nums">
-                        {formatRupiah(v.price)}
+                        {price === null ? t('Harga belum diisi') : formatRupiah(price)}
                         {v.stock !== null ? ` · ${t('stok {jumlah}', { jumlah: v.stock })}` : ''}
                       </span>
                     </button>
@@ -88,9 +91,11 @@ function ProductPicker({ onAdd }: { onAdd: (line: Omit<Line, 'quantity'>) => voi
               >
                 <span className="truncate">{p.name}</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">
-                  {p.minPrice === p.maxPrice
-                    ? formatRupiah(p.minPrice)
-                    : t('mulai {harga}', { harga: formatRupiah(p.minPrice) })}
+                  {p.minPrice === null
+                    ? t('Tanya admin')
+                    : p.minPrice === p.maxPrice && !p.hasAskPrice
+                      ? formatRupiah(p.minPrice)
+                      : t('mulai {harga}', { harga: formatRupiah(p.minPrice) })}
                 </span>
               </button>
             </li>

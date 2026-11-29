@@ -19,7 +19,7 @@ const completionSchema = z.object({
           tool_calls: z
             .array(
               z.object({
-                id: z.string(),
+                id: z.string().nullish(),
                 function: z.object({ name: z.string(), arguments: z.string().nullish() }),
               }),
             )
@@ -28,7 +28,10 @@ const completionSchema = z.object({
       }),
     )
     .min(1),
-  usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).nullish(),
+  usage: z
+    .object({ prompt_tokens: z.number().nullish(), completion_tokens: z.number().nullish() })
+    .nullish()
+    .catch(null),
 });
 
 const modelsSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
@@ -83,6 +86,7 @@ export function createOpenAiCompatibleClient(opts: OpenAiCompatibleOptions): Llm
         method: init.method,
         headers: {
           'content-type': 'application/json',
+          accept: 'application/json',
           ...(opts.apiKey ? { authorization: `Bearer ${opts.apiKey}` } : {}),
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -94,8 +98,13 @@ export function createOpenAiCompatibleClient(opts: OpenAiCompatibleOptions): Llm
       throw new LlmError('network', (err as Error).message);
     }
     if (res.ok) {
+      const text = await res.text();
+      // Sebagian proxy (mis. 9router) tetap mengirim stream walau diminta JSON.
+      if (res.headers.get('content-type')?.includes('text/event-stream') || text.startsWith('data:')) {
+        return joinSseChunks(text);
+      }
       try {
-        return (await res.json()) as unknown;
+        return JSON.parse(text) as unknown;
       } catch {
         throw new LlmError('bad_response', 'Jawaban bukan JSON');
       }
@@ -113,6 +122,8 @@ export function createOpenAiCompatibleClient(opts: OpenAiCompatibleOptions): Llm
       const body = {
         model: opts.model,
         messages: req.messages.map(toWire),
+        // Beberapa proxy menganggap stream aktif bila kolom ini tidak ada.
+        stream: false,
         ...(req.temperature === undefined ? {} : { temperature: req.temperature }),
         ...(req.maxTokens === undefined ? {} : { max_tokens: req.maxTokens }),
         ...(req.tools?.length
@@ -132,13 +143,16 @@ export function createOpenAiCompatibleClient(opts: OpenAiCompatibleOptions): Llm
       const message = parsed.data.choices[0]?.message;
       return {
         content: message?.content ?? null,
-        toolCalls: (message?.tool_calls ?? []).map((c) => ({
-          id: c.id,
+        toolCalls: (message?.tool_calls ?? []).map((c, i) => ({
+          id: c.id || `call_${i + 1}`,
           name: c.function.name,
           arguments: c.function.arguments ?? '{}',
         })),
         usage: parsed.data.usage
-          ? { promptTokens: parsed.data.usage.prompt_tokens, completionTokens: parsed.data.usage.completion_tokens }
+          ? {
+              promptTokens: parsed.data.usage.prompt_tokens ?? 0,
+              completionTokens: parsed.data.usage.completion_tokens ?? 0,
+            }
           : null,
         model: parsed.data.model ?? opts.model,
       };
@@ -149,6 +163,74 @@ export function createOpenAiCompatibleClient(opts: OpenAiCompatibleOptions): Llm
       if (!parsed.success) throw new LlmError('bad_response', 'Format daftar model tidak dikenal');
       return parsed.data.data.map((m) => m.id).sort((a, b) => a.localeCompare(b));
     },
+  };
+}
+
+const chunkSchema = z.object({
+  model: z.string().nullish(),
+  choices: z
+    .array(
+      z.object({
+        delta: z
+          .object({
+            content: z.string().nullish(),
+            tool_calls: z
+              .array(
+                z.object({
+                  index: z.number().nullish(),
+                  id: z.string().nullish(),
+                  function: z.object({ name: z.string().nullish(), arguments: z.string().nullish() }).nullish(),
+                }),
+              )
+              .nullish(),
+          })
+          .nullish(),
+      }),
+    )
+    .nullish(),
+  usage: z.unknown().optional(),
+});
+
+/** Gabungkan potongan SSE chat completion menjadi satu jawaban berformat non-stream. */
+export function joinSseChunks(text: string): unknown {
+  let content = '';
+  let model: string | undefined;
+  let usage: unknown = null;
+  const calls: { id?: string; name: string; arguments: string }[] = [];
+  let seen = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.startsWith('data:')) continue;
+    const data = line.slice(5).trim();
+    if (!data || data === '[DONE]') continue;
+    let json: unknown;
+    try {
+      json = JSON.parse(data);
+    } catch {
+      continue;
+    }
+    const chunk = chunkSchema.safeParse(json);
+    if (!chunk.success) continue;
+    seen = true;
+    model ??= chunk.data.model ?? undefined;
+    if (chunk.data.usage) usage = chunk.data.usage;
+    const delta = chunk.data.choices?.[0]?.delta;
+    if (delta?.content) content += delta.content;
+    for (const tc of delta?.tool_calls ?? []) {
+      const i = tc.index ?? calls.length;
+      calls[i] ??= { name: '', arguments: '' };
+      if (tc.id) calls[i].id = tc.id;
+      if (tc.function?.name) calls[i].name += tc.function.name;
+      if (tc.function?.arguments) calls[i].arguments += tc.function.arguments;
+    }
+  }
+  if (!seen) throw new LlmError('bad_response', 'Stream tanpa isi yang dikenal');
+  const toolCalls = calls
+    .filter(Boolean)
+    .map((c) => ({ id: c.id, function: { name: c.name, arguments: c.arguments } }));
+  return {
+    model,
+    choices: [{ message: { content: content || null, tool_calls: toolCalls.length ? toolCalls : null } }],
+    usage,
   };
 }
 

@@ -315,6 +315,16 @@ export class ConversationProcessor {
       if (sent.status === 'failed') return;
     }
     await adapter.setTyping(chatId, false).catch(() => {});
+    for (const name of result.images ?? []) {
+      if (!aiMayReply(this.mustGet(conversationId).mode)) return;
+      const file = this.opts.media?.read(name);
+      if (!file) continue;
+      // Salinan sendiri untuk pesan ini: foto produk boleh dihapus tanpa merusak riwayat chat.
+      const copy = this.opts.media?.save(file.bytes, file.mimeType);
+      if (!copy) continue;
+      const sent = await this.send(conversationId, 'ai', '', undefined, { ...file, mediaName: copy });
+      if (sent.status === 'failed') return;
+    }
     this.activity(conversationId, { stage: 'selesai' });
   }
 

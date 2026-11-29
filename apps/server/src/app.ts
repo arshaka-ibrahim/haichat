@@ -168,7 +168,7 @@ export async function buildApp(
 
   healthRoutes(app, db);
   authRoutes(app, db);
-  productRoutes(app, db);
+  productRoutes(app, db, media);
   storeRoutes(app, db);
   llmRoutes(app, db, secretBox, llmFactory);
   personaRoutes(app, db, secretBox, llmFactory);

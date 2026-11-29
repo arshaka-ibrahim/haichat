@@ -6,6 +6,8 @@ export interface ToolResult {
   content: string;
   /** Ringkasan untuk jejak yang dibaca staf. */
   summary: string;
+  /** Foto (nama berkas media) yang dikirim ke pelanggan setelah balasan teks. */
+  images?: string[];
 }
 
 export type ToolExecutor = (name: string, args: unknown) => Promise<ToolResult> | ToolResult;

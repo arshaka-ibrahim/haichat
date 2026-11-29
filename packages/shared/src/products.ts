@@ -53,12 +53,17 @@ export const variantInputSchema = z.object({
     .max(60)
     .transform((s) => (s === '' ? null : s))
     .nullable(),
-  price: z.number().int('Harga harus bilangan bulat').min(0, 'Harga tidak boleh negatif'),
+  /** null = harga tanya admin: AI tidak menyebut harga dan meneruskan ke staf. */
+  price: z.number().int('Harga harus bilangan bulat').min(0, 'Harga tidak boleh negatif').nullable(),
   /** null = stok tidak dilacak (selalu dianggap tersedia). */
   stock: z.number().int().min(0, 'Stok tidak boleh negatif').nullable(),
   active: z.boolean(),
 });
 export type VariantInput = z.infer<typeof variantInputSchema>;
+
+export const MAX_PRODUCT_IMAGES = 5;
+/** Nama berkas foto hasil unggah (acak, dibuat server). */
+export const productImageNameSchema = z.string().regex(/^[a-f0-9]{32}\.(jpg|png|webp)$/, 'Nama foto tidak valid');
 
 export const productInputSchema = z
   .object({
@@ -68,6 +73,8 @@ export const productInputSchema = z
     status: productStatusSchema,
     /** Nilai kolom tambahan dari kategori; diperiksa server terhadap kolom kategori. */
     attributes: productAttributesSchema.optional(),
+    /** Tidak diisi (mis. dari impor) = foto lama tetap dipakai. */
+    images: z.array(productImageNameSchema).max(MAX_PRODUCT_IMAGES, `Maksimal ${MAX_PRODUCT_IMAGES} foto`).optional(),
     options: z.array(productOptionSchema).max(MAX_OPTIONS, `Maksimal ${MAX_OPTIONS} opsi`),
     variants: z.array(variantInputSchema).min(1).max(MAX_VARIANTS, `Maksimal ${MAX_VARIANTS} varian`),
   })
@@ -90,6 +97,7 @@ export const productSchema = z.object({
   categoryId: z.number().int().nullable(),
   status: productStatusSchema,
   attributes: productAttributesSchema,
+  images: z.array(z.string()),
   options: z.array(productOptionSchema),
   variants: z.array(variantSchema),
   updatedAt: z.string(),
@@ -103,8 +111,11 @@ export const productSummarySchema = z.object({
   categoryName: z.string().nullable(),
   status: productStatusSchema,
   variantCount: z.number().int(),
-  minPrice: z.number().int(),
-  maxPrice: z.number().int(),
+  /** Rentang harga varian yang berharga; null bila semua varian harga tanya admin. */
+  minPrice: z.number().int().nullable(),
+  maxPrice: z.number().int().nullable(),
+  /** Ada varian dengan harga tanya admin. */
+  hasAskPrice: z.boolean(),
   /** null bila tidak ada varian yang dilacak stoknya. */
   totalStock: z.number().int().nullable(),
   updatedAt: z.string(),

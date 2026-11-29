@@ -35,9 +35,19 @@ describe('tool katalog', () => {
     expect(res.summary).toBe('tidak ditemukan');
   });
 
-  it('stok tidak dilacak dibaca sebagai tersedia', async () => {
+  it('stok tidak dilacak tidak dilaporkan sebagai tersedia', async () => {
     const data = JSON.parse((await run('cari_produk', { kata: 'kaus kaki' })).content);
-    expect(data.produk[0].varian[0].stok).toBe('tersedia');
+    const stok: string = data.produk[0].varian[0].stok;
+    expect(stok.startsWith('tidak dicatat')).toBe(true);
+    expect(stok).not.toMatch(/^tersedia/);
+  });
+
+  it('produk tanpa harga tetap ditemukan dengan harga "tanya admin"', async () => {
+    const r = applyImport(db, [{ produk: 'Brownies Fudgy', harga: 'tanya admin' }]);
+    expect(r.created).toBe(1);
+    const data = JSON.parse((await run('cari_produk', { kata: 'brownies' })).content);
+    expect(data.produk[0]).toMatchObject({ nama: 'Brownies Fudgy', varian: [{ harga: 'tanya admin' }] });
+    expect(data.produk[0].catatan_harga).toMatch(/serahkan ke admin/);
   });
 });
 
@@ -177,4 +187,51 @@ describe('persona & playground', () => {
     const body = playgroundResponseSchema.parse(res.json());
     expect(body.usedFallback).toBe(true);
   }, 15_000);
+});
+
+describe('tool kirim_foto_produk', () => {
+  it('mengirim foto milik produk aktif; produk tanpa foto dijawab terus terang', async () => {
+    const { saveProduct } = await import('../src/products/repo.js');
+    const db = openDb(':memory:');
+    const run = createCatalogExecutor(db);
+    const base = {
+      description: '',
+      categoryId: null,
+      status: 'active' as const,
+      options: [],
+      variants: [{ optionValues: {}, sku: null, price: 10_000, stock: null, active: true }],
+    };
+    const photos = ['c'.repeat(32).concat('.jpg'), 'd'.repeat(32).concat('.png')];
+    const withPhoto = saveProduct(db, { ...base, name: 'Kue Lapis', images: photos });
+    const noPhoto = saveProduct(db, { ...base, name: 'Kue Polos' });
+
+    const found = JSON.parse((await run('cari_produk', { kata: 'kue lapis' })).content);
+    expect(found.produk[0].jumlah_foto).toBe(2);
+
+    const sent = await run('kirim_foto_produk', { id: withPhoto.id });
+    expect(sent.images).toEqual(photos);
+    expect(JSON.parse(sent.content)).toMatchObject({ ok: true, foto_dikirim: 2 });
+
+    const none = await run('kirim_foto_produk', { id: noPhoto.id });
+    expect(none.images).toBeUndefined();
+    expect(JSON.parse(none.content).ok).toBe(false);
+  });
+});
+
+describe('persona lama', () => {
+  it('versi yang disimpan sebelum ada pesan komplain dibaca dengan pesan komplain kosong', async () => {
+    const { personaVersions } = await import('../src/db/schema.js');
+    const { getActivePersona } = await import('../src/persona/repo.js');
+    const db = openDb(':memory:');
+    const { complaint: _, ...oldMessages } = personaTemplates.umum.persona.messages;
+    db.db
+      .insert(personaVersions)
+      .values({
+        data: { ...personaTemplates.umum.persona, messages: oldMessages } as never,
+        createdAt: new Date().toISOString(),
+        createdBy: null,
+      })
+      .run();
+    expect(getActivePersona(db).messages.complaint).toBe('');
+  });
 });

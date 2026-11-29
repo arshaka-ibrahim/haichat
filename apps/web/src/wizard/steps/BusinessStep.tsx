@@ -10,7 +10,7 @@ import { api, errorMessage } from '@/lib/api';
 import { queryKeys } from '@/lib/queries';
 import { StepFooter } from '../StepFooter';
 
-const timezoneLabels: Record<(typeof indonesianTimezones)[number], string> = {
+export const timezoneLabels: Record<(typeof indonesianTimezones)[number], string> = {
   'Asia/Jakarta': 'WIB (Asia/Jakarta)',
   'Asia/Makassar': 'WITA (Asia/Makassar)',
   'Asia/Jayapura': 'WIT (Asia/Jayapura)',

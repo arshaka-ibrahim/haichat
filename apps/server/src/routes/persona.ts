@@ -63,6 +63,7 @@ export function personaRoutes(app: FastifyInstance, db: Db, box: SecretBox, fact
         return {
           outcome: result.outcome,
           bubbles: result.outcome === 'reply' ? result.bubbles : [{ text: result.reply, typingMs: 1_000 }],
+          images: result.outcome === 'reply' ? (result.images ?? []) : [],
           handoffReason: result.outcome === 'handoff' ? result.reason : null,
           attempts: result.attempts,
           trace: result.trace,
