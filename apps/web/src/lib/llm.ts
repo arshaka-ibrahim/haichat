@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 
 const llmKey = ['llm'] as const;
@@ -24,7 +25,7 @@ export function useSaveLlm(role: LlmRole) {
     mutationFn: (input: LlmConnectionInput) =>
       api(`/api/llm/${role}`, llmConnectionSchema, { method: 'PUT', body: input }),
     onSuccess: async () => {
-      toast.success(role === 'primary' ? 'Model utama disimpan' : 'Model cadangan disimpan');
+      toast.success(role === 'primary' ? t('Model utama disimpan') : t('Model cadangan disimpan'));
       await qc.invalidateQueries({ queryKey: llmKey });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -36,7 +37,7 @@ export function useDeleteLlm(role: LlmRole) {
   return useMutation({
     mutationFn: () => api(`/api/llm/${role}`, z.object({ ok: z.boolean() }), { method: 'DELETE' }),
     onSuccess: async () => {
-      toast.success('Koneksi dihapus');
+      toast.success(t('Koneksi dihapus'));
       await qc.invalidateQueries({ queryKey: llmKey });
     },
     onError: (err) => toast.error(errorMessage(err)),

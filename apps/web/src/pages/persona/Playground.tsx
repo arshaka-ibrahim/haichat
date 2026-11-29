@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { t } from '@/i18n';
 import { ApiRequestError, errorMessage } from '@/lib/api';
 import { usePlayground } from '@/lib/persona';
 import { cn } from '@/lib/utils';
@@ -62,7 +63,7 @@ export function Playground({
               trace: r.trace,
               attempts: r.attempts,
               handoffReason: r.handoffReason,
-              meta: `${r.model ?? 'tanpa model'}${r.usedFallback ? ' (cadangan)' : ''}${r.usage ? ` · ${r.usage.promptTokens + r.usage.completionTokens} token` : ''}`,
+              meta: `${r.model ?? t('tanpa model')}${r.usedFallback ? ` (${t('cadangan')})` : ''}${r.usage ? ` · ${r.usage.promptTokens + r.usage.completionTokens} token` : ''}`,
             },
           ]),
         onError: (err) =>
@@ -72,19 +73,19 @@ export function Playground({
   }
 
   return (
-    <section aria-label="Playground" className="flex h-full min-h-[28rem] flex-col rounded-xl border bg-card">
+    <section aria-label={t('Playground')} className="flex h-full min-h-[28rem] flex-col rounded-xl border bg-card">
       <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
         <div>
-          <h2 className="font-semibold">Coba persona</h2>
+          <h2 className="font-semibold">{t('Coba persona')}</h2>
           <p className="text-xs text-muted-foreground">
-            {dirty ? 'Memakai isian yang belum disimpan.' : 'Memakai persona tersimpan.'} Jawaban memakai data produk
-            Anda.
+            {dirty ? t('Memakai isian yang belum disimpan.') : t('Memakai persona tersimpan.')}{' '}
+            {t('Jawaban memakai data produk Anda.')}
           </p>
         </div>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Mulai ulang percakapan"
+          aria-label={t('Mulai ulang percakapan')}
           onClick={() => {
             setBubbles([]);
             setError(undefined);
@@ -97,7 +98,7 @@ export function Playground({
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {bubbles.length === 0 ? (
           <div className="grid gap-2 text-sm text-muted-foreground">
-            <p>Tulis pesan seperti pelanggan, atau coba:</p>
+            <p>{t('Tulis pesan seperti pelanggan, atau coba:')}</p>
             {suggestions.map((s) => (
               <button
                 key={s}
@@ -128,14 +129,18 @@ export function Playground({
             {b.handoffReason ? (
               <p className="flex max-w-[85%] items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
                 <UserRound className="mt-0.5 size-3.5 shrink-0" />
-                <span>Chat diteruskan ke admin, AI berhenti di chat ini. Alasan: {b.handoffReason}</span>
+                <span>
+                  {t('Chat diteruskan ke admin, AI berhenti di chat ini. Alasan: {alasan}', {
+                    alasan: b.handoffReason,
+                  })}
+                </span>
               </p>
             ) : null}
             {b.attempts?.length ? (
               <details className="max-w-[85%] text-xs text-muted-foreground">
                 <summary className="cursor-pointer select-none">
                   <ShieldCheck className="mr-1 inline size-3 text-primary" />
-                  Pemeriksa menolak {b.attempts.length} draf
+                  {t('Pemeriksa menolak {jumlah} draf', { jumlah: b.attempts.length })}
                 </summary>
                 <ul className="mt-1 grid gap-2 pl-4">
                   {b.attempts.map((a, j) => (
@@ -152,13 +157,16 @@ export function Playground({
               <details className="max-w-[85%] text-xs text-muted-foreground">
                 <summary className="cursor-pointer select-none">
                   <Database className="mr-1 inline size-3" />
-                  {b.trace?.length ? `Data yang dipakai (${b.trace.length})` : 'Tanpa data produk'} · {b.meta}
+                  {b.trace?.length
+                    ? t('Data yang dipakai ({jumlah})', { jumlah: b.trace.length })
+                    : t('Tanpa data produk')}{' '}
+                  · {b.meta}
                 </summary>
                 <ul className="mt-1 grid gap-1 pl-4">
-                  {b.trace?.map((t, j) => (
+                  {b.trace?.map((step, j) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: urutan jejak tetap.
                     <li key={j}>
-                      <code>{t.tool}</code> {t.arguments} → {t.summary}
+                      <code>{step.tool}</code> {step.arguments} → {step.summary}
                     </li>
                   ))}
                 </ul>
@@ -168,7 +176,7 @@ export function Playground({
         ))}
         {play.isPending ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
-            <Loader2 className="size-3 animate-spin" /> AI sedang menulis…
+            <Loader2 className="size-3 animate-spin" /> {t('AI sedang menulis…')}
           </p>
         ) : null}
         {error ? (
@@ -176,7 +184,7 @@ export function Playground({
             {error.message}{' '}
             {error.needsModel ? (
               <Link href="/model-ai" className="underline">
-                Buka Model AI
+                {t('Buka Model AI')}
               </Link>
             ) : null}
           </div>
@@ -192,12 +200,12 @@ export function Playground({
         }}
       >
         <Input
-          aria-label="Pesan pelanggan"
-          placeholder="Tulis pesan sebagai pelanggan…"
+          aria-label={t('Pesan pelanggan')}
+          placeholder={t('Tulis pesan sebagai pelanggan…')}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <Button type="submit" size="icon" aria-label="Kirim" disabled={!text.trim() || play.isPending}>
+        <Button type="submit" size="icon" aria-label={t('Kirim')} disabled={!text.trim() || play.isPending}>
           <Send />
         </Button>
       </form>

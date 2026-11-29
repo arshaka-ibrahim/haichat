@@ -1,18 +1,28 @@
-import { type Analytics, type AnalyticsRange, formatDuration, formatRupiah, parseRupiah } from '@haichat/shared';
+import {
+  type Analytics,
+  type AnalyticsRange,
+  formatDuration as formatDurationId,
+  formatRupiah,
+  parseRupiah,
+} from '@haichat/shared';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/AppShell';
 import { FormField } from '@/components/FormField';
 import { SaveBar } from '@/components/form-parts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { t } from '@/i18n';
+
+const formatDuration = (sec: number | null) => formatDurationId(sec, { sec: t('dtk'), min: t('mnt'), hour: t('jam') });
+
 import { useAnalytics, useSavePricing } from '@/lib/analytics';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 const ranges: { days: AnalyticsRange; label: string }[] = [
-  { days: 1, label: 'Hari ini' },
-  { days: 7, label: '7 hari' },
-  { days: 30, label: '30 hari' },
+  { days: 1, label: t('Hari ini') },
+  { days: 7, label: t('7 hari') },
+  { days: 30, label: t('30 hari') },
 ];
 
 const nf = new Intl.NumberFormat('id-ID');
@@ -28,11 +38,11 @@ export function AnalyticsPage() {
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-4 px-4 py-6">
       <PageHeader
-        title="Analitik"
-        description="Seberapa banyak chat yang dijawab AI dan kapan staf perlu turun tangan."
+        title={t('Analitik')}
+        description={t('Seberapa banyak chat yang dijawab AI dan kapan staf perlu turun tangan.')}
       />
       <fieldset className="flex gap-2">
-        <legend className="sr-only">Rentang waktu</legend>
+        <legend className="sr-only">{t('Rentang waktu')}</legend>
         {ranges.map((r) => (
           <button
             key={r.days}
@@ -76,20 +86,23 @@ function Content({ a }: { a: Analytics }) {
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile
-          label="Chat"
+          label={t('Chat')}
           value={nf.format(a.conversations)}
-          note={`${nf.format(a.customerMessages)} pesan pelanggan`}
+          note={t('{jumlah} pesan pelanggan', { jumlah: nf.format(a.customerMessages) })}
         />
         <Tile
-          label="Selesai oleh AI"
+          label={t('Selesai oleh AI')}
           value={pct === null ? '–' : `${pct}%`}
-          note={`${nf.format(a.resolvedByAi)} dari ${nf.format(a.conversations)} chat`}
+          note={t('{selesai} dari {semua} chat', {
+            selesai: nf.format(a.resolvedByAi),
+            semua: nf.format(a.conversations),
+          })}
         />
-        <Tile label="Diserahkan ke staf" value={nf.format(a.handoffs)} />
+        <Tile label={t('Diserahkan ke staf')} value={nf.format(a.handoffs)} />
         <Tile
-          label="Waktu tanggap"
+          label={t('Waktu tanggap')}
           value={formatDuration(a.responseAiSec)}
-          note={`AI (median). Staf: ${formatDuration(a.responseStaffSec)}`}
+          note={t('AI (median). Staf: {waktu}', { waktu: formatDuration(a.responseStaffSec) })}
         />
       </div>
 
@@ -112,11 +125,15 @@ function DailyChart({ a }: { a: Analytics }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Chat per hari</CardTitle>
+        <CardTitle className="text-base">{t('Chat per hari')}</CardTitle>
         <p className="h-5 text-sm text-muted-foreground" aria-live="polite">
           {shown
-            ? `${shortDate(shown.date)}: ${shown.conversations} chat, ${shown.handoffs} diserahkan ke staf`
-            : `Puncak ${max} chat dalam sehari`}
+            ? t('{tanggal}: {chat} chat, {serah} diserahkan ke staf', {
+                tanggal: shortDate(shown.date),
+                chat: shown.conversations,
+                serah: shown.handoffs,
+              })
+            : t('Puncak {jumlah} chat dalam sehari', { jumlah: max })}
         </p>
       </CardHeader>
       <CardContent>
@@ -151,12 +168,12 @@ function DailyChart({ a }: { a: Analytics }) {
           ))}
         </div>
         <table className="sr-only">
-          <caption>Chat per hari</caption>
+          <caption>{t('Chat per hari')}</caption>
           <thead>
             <tr>
-              <th>Tanggal</th>
-              <th>Chat</th>
-              <th>Diserahkan</th>
+              <th>{t('Tanggal')}</th>
+              <th>{t('Chat')}</th>
+              <th>{t('Diserahkan')}</th>
             </tr>
           </thead>
           <tbody>
@@ -179,12 +196,12 @@ function Reasons({ a }: { a: Analytics }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Alasan diserahkan ke staf</CardTitle>
-        <p className="text-sm text-muted-foreground">Bahan untuk melengkapi FAQ, info toko, atau persona.</p>
+        <CardTitle className="text-base">{t('Alasan diserahkan ke staf')}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t('Bahan untuk melengkapi FAQ, info toko, atau persona.')}</p>
       </CardHeader>
       <CardContent>
         {a.handoffReasons.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada chat yang diserahkan pada rentang ini.</p>
+          <p className="text-sm text-muted-foreground">{t('Belum ada chat yang diserahkan pada rentang ini.')}</p>
         ) : (
           <ul className="grid gap-3">
             {a.handoffReasons.map((r) => (
@@ -209,22 +226,22 @@ function Tokens({ a }: { a: Analytics }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Pemakaian model AI</CardTitle>
+        <CardTitle className="text-base">{t('Pemakaian model AI')}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <dt className="text-muted-foreground">Token masukan</dt>
+            <dt className="text-muted-foreground">{t('Token masukan')}</dt>
             <dd className="text-lg font-semibold tabular-nums">{nf.format(a.tokens.prompt)}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Token jawaban</dt>
+            <dt className="text-muted-foreground">{t('Token jawaban')}</dt>
             <dd className="text-lg font-semibold tabular-nums">{nf.format(a.tokens.completion)}</dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-muted-foreground">Perkiraan biaya</dt>
+            <dt className="text-muted-foreground">{t('Perkiraan biaya')}</dt>
             <dd className="text-lg font-semibold tabular-nums">
-              {a.costEstimate === null ? 'Isi harga token di bawah' : formatRupiah(a.costEstimate)}
+              {a.costEstimate === null ? t('Isi harga token di bawah') : formatRupiah(a.costEstimate)}
             </dd>
           </div>
         </dl>
@@ -256,28 +273,28 @@ function PricingForm({ pricing }: { pricing: Analytics['pricing'] }) {
         e.preventDefault();
         const i = input.trim() ? parseRupiah(input) : 0;
         const o = output.trim() ? parseRupiah(output) : 0;
-        if (i === null || o === null) return setError('Harga tidak valid');
+        if (i === null || o === null) return setError(t('Harga tidak valid'));
         setError(undefined);
         save.mutate({ inputPerMillion: i, outputPerMillion: o });
       }}
     >
       <p className="text-xs text-muted-foreground">
-        Harga per 1 juta token dari halaman harga penyedia model, dalam Rupiah. Hanya untuk perkiraan.
+        {t('Harga per 1 juta token dari halaman harga penyedia model, dalam Rupiah. Hanya untuk perkiraan.')}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
           id="price-in"
-          label="Masukan / 1 jt token"
+          label={t('Masukan / 1 jt token')}
           inputMode="numeric"
-          placeholder="mis. Rp15.000"
+          placeholder={t('mis. Rp15.000')}
           value={input}
           onChange={(e) => setInput(e.target.value)}
         />
         <FormField
           id="price-out"
-          label="Jawaban / 1 jt token"
+          label={t('Jawaban / 1 jt token')}
           inputMode="numeric"
-          placeholder="mis. Rp60.000"
+          placeholder={t('mis. Rp60.000')}
           value={output}
           onChange={(e) => setOutput(e.target.value)}
         />
