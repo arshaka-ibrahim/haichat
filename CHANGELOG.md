@@ -4,6 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Preset penyedia 9Router (lokal).
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
   - Sudah diterjemahkan: menu, halaman masuk, wizard, status server, dan pesan galat umum dari server serta validasi.
@@ -87,11 +88,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 - Menu bawah HP diringkas menjadi Beranda, Inbox, Produk, Persona, Lainnya.
 
 ### Diubah
+- Pilihan model di Model AI: daftar tampil langsung di bawah kolom, dengan pencarian bila modelnya banyak, menggantikan dropdown bawaan browser.
 - Halaman yang jarang dibuka (produk, persona, analitik, pengaturan, wizard) dimuat saat dibutuhkan. Bundle awal
   turun dari ±241 KB menjadi ±162 KB (gzip). Bila server baru diperbarui dan tab lama gagal memuat halaman, halaman
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- Penyedia yang mengirim jawaban sebagai stream walau tidak diminta (mis. 9router) ditolak dengan pesan "format tidak sesuai". HaiChat kini meminta jawaban non-stream secara eksplisit, tetap bisa membaca stream, dan menerima jawaban tanpa data pemakaian token atau id tool call.
 - Tes pembaca baris impor tidak lagi bergantung pada memuat seluruh halaman Impor (sempat gagal waktu saat mesin sibuk).
 - Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).
