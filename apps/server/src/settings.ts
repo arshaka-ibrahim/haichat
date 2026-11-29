@@ -4,11 +4,13 @@ import type {
   OrderSettings,
   StoreDetails,
   TokenPricing,
+  WhatsappProvider,
   WorkingHours,
 } from '@haichat/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from './db/client.js';
 import { settings } from './db/schema.js';
+import type { StoredCloudConfig } from './routes/whatsapp-cloud.js';
 
 /** Daftar kunci pengaturan beserta tipenya, supaya nilai yang dibaca selalu bertipe jelas. */
 export interface SettingValues {
@@ -20,6 +22,8 @@ export interface SettingValues {
   notifications: NotificationSettings;
   'analytics.pricing': TokenPricing;
   orders: OrderSettings;
+  'whatsapp.provider': WhatsappProvider;
+  'whatsapp.cloud': StoredCloudConfig;
 }
 
 export function getSetting<K extends keyof SettingValues>({ db }: Db, key: K): SettingValues[K] | null {

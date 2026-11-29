@@ -8,7 +8,9 @@ import Fastify from 'fastify';
 import { deleteExpiredSessions } from './auth/sessions.js';
 import { generateSetupCode } from './auth/setup-code.js';
 import { BaileysChannel } from './channel/baileys.js';
+import { CloudChannel } from './channel/cloud.js';
 import { SimulatorChannel } from './channel/simulator.js';
+import { SwitchableChannel } from './channel/switchable.js';
 import type { ChannelController, ChannelStatus, InboundMessage } from './channel/types.js';
 import { UnavailableChannel } from './channel/unavailable.js';
 import type { AppConfig } from './config.js';
@@ -36,6 +38,7 @@ import { hasOwner, setupRoutes } from './routes/setup.js';
 import { simulatorRoutes } from './routes/simulator.js';
 import { storeRoutes } from './routes/store.js';
 import { whatsappRoutes } from './routes/whatsapp.js';
+import { providerOf, readCloudConfig, whatsappCloudRoutes } from './routes/whatsapp-cloud.js';
 import { createSecretBox, loadSecretKey } from './secrets.js';
 import { getSetting } from './settings.js';
 
@@ -48,6 +51,8 @@ export interface BuildOptions {
   /** Untuk tes: klien LLM tiruan. */
   llmClientFactory?: LlmClientFactory;
   /** Untuk tes: kanal tiruan pengganti WhatsApp. */
+  /** Untuk tes: fetch tiruan untuk WhatsApp Cloud API. */
+  cloudFetch?: typeof fetch;
   channelFactory?: (handlers: {
     onMessage: (m: InboundMessage) => Promise<void>;
     onStatus: (s: ChannelStatus) => void;
@@ -81,13 +86,20 @@ export async function buildApp(
     },
     onStatus: (_s: ChannelStatus) => {},
   };
-  const channel: ChannelController =
+  const baseChannel: ChannelController =
     opts.channelFactory?.(handlers) ??
     (config.simulator
       ? new SimulatorChannel()
       : config.dataDir === ':memory:'
         ? new UnavailableChannel()
         : new BaileysChannel({ authDir: join(config.dataDir, 'wa'), ...handlers }));
+  const cloud = new CloudChannel({
+    config: () => readCloudConfig(db, secretBox),
+    onMessage: handlers.onMessage,
+    fetch: opts.cloudFetch,
+  });
+  // Mode simulasi selalu memakai kanal simulasi; selain itu penyedia mengikuti pengaturan pemilik.
+  const channel = new SwitchableChannel(!config.simulator && providerOf(db) === 'cloud' ? cloud : baseChannel);
   processor = new ConversationProcessor({
     db,
     adapter: channel,
@@ -161,6 +173,7 @@ export async function buildApp(
   llmRoutes(app, db, secretBox, llmFactory);
   personaRoutes(app, db, secretBox, llmFactory);
   whatsappRoutes(app, db, channel);
+  whatsappCloudRoutes(app, { db, box: secretBox, channel, cloud, baileys: baseChannel });
   inboxRoutes(app, db, processor);
   contactRoutes(app, db, events);
   notificationRoutes(app, db);

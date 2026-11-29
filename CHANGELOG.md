@@ -4,6 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- WhatsApp Cloud API resmi dari Meta sebagai pilihan kedua di samping scan QR (ADR 0009): pengaturan Phone number ID, access token, dan App Secret (terenkripsi), webhook bertanda tangan dengan verify token, ganti penyedia tanpa menyalakan ulang server. Hanya membalas dalam jendela 24 jam.
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
   - Sudah diterjemahkan: menu, halaman masuk, wizard, status server, dan pesan galat umum dari server serta validasi.
