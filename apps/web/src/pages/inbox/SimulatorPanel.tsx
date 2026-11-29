@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 import { useSimulateCustomer, useSimulator } from '@/lib/inbox';
 
 /** Kirim pesan sebagai pelanggan fiktif (hanya bila server berjalan dengan SIMULATOR=1). */
@@ -20,7 +21,7 @@ export function SimulatorPanel() {
   return (
     <div className="relative">
       <Button variant="outline" size="default" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <FlaskConical /> Simulasi
+        <FlaskConical /> {t('Simulasi')}
       </Button>
       {open ? (
         <form
@@ -39,27 +40,29 @@ export function SimulatorPanel() {
             );
           }}
         >
-          <p className="text-xs text-muted-foreground">Kirim pesan sebagai pelanggan fiktif. Tidak lewat WhatsApp.</p>
+          <p className="text-xs text-muted-foreground">
+            {t('Kirim pesan sebagai pelanggan fiktif. Tidak lewat WhatsApp.')}
+          </p>
           <div className="grid grid-cols-2 gap-2">
             <div className="grid gap-1">
               <Label htmlFor="sim-name" className="text-xs">
-                Nama
+                {t('Nama')}
               </Label>
               <Input id="sim-name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="grid gap-1">
               <Label htmlFor="sim-chat" className="text-xs">
-                ID chat
+                {t('ID chat')}
               </Label>
               <Input id="sim-chat" value={chatId} onChange={(e) => setChatId(e.target.value)} />
             </div>
           </div>
           {image ? (
             <div className="relative justify-self-start">
-              <img src={image} alt="Gambar yang akan dikirim" className="max-h-24 rounded-md border" />
+              <img src={image} alt={t('Gambar yang akan dikirim')} className="max-h-24 rounded-md border" />
               <button
                 type="button"
-                aria-label="Hapus gambar"
+                aria-label={t('Hapus gambar')}
                 className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full border bg-card"
                 onClick={() => setImage(undefined)}
               >
@@ -70,7 +73,7 @@ export function SimulatorPanel() {
           <div className="flex gap-2">
             <label className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border hover:bg-muted">
               <ImagePlus className="size-4" />
-              <span className="sr-only">Lampirkan gambar</span>
+              <span className="sr-only">{t('Lampirkan gambar')}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -86,12 +89,17 @@ export function SimulatorPanel() {
               />
             </label>
             <Input
-              aria-label="Pesan pelanggan simulasi"
-              placeholder="Tulis pesan…"
+              aria-label={t('Pesan pelanggan simulasi')}
+              placeholder={t('Tulis pesan…')}
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
-            <Button type="submit" size="icon" aria-label="Kirim pesan simulasi" disabled={send.isPending || !canSend}>
+            <Button
+              type="submit"
+              size="icon"
+              aria-label={t('Kirim pesan simulasi')}
+              disabled={send.isPending || !canSend}
+            >
               <Send />
             </Button>
           </div>

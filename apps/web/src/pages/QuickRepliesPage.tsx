@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/AppShell';
 import { FormField } from '@/components/FormField';
 import { Area, SaveBar } from '@/components/form-parts';
 import { Button } from '@/components/ui/button';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useDeleteQuickReply, useQuickReplies, useSaveQuickReply } from '@/lib/contacts';
 
@@ -16,11 +17,11 @@ export function QuickRepliesPage() {
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4 px-4 py-6">
       <PageHeader
-        title="Balasan cepat"
-        description="Ketik / di kolom balasan inbox untuk memakai teks ini. {nama} diganti nama pelanggan."
+        title={t('Balasan cepat')}
+        description={t('Ketik / di kolom balasan inbox untuk memakai teks ini. {nama} diganti nama pelanggan.')}
         actions={
           <Button onClick={() => setEditing('baru')} disabled={editing !== null}>
-            <Plus /> Tambah
+            <Plus /> {t('Tambah')}
           </Button>
         }
       />
@@ -48,7 +49,7 @@ export function QuickRepliesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Ubah /${r.shortcut}`}
+                      aria-label={t('Ubah /{pintasan}', { pintasan: r.shortcut })}
                       onClick={() => setEditing(r)}
                       disabled={editing !== null}
                     >
@@ -57,8 +58,11 @@ export function QuickRepliesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Hapus /${r.shortcut}`}
-                      onClick={() => window.confirm(`Hapus balasan cepat /${r.shortcut}?`) && del.mutate(r.id)}
+                      aria-label={t('Hapus /{pintasan}', { pintasan: r.shortcut })}
+                      onClick={() =>
+                        window.confirm(t('Hapus balasan cepat /{pintasan}?', { pintasan: r.shortcut })) &&
+                        del.mutate(r.id)
+                      }
                     >
                       <Trash2 />
                     </Button>
@@ -94,23 +98,23 @@ function QuickReplyForm({ reply, onDone }: { reply: QuickReply | null; onDone: (
     >
       <FormField
         id={`qr-shortcut-${key}`}
-        label="Pintasan"
-        placeholder="mis. rekening"
-        hint="Huruf kecil, angka, atau tanda minus. Dipanggil dengan /pintasan."
+        label={t('Pintasan')}
+        placeholder={t('mis. rekening')}
+        hint={t('Huruf kecil, angka, atau tanda minus. Dipanggil dengan /pintasan.')}
         autoCapitalize="none"
         value={shortcut}
         onChange={(e) => setShortcut(e.target.value)}
       />
       <Area
         id={`qr-text-${key}`}
-        label="Isi balasan"
-        placeholder="mis. Halo {nama}, pembayaran bisa lewat transfer bank atau QRIS ya."
+        label={t('Isi balasan')}
+        placeholder={t('mis. Halo {nama}, pembayaran bisa lewat transfer bank atau QRIS ya.')}
         value={text}
         onChange={setText}
       />
       <SaveBar pending={save.isPending} error={error}>
         <Button type="button" variant="ghost" onClick={onDone}>
-          Batal
+          {t('Batal')}
         </Button>
       </SaveBar>
     </form>

@@ -6,6 +6,7 @@ import { FormField } from '@/components/FormField';
 import { Area, SaveBar } from '@/components/form-parts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import {
   notificationsSupported,
@@ -19,7 +20,7 @@ import {
 export function NotificationsPage({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4 px-4 py-6">
-      <PageHeader title="Notifikasi" description="Kabar saat chat perlu ditangani staf." />
+      <PageHeader title={t('Notifikasi')} description={t('Kabar saat chat perlu ditangani staf.')} />
       <DeviceCard />
       <ReminderCard canEdit={canEdit} />
     </div>
@@ -71,8 +72,8 @@ function DeviceCard() {
   function test() {
     if (prefs.sound) playChime();
     if (prefs.desktop && permission === 'granted') {
-      new Notification('Contoh notifikasi HaiChat', {
-        body: 'Begini tampilannya saat chat menunggu staf.',
+      new Notification(t('Contoh notifikasi HaiChat'), {
+        body: t('Begini tampilannya saat chat menunggu staf.'),
         icon: '/icon.svg',
       });
     }
@@ -81,26 +82,28 @@ function DeviceCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Di perangkat ini</CardTitle>
+        <CardTitle className="text-base">{t('Di perangkat ini')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Berlaku untuk browser ini saja. Notifikasi muncul selama HaiChat terbuka, boleh di tab lain atau diperkecil.
+          {t(
+            'Berlaku untuk browser ini saja. Notifikasi muncul selama HaiChat terbuka, boleh di tab lain atau diperkecil.',
+          )}
         </p>
       </CardHeader>
       <CardContent className="grid gap-3">
         <Toggle
-          label="Bunyi"
-          hint="Saat chat diserahkan ke staf, menunggu terlalu lama, atau pelanggan menulis di chat Anda."
+          label={t('Bunyi')}
+          hint={t('Saat chat diserahkan ke staf, menunggu terlalu lama, atau pelanggan menulis di chat Anda.')}
           checked={prefs.sound}
           onChange={(sound) => setPrefs({ sound })}
         />
         <Toggle
-          label="Notifikasi di layar"
+          label={t('Notifikasi di layar')}
           hint={
             !supported
-              ? 'Browser ini tidak mendukung notifikasi.'
+              ? t('Browser ini tidak mendukung notifikasi.')
               : permission === 'denied'
-                ? 'Izin notifikasi ditolak. Buka pengaturan situs di browser untuk mengizinkannya lagi.'
-                : 'Muncul di pojok layar saat HaiChat tidak sedang dilihat. Isi chat tidak ditampilkan.'
+                ? t('Izin notifikasi ditolak. Buka pengaturan situs di browser untuk mengizinkannya lagi.')
+                : t('Muncul di pojok layar saat HaiChat tidak sedang dilihat. Isi chat tidak ditampilkan.')
           }
           checked={prefs.desktop && permission === 'granted'}
           disabled={!supported || permission === 'denied'}
@@ -121,9 +124,9 @@ function ReminderCard({ canEdit }: { canEdit: boolean }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Pengingat chat menunggu</CardTitle>
+        <CardTitle className="text-base">{t('Pengingat chat menunggu')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Bila chat yang diserahkan AI belum diambil staf, semua staf diingatkan sekali lagi.
+          {t('Bila chat yang diserahkan AI belum diambil staf, semua staf diingatkan sekali lagi.')}
         </p>
       </CardHeader>
       <CardContent>
@@ -136,9 +139,9 @@ function ReminderCard({ canEdit }: { canEdit: boolean }) {
         ) : (
           <p className="text-sm">
             {settings.data.waitingReminderMinutes > 0
-              ? `Pengingat setelah ${settings.data.waitingReminderMinutes} menit.`
-              : 'Pengingat dimatikan.'}{' '}
-            Hanya pemilik atau admin yang bisa mengubahnya.
+              ? t('Pengingat setelah {menit} menit.', { menit: settings.data.waitingReminderMinutes })
+              : t('Pengingat dimatikan.')}{' '}
+            {t('Hanya pemilik atau admin yang bisa mengubahnya.')}
           </p>
         )}
       </CardContent>
@@ -168,20 +171,20 @@ function ReminderForm({ initial }: { initial: NotificationSettings }) {
     >
       <FormField
         id="reminder-minutes"
-        label="Ingatkan setelah (menit)"
+        label={t('Ingatkan setelah (menit)')}
         type="number"
         inputMode="numeric"
         min={0}
         max={240}
-        hint="Isi 0 untuk mematikan pengingat."
+        hint={t('Isi 0 untuk mematikan pengingat.')}
         value={minutes}
         onChange={(e) => setMinutes(e.target.value)}
       />
       <Area
         id="reminder-message"
-        label="Pesan tunggu ke pelanggan (opsional)"
-        hint="Dikirim sekali saat pengingat berbunyi. Kosongkan bila tidak ingin mengirim apa pun."
-        placeholder="mis. Mohon maaf menunggu, admin kami segera membalas ya."
+        label={t('Pesan tunggu ke pelanggan (opsional)')}
+        hint={t('Dikirim sekali saat pengingat berbunyi. Kosongkan bila tidak ingin mengirim apa pun.')}
+        placeholder={t('mis. Mohon maaf menunggu, admin kami segera membalas ya.')}
         value={message}
         onChange={setMessage}
       />

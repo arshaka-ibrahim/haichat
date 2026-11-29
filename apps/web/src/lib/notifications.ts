@@ -1,7 +1,6 @@
 import {
   type AlertKind,
   alertIsFor,
-  alertText,
   type ConversationSummary,
   type NotificationSettings,
   notificationSettingsSchema,
@@ -10,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { navigate } from 'wouter/use-browser-location';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 
 // ---------- Pilihan per perangkat (disimpan di browser) ----------
@@ -120,6 +120,21 @@ if (typeof document !== 'undefined') {
 
 // ---------- Penanganan alert dari server ----------
 
+/** Teks notifikasi dalam bahasa tampilan. Isi chat sengaja tidak ikut (bisa tampil di layar kunci). */
+function alertCopy(kind: AlertKind, c: ConversationSummary): { title: string; body: string } {
+  const nama = c.contactName ?? c.contactHandle;
+  switch (kind) {
+    case 'handoff':
+      return { title: t('{nama} menunggu staf', { nama }), body: c.handoffReason ?? t('Diteruskan oleh AI') };
+    case 'waiting':
+      return { title: t('{nama} masih menunggu', { nama }), body: t('Belum ada staf yang mengambil chat ini') };
+    case 'order':
+      return { title: t('Pesanan baru dari {nama}', { nama }), body: t('Dicatat AI, menunggu konfirmasi ongkir') };
+    default:
+      return { title: t('Pesan baru dari {nama}', { nama }), body: t('Pelanggan menulis di chat yang ditangani staf') };
+  }
+}
+
 const lastShown = new Map<string, number>();
 const THROTTLE_MS = 20_000;
 
@@ -134,7 +149,7 @@ export function handleAlert(kind: AlertKind, c: ConversationSummary, userId: num
   lastShown.set(key, now);
 
   const prefs = getPrefs();
-  const { title, body } = alertText(kind, c);
+  const { title, body } = alertCopy(kind, c);
   const viewingThisChat = !document.hidden && location.pathname === `/inbox/${c.id}`;
   if (viewingThisChat) return;
 
@@ -150,7 +165,7 @@ export function handleAlert(kind: AlertKind, c: ConversationSummary, userId: num
   toast(title, {
     description: body,
     duration: 10_000,
-    action: { label: 'Buka', onClick: () => navigate(`/inbox/${c.id}`) },
+    action: { label: t('Buka'), onClick: () => navigate(`/inbox/${c.id}`) },
   });
 }
 
@@ -179,7 +194,7 @@ export function useSaveNotificationSettings() {
       api('/api/notifications/settings', notificationSettingsSchema, { method: 'PUT', body }),
     onSuccess: (s) => {
       qc.setQueryData(settingsKey, s);
-      toast.success('Pengaturan pengingat disimpan');
+      toast.success(t('Pengaturan pengingat disimpan'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });

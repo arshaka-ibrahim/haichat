@@ -11,6 +11,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { useEffect, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 import { handleAlert } from './notifications';
 
@@ -60,11 +61,11 @@ function useConversationAction<T>(path: (id: number) => string, success?: string
 }
 
 export const useTakeOver = () =>
-  useConversationAction((id) => `/api/conversations/${id}/takeover`, 'Chat Anda ambil alih');
+  useConversationAction((id) => `/api/conversations/${id}/takeover`, t('Chat Anda ambil alih'));
 export const useReturnToAi = () =>
   useConversationAction<{ ignorePending: boolean }>(
     (id) => `/api/conversations/${id}/return`,
-    'Chat dikembalikan ke AI',
+    t('Chat dikembalikan ke AI'),
   );
 export const useMarkRead = () => useConversationAction((id) => `/api/conversations/${id}/read`);
 
@@ -141,17 +142,19 @@ export function useAiActivity(conversationId: number): AiActivityEvent | undefin
 export function activityText(a: AiActivityEvent): string {
   switch (a.stage) {
     case 'membaca':
-      return 'AI membaca pesan…';
+      return t('AI membaca pesan…');
     case 'menulis':
-      return 'AI sedang menulis…';
+      return t('AI sedang menulis…');
     case 'mengirim':
-      return a.total > 1 ? `AI mengirim balasan (${a.index}/${a.total})…` : 'AI mengirim balasan…';
+      return a.total > 1
+        ? t('AI mengirim balasan ({ke}/{dari})…', { ke: a.index, dari: a.total })
+        : t('AI mengirim balasan…');
     case 'selesai':
-      return 'AI selesai membalas';
+      return t('AI selesai membalas');
     case 'diserahkan':
-      return `Diteruskan ke staf: ${a.reason}`;
+      return t('Diteruskan ke staf: {alasan}', { alasan: a.reason });
     case 'gagal':
-      return `Gagal: ${a.reason}`;
+      return t('Gagal: {alasan}', { alasan: a.reason });
   }
 }
 

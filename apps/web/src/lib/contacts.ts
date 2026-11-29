@@ -2,6 +2,7 @@ import { type ContactUpdate, contactSchema, type QuickReplyInput, quickReplySche
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 import { inboxKeys } from './inbox';
 
@@ -39,7 +40,7 @@ export function useSaveContact() {
       api(`/api/contacts/${id}`, contactSchema, { method: 'PUT', body }),
     onSuccess: async (c) => {
       qc.setQueryData(contactKeys.detail(c.id), c);
-      toast.success('Kontak disimpan');
+      toast.success(t('Kontak disimpan'));
       await Promise.all([
         qc.invalidateQueries({ queryKey: contactKeys.all }),
         qc.invalidateQueries({ queryKey: inboxKeys.all }),
@@ -66,7 +67,7 @@ export function useSaveQuickReply() {
         body: input,
       }),
     onSuccess: async () => {
-      toast.success('Balasan cepat disimpan');
+      toast.success(t('Balasan cepat disimpan'));
       await qc.invalidateQueries({ queryKey: quickReplyKey });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -78,7 +79,7 @@ export function useDeleteQuickReply() {
   return useMutation({
     mutationFn: (id: number) => api(`/api/quick-replies/${id}`, z.object({ ok: z.boolean() }), { method: 'DELETE' }),
     onSuccess: async () => {
-      toast.success('Balasan cepat dihapus');
+      toast.success(t('Balasan cepat dihapus'));
       await qc.invalidateQueries({ queryKey: quickReplyKey });
     },
     onError: (err) => toast.error(errorMessage(err)),

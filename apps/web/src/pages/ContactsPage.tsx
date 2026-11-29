@@ -6,6 +6,7 @@ import { ContactForm } from '@/components/ContactForm';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useContact, useContacts, useContactTags } from '@/lib/contacts';
 import { cn } from '@/lib/utils';
@@ -20,32 +21,35 @@ export function ContactsPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-6">
-      <PageHeader title="Kontak" description="Pelanggan yang pernah chat. Beri nama, label, dan catatan untuk staf." />
+      <PageHeader
+        title={t('Kontak')}
+        description={t('Pelanggan yang pernah chat. Beri nama, label, dan catatan untuk staf.')}
+      />
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          aria-label="Cari kontak"
+          aria-label={t('Cari kontak')}
           className="pl-9"
-          placeholder="Cari nama, nomor, atau catatan"
+          placeholder={t('Cari nama, nomor, atau catatan')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
       </div>
       {tags.data?.length ? (
         <fieldset className="flex gap-2 overflow-x-auto pb-1">
-          <legend className="sr-only">Saring per label</legend>
-          {['', ...tags.data].map((t) => (
+          <legend className="sr-only">{t('Saring per label')}</legend>
+          {['', ...tags.data].map((label) => (
             <button
-              key={t || 'semua'}
+              key={label || 'semua'}
               type="button"
-              aria-pressed={tag === t}
-              onClick={() => setTag(t)}
+              aria-pressed={tag === label}
+              onClick={() => setTag(label)}
               className={cn(
                 'min-h-11 shrink-0 rounded-full border px-4 text-sm',
-                tag === t ? 'border-primary bg-primary text-primary-foreground' : 'bg-card',
+                tag === label ? 'border-primary bg-primary text-primary-foreground' : 'bg-card',
               )}
             >
-              {t || 'Semua'}
+              {label || t('Semua')}
             </button>
           ))}
         </fieldset>
@@ -58,8 +62,8 @@ export function ContactsPage() {
       ) : contacts.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {query || tag
-            ? 'Tidak ada kontak yang cocok.'
-            : 'Belum ada kontak. Kontak muncul otomatis saat pelanggan chat.'}
+            ? t('Tidak ada kontak yang cocok.')
+            : t('Belum ada kontak. Kontak muncul otomatis saat pelanggan chat.')}
         </p>
       ) : (
         <ul className="overflow-hidden rounded-xl border bg-card">
@@ -72,9 +76,9 @@ export function ContactsPage() {
                 </span>
                 <span className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground">
                   {c.displayName ? <span className="mr-1">{c.handle}</span> : null}
-                  {c.tags.map((t) => (
-                    <span key={t} className="rounded-full border px-2 py-0.5 text-[11px]">
-                      {t}
+                  {c.tags.map((label) => (
+                    <span key={label} className="rounded-full border px-2 py-0.5 text-[11px]">
+                      {label}
                     </span>
                   ))}
                 </span>
@@ -94,7 +98,7 @@ export function ContactDetailPage({ id }: { id: number }) {
     <div className="mx-auto grid w-full max-w-lg gap-4 px-4 py-6">
       <Button variant="ghost" asChild className="justify-self-start">
         <Link href="/kontak">
-          <ArrowLeft /> Kontak
+          <ArrowLeft /> {t('Kontak')}
         </Link>
       </Button>
       {contact.isPending ? (
@@ -110,7 +114,7 @@ export function ContactDetailPage({ id }: { id: number }) {
               contact.data.conversationId ? (
                 <Button variant="outline" asChild>
                   <Link href={`/inbox/${contact.data.conversationId}`}>
-                    <MessageSquare /> Buka chat
+                    <MessageSquare /> {t('Buka chat')}
                   </Link>
                 </Button>
               ) : null
