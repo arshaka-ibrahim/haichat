@@ -22,6 +22,8 @@ const ContactsPage = lazyPage(() => import('./pages/ContactsPage').then((m) => m
 const ImportPage = lazyPage(() => import('./pages/products/ImportPage').then((m) => m.ImportPage));
 const ModelAiPage = lazyPage(() => import('./pages/ModelAiPage').then((m) => m.ModelAiPage));
 const MorePage = lazyPage(() => import('./pages/MorePage').then((m) => m.MorePage));
+const OrdersPage = lazyPage(() => import('./pages/orders/OrdersPage').then((m) => m.OrdersPage));
+const OrderDetailPage = lazyPage(() => import('./pages/orders/OrdersPage').then((m) => m.OrderDetailPage));
 const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage').then((m) => m.NotificationsPage));
 const PersonaPage = lazyPage(() => import('./pages/persona/PersonaPage').then((m) => m.PersonaPage));
 const ProductEditorPage = lazyPage(() => import('./pages/products/ProductEditorPage').then((m) => m.ProductEditorPage));
@@ -101,6 +103,10 @@ function Screen() {
               <ContactsPage />
             </Route>
             <Route path="/kontak/:id">{(p) => <ContactDetailPage id={Number(p.id)} />}</Route>
+            <Route path="/pesanan">
+              <OrdersPage canEdit={canEdit} />
+            </Route>
+            <Route path="/pesanan/:id">{(p) => <OrderDetailPage id={Number(p.id)} />}</Route>
             <Route path="/notifikasi">
               <NotificationsPage canEdit={canEdit} />
             </Route>

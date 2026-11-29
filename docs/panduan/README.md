@@ -10,6 +10,7 @@ kecuali bagian pemasangan.
 5. [Inbox: membalas pelanggan bersama AI](05-inbox.md)
 6. [Notifikasi, analitik, backup, dan pembaruan](06-operasional.md)
 7. [Pertanyaan umum dan masalah yang sering terjadi](07-tanya-jawab.md)
+8. [Pesanan](08-pesanan.md)
 
 ## Cara kerja singkat
 

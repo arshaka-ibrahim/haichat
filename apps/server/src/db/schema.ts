@@ -207,3 +207,45 @@ export const modeChanges = sqliteTable(
   },
   (t) => [index('mode_changes_created_idx').on(t.createdAt)],
 );
+
+export const orderStatuses = ['BARU', 'DIKONFIRMASI', 'DIBAYAR', 'DIKIRIM', 'SELESAI', 'DIBATALKAN'] as const;
+
+export const orders = sqliteTable(
+  'orders',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    status: text('status', { enum: orderStatuses }).notNull(),
+    conversationId: integer('conversation_id').references(() => conversations.id, { onDelete: 'set null' }),
+    customerName: text('customer_name').notNull(),
+    phone: text('phone').notNull().default(''),
+    address: text('address').notNull().default(''),
+    note: text('note').notNull().default(''),
+    /** Rupiah, integer. */
+    subtotal: integer('subtotal').notNull(),
+    shippingFee: integer('shipping_fee'),
+    createdBy: text('created_by', { enum: ['staff', 'ai'] }).notNull(),
+    history: text('history', { mode: 'json' })
+      .$type<{ status: (typeof orderStatuses)[number]; at: string; by: string }[]>()
+      .notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [index('orders_status_idx').on(t.status), index('orders_conversation_idx').on(t.conversationId)],
+);
+
+/** Isi pesanan. Nama, varian, dan harga disalin saat dibuat. */
+export const orderItems = sqliteTable(
+  'order_items',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orderId: integer('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    variantId: integer('variant_id').references(() => variants.id, { onDelete: 'set null' }),
+    productName: text('product_name').notNull(),
+    variantLabel: text('variant_label').notNull(),
+    price: integer('price').notNull(),
+    quantity: integer('quantity').notNull(),
+  },
+  (t) => [index('order_items_order_idx').on(t.orderId)],
+);

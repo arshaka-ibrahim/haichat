@@ -195,13 +195,14 @@ describe('pemeriksaan file backup', () => {
   });
 });
 
-/** Isi SQL migrasi terakhir. Tes di bawah mengandalkan migrasi terakhir berupa ALTER TABLE ... ADD. */
+/** Isi SQL migrasi terakhir. Tes di bawah mengandalkan migrasi terakhir berupa ALTER TABLE ... ADD atau CREATE TABLE. */
 function lastMigrationSql(): string {
   const folder = join(import.meta.dirname, '..', 'drizzle');
   const journal = JSON.parse(readFileSync(join(folder, 'meta', '_journal.json'), 'utf8'));
   const sql = readFileSync(join(folder, `${journal.entries.at(-1).tag}.sql`), 'utf8');
-  if (!/ALTER TABLE `\w+` ADD `\w+`/.test(sql))
-    throw new Error('Sesuaikan tes: migrasi terakhir bukan penambahan kolom');
+  if (!/ALTER TABLE `\w+` ADD `\w+`|CREATE TABLE `\w+`/.test(sql)) {
+    throw new Error('Sesuaikan tes: migrasi terakhir bukan penambahan kolom atau tabel');
+  }
   return sql;
 }
 
@@ -213,9 +214,12 @@ describe('backup otomatis sebelum pembaruan database', () => {
     const raw = new Database(join(dir, 'app.db'));
     raw.exec('delete from __drizzle_migrations where rowid = (select max(rowid) from __drizzle_migrations)');
     // Batalkan kolom yang ditambahkan migrasi terakhir, supaya database tampak seperti versi sebelumnya.
-    for (const [, table, column] of lastMigrationSql().matchAll(/ALTER TABLE `(\w+)` ADD `(\w+)`/g)) {
+    const sql = lastMigrationSql();
+    for (const [, table, column] of sql.matchAll(/ALTER TABLE `(\w+)` ADD `(\w+)`/g)) {
       raw.exec(`alter table ${table} drop column ${column}`);
     }
+    // Tabel baru dibuang dalam urutan terbalik supaya tabel anak (foreign key) lebih dulu.
+    for (const [, table] of [...sql.matchAll(/CREATE TABLE `(\w+)`/g)].reverse()) raw.exec(`drop table ${table}`);
     raw.close();
 
     const logs: string[] = [];

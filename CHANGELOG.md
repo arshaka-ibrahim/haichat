@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Modul pesanan (opsional, mati bawaan), bagian 1 (ADR 0007, panduan bab 8, migrasi `0013_pesanan`):
+  - Staf mencatat pesanan dari chat (tombol Pesanan) atau dari halaman Pesanan.
+  - Langkah tetap Baru → Dikonfirmasi (dengan ongkir) → Dibayar → Dikirim → Selesai, dan Dibatalkan sampai sebelum dikirim.
+  - Harga disalin dari katalog saat dicatat.
+  - Stok berkurang saat konfirmasi dan kembali saat batal.
+  - Riwayat perubahan status tersimpan.
 - AI bisa membaca gambar dari pelanggan bila diizinkan:
   - Sakelar "Model ini bisa membaca gambar" di Model AI, per model utama/cadangan, bawaan mati.
   - Dua gambar terbaru ikut dikirim ke model dalam format OpenAI `image_url`.
