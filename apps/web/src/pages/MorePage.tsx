@@ -1,6 +1,17 @@
 import type { User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Bell, Bot, ChevronRight, LogOut, Smartphone, Store, Users, Zap } from 'lucide-react';
+import {
+  BarChart3,
+  Bell,
+  Bot,
+  ChevronRight,
+  DatabaseBackup,
+  LogOut,
+  Smartphone,
+  Store,
+  Users,
+  Zap,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'wouter';
 import { z } from 'zod';
@@ -30,6 +41,7 @@ export function MorePage({ user }: { user: User }) {
       ? [
           { href: '/model-ai', label: 'Model AI', icon: <Bot /> },
           { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone /> },
+          { href: '/backup', label: 'Backup & pulihkan', icon: <DatabaseBackup /> },
         ]
       : []),
   ];

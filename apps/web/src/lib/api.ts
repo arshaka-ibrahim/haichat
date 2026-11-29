@@ -14,14 +14,20 @@ export class ApiRequestError extends Error {
 export async function api<T extends z.ZodType>(
   path: string,
   schema: T,
-  init: { method?: string; body?: unknown } = {},
+  /** `file`: kirim berkas apa adanya (mis. backup .zip), bukan JSON. */
+  init: { method?: string; body?: unknown; file?: Blob } = {},
 ): Promise<z.infer<T>> {
   let res: Response;
+  const headers = init.file
+    ? { 'content-type': init.file.type || 'application/octet-stream' }
+    : init.body === undefined
+      ? undefined
+      : { 'content-type': 'application/json' };
   try {
     res = await fetch(path, {
       method: init.method ?? 'GET',
-      headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      headers,
+      body: init.file ?? (init.body === undefined ? undefined : JSON.stringify(init.body)),
       credentials: 'same-origin',
     });
   } catch {

@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   Bot,
+  DatabaseBackup,
   Home,
   LogOut,
   Menu,
@@ -37,6 +38,7 @@ const nav = [
   { href: '/notifikasi', label: 'Notifikasi', icon: <Bell />, ready: true },
   { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
   { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: true, ownerOnly: true },
+  { href: '/backup', label: 'Backup', icon: <DatabaseBackup />, ready: true, ownerOnly: true },
 ];
 
 // HP: menu bawah hanya untuk halaman yang sering dibuka; sisanya di halaman Lainnya.
