@@ -6,6 +6,7 @@ import { type Bubble, humanize } from './humanizer.js';
 import { rewriteInstruction, type ValidationIssue, validateReply } from './validator.js';
 
 export const HANDOFF_TOOL = 'serahkan_ke_staf';
+const MAX_REPLY_IMAGES = 3;
 
 export const handoffTool: ToolDefinition = {
   name: HANDOFF_TOOL,
@@ -29,6 +30,8 @@ export type EngineResult =
       reply: string;
       readMs: number;
       bubbles: Bubble[];
+      /** Foto produk dari tool kirim_foto_produk, dikirim setelah bubble teks. */
+      images?: string[];
       trace: TraceStep[];
       attempts: Attempt[];
       usage: { promptTokens: number; completionTokens: number } | null;
@@ -96,13 +99,16 @@ export async function respond(input: RespondInput): Promise<EngineResult> {
   let handoffReason: string | null = null;
   // Dibaca lewat fungsi: TypeScript tidak melacak perubahan variabel yang terjadi di dalam closure.
   const currentHandoff = (): string | null => handoffReason;
-  const executeTool: ToolExecutor = (name, args) => {
+  const images: string[] = [];
+  const executeTool: ToolExecutor = async (name, args) => {
     if (name === HANDOFF_TOOL) {
       const alasan = (args as { alasan?: unknown })?.alasan;
       handoffReason = typeof alasan === 'string' && alasan.trim() ? alasan.trim() : 'Diteruskan oleh AI';
       return { content: JSON.stringify({ ok: true }), summary: `diteruskan: ${handoffReason}` };
     }
-    return input.executeTool(name, args);
+    const result = await input.executeTool(name, args);
+    if (result.images) images.push(...result.images);
+    return result;
   };
 
   const previousReplies = input.history
@@ -149,7 +155,8 @@ export async function respond(input: RespondInput): Promise<EngineResult> {
     });
     if (issues.length === 0) {
       const { readMs, bubbles } = humanize(turn.reply, { random: input.random });
-      return { outcome: 'reply', reply: turn.reply, readMs, bubbles, trace, attempts, usage, model };
+      const photos = [...new Set(images)].slice(0, MAX_REPLY_IMAGES);
+      return { outcome: 'reply', reply: turn.reply, readMs, bubbles, images: photos, trace, attempts, usage, model };
     }
     attempts.push({ draft: turn.reply, issues });
     // Draf yang ditolak tetap masuk riwayat supaya model tahu apa yang salah, lalu diberi umpan balik.

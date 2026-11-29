@@ -170,6 +170,8 @@ export const playgroundResponseSchema = z.object({
   outcome: z.enum(['reply', 'handoff']),
   /** Balasan dipecah seperti yang akan dikirim ke WhatsApp. */
   bubbles: z.array(z.object({ text: z.string(), typingMs: z.number().int() })),
+  /** Foto produk yang akan dikirim setelah bubble (nama berkas media). */
+  images: z.array(z.string()),
   handoffReason: z.string().nullable(),
   /** Draf yang ditolak pemeriksa sebelum balasan akhir. */
   attempts: z.array(z.object({ draft: z.string(), issues: z.array(validationIssueSchema) })),

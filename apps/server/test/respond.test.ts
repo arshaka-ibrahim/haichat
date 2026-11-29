@@ -242,3 +242,37 @@ describe('humanizer', () => {
     expect(bubbles.map((b) => b.typingMs)).toEqual([1_000, 8_000]);
   });
 });
+
+describe('foto dari tool', () => {
+  it('foto dari kirim_foto_produk ikut di balasan; tidak ikut bila chat diserahkan', async () => {
+    const client = (finalTool: string | null): LlmClient => ({
+      async chat(req) {
+        const tools = req.messages.filter((m) => m.role === 'tool').length;
+        const base = { content: null, usage: null, model: 'tiruan' };
+        if (tools === 0) return { ...base, toolCalls: [{ id: 'f', name: 'kirim_foto_produk', arguments: '{"id":1}' }] };
+        if (tools === 1 && finalTool)
+          return { ...base, toolCalls: [{ id: 'h', name: finalTool, arguments: '{"alasan":"minta orang"}' }] };
+        return { ...base, content: 'Ini fotonya Kak', toolCalls: [] };
+      },
+      async listModels() {
+        return [];
+      },
+    });
+    const ask = (c: LlmClient) =>
+      respond({
+        client: c,
+        systemPrompt: 'sistem',
+        history: [{ role: 'user', content: 'ada fotonya?' }],
+        tools: [{ name: 'kirim_foto_produk', description: '', parameters: {} }],
+        executeTool: () => ({ content: '{"ok":true}', summary: 'foto', images: ['x.jpg', 'x.jpg', 'y.jpg'] }),
+        catalogNames: [],
+        handedOffMessage: 'Saya teruskan ke admin ya Kak.',
+        random: () => 0,
+      });
+    const ok = await ask(client(null));
+    expect(ok.outcome === 'reply' && ok.images).toEqual(['x.jpg', 'y.jpg']);
+    const handed = await ask(client('serahkan_ke_staf'));
+    expect(handed.outcome).toBe('handoff');
+    expect('images' in handed).toBe(false);
+  });
+});

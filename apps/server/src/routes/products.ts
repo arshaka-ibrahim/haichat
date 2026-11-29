@@ -4,6 +4,7 @@ import {
   categoryUpdateSchema,
   type ImportPreview,
   type ImportResult,
+  imageDataUrlSchema,
   importColumns,
   importRequestSchema,
   type Product,
@@ -17,6 +18,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
 import { HttpError, parseBody, requireEditor, requireUser } from '../http.js';
+import { parseDataUrl } from '../media/data-url.js';
+import type { MediaStore } from '../media/store.js';
 import { demoProductRows } from '../products/demo-data.js';
 import { applyImport, previewImport } from '../products/import-service.js';
 import {
@@ -46,7 +49,18 @@ function parseId(params: unknown): number {
   return r.data.id;
 }
 
-export function productRoutes(app: FastifyInstance, db: Db) {
+const imageUploadSchema = z.object({ image: imageDataUrlSchema });
+
+export function productRoutes(app: FastifyInstance, db: Db, media: MediaStore) {
+  // Foto yang disebut di produk harus sudah diunggah lewat /api/products/images.
+  const checkImages = (images: string[] | undefined) => {
+    if (images?.some((name) => !media.exists(name))) throw new HttpError(400, 'Ada foto yang belum terunggah');
+  };
+  // Foto yang dilepas dari produk dihapus dari disk; foto hanya dipakai satu produk.
+  const dropRemoved = (before: string[], after: string[]) => {
+    for (const name of before) if (!after.includes(name)) media.remove(name);
+  };
+
   // Semua pengguna yang login boleh melihat; hanya pemilik & admin yang boleh mengubah.
   const read = { preHandler: requireUser };
   const write = { preHandler: requireEditor };
@@ -85,16 +99,34 @@ export function productRoutes(app: FastifyInstance, db: Db) {
     return product;
   });
 
+  app.post('/api/products/images', { ...write, bodyLimit: 8 * 1024 * 1024 }, async (req) => {
+    const { mimeType, bytes } = parseDataUrl(parseBody(imageUploadSchema, req.body).image);
+    const name = media.save(bytes, mimeType);
+    if (!name) throw new HttpError(400, 'Foto harus JPG, PNG, atau WebP, maksimal 5 MB');
+    return { name };
+  });
+
   app.post('/api/products', write, async (req): Promise<Product> => {
-    return saveProduct(db, parseBody(productInputSchema, req.body));
+    const input = parseBody(productInputSchema, req.body);
+    checkImages(input.images);
+    return saveProduct(db, input);
   });
 
   app.put('/api/products/:id', write, async (req): Promise<Product> => {
-    return saveProduct(db, parseBody(productInputSchema, req.body), parseId(req.params));
+    const id = parseId(req.params);
+    const input = parseBody(productInputSchema, req.body);
+    checkImages(input.images);
+    const before = getProduct(db, id)?.images ?? [];
+    const saved = saveProduct(db, input, id);
+    dropRemoved(before, saved.images);
+    return saved;
   });
 
   app.delete('/api/products/:id', write, async (req) => {
-    deleteProduct(db, parseId(req.params));
+    const id = parseId(req.params);
+    const before = getProduct(db, id)?.images ?? [];
+    deleteProduct(db, id);
+    dropRemoved(before, []);
     return { ok: true };
   });
 

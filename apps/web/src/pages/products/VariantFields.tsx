@@ -134,7 +134,7 @@ export function OptionsEditor({
         // biome-ignore lint/suspicious/noArrayIndexKey: urutan opsi = identitasnya; draf belum punya id.
         <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
           <div className="grid gap-1.5">
-            <Label htmlFor={`opt-name-${i}`}>{t('Nama opsi')}</Label>
+            <Label htmlFor={`opt-name-${i}`}>{t('Jenis varian')}</Label>
             <Input
               id={`opt-name-${i}`}
               placeholder={t('Ukuran')}
@@ -144,7 +144,7 @@ export function OptionsEditor({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor={`opt-values-${i}`}>{t('Nilai (pisahkan dengan koma)')}</Label>
+            <Label htmlFor={`opt-values-${i}`}>{t('Pilihan (pisahkan dengan koma)')}</Label>
             <Input
               id={`opt-values-${i}`}
               placeholder="S, M, L, XL"
@@ -157,7 +157,7 @@ export function OptionsEditor({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={t('Hapus opsi {nama}', { nama: d.name || i + 1 })}
+            aria-label={t('Hapus varian {nama}', { nama: d.name || i + 1 })}
             onClick={() => {
               const next = drafts.filter((_, j) => j !== i);
               setDrafts(next);
@@ -175,7 +175,7 @@ export function OptionsEditor({
           className="justify-self-start"
           onClick={() => setDrafts([...drafts, { name: '', values: '' }])}
         >
-          <Plus /> {t('Tambah opsi')}
+          <Plus /> {drafts.length ? t('Tambah jenis varian lain') : t('Tambah varian')}
         </Button>
       ) : null}
     </div>

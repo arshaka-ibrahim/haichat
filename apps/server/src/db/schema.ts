@@ -56,6 +56,8 @@ export const products = sqliteTable(
     options: text('options', { mode: 'json' }).$type<{ name: string; values: string[] }[]>().notNull(),
     /** Nilai kolom tambahan dari kategori, mis. {"bahan":"Katun"}. */
     attributes: text('attributes', { mode: 'json' }).$type<Record<string, string>>().notNull().default(sql`'{}'`),
+    /** Nama berkas foto di DATA_DIR/media, foto pertama = foto utama. */
+    images: text('images', { mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },

@@ -12,7 +12,8 @@ const fixedRules = `ATURAN WAJIB (tidak boleh dilanggar):
 8. Balas dalam bahasa yang dipakai pelanggan. Tulis harga dengan format Rp12.500.
 9. Stok: bila hasil tool menyebut stok "tidak dicatat", jangan bilang stok tersedia, ready, atau masih ada; cukup katakan produk bisa dipesan. Bila stok "habis", katakan habis.
 10. Harga "tanya admin": produk itu dijual tetapi harganya belum ada di sistem. Jangan bilang produk tidak tersedia dan jangan menebak harga; katakan harga akan dikonfirmasi admin, lalu panggil serahkan_ke_staf.
-11. Bila pelanggan menyebut diskon, promo, atau harga yang tidak ada di data, katakan dengan jelas bahwa itu tidak ada, lalu sebutkan harga yang benar dari data.`;
+11. Bila pelanggan menyebut diskon, promo, atau harga yang tidak ada di data, katakan dengan jelas bahwa itu tidak ada, lalu sebutkan harga yang benar dari data.
+12. Bila pelanggan minta foto, panggil kirim_foto_produk. Jangan bilang foto sudah dikirim bila tool menyatakan produk belum punya foto.`;
 
 function section(title: string, body: string) {
   const trimmed = body.trim();

@@ -6,6 +6,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 ### Ditambahkan
 - Preset penyedia 9Router (lokal).
 - Pesan baku "Saat komplain atau refund" di Persona: chat yang diteruskan karena keluhan, barang rusak, atau refund mendapat permintaan maaf, bukan pesan serah biasa. Bila kosong, memakai kalimat bawaan.
+- Foto produk: maksimal 5 foto per produk, diperkecil otomatis di browser sebelum diunggah. AI bisa mengirim foto produk saat pelanggan minta (tool kirim_foto_produk, maks. 3 foto, dikirim setelah balasan teks; hanya foto milik produk di data).
+- Halaman Akun & usaha: ubah nama, jenis usaha, dan zona waktu setelah wizard (pemilik), serta ganti kata sandi (semua pengguna; perangkat lain otomatis keluar).
 - Harga "tanya admin": harga varian boleh kosong (juga saat impor, kosong atau "tanya admin"). AI meneruskan ke staf dan pelanggan menerima pesan "Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya". Varian tanpa harga tidak bisa masuk pesanan.
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
@@ -91,6 +93,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ### Diubah
 - Pilihan model di Model AI: daftar tampil langsung di bawah kolom, dengan pencarian bila modelnya banyak, menggantikan dropdown bawaan browser.
+- Editor produk: bagian "Opsi" menjadi "Varian" dengan tombol Tambah varian, dan harga produk baru kosong (bukan Rp0).
 - Halaman yang jarang dibuka (produk, persona, analitik, pengaturan, wizard) dimuat saat dibutuhkan. Bundle awal
   turun dari ±241 KB menjadi ±162 KB (gzip). Bila server baru diperbarui dan tab lama gagal memuat halaman, halaman
   dimuat ulang sekali otomatis.

@@ -83,6 +83,7 @@ describe('pesanan', () => {
         categoryId: null,
         status: 'active',
         attributes: {},
+        images: [],
         options: [{ name: 'Ukuran', values: ['M'] }],
         variants: [{ id: 11, optionValues: { Ukuran: 'M' }, sku: null, price: 45_000, stock: 4, active: true }],
         updatedAt: '',

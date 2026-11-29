@@ -143,6 +143,7 @@ export function getProduct({ db }: Db, id: number): Product | null {
     categoryId: row.categoryId,
     status: row.status,
     attributes: row.attributes,
+    images: row.images,
     options: row.options,
     variants: vs.map(toVariant),
     updatedAt: row.updatedAt,
@@ -175,6 +176,7 @@ export function saveProduct(d: Db, input: ProductInput, id?: number): Product {
       categoryId: input.categoryId,
       status: input.status,
       attributes,
+      ...(input.images ? { images: [...new Set(input.images)] } : {}),
       options: input.options,
       updatedAt: now(),
     };
