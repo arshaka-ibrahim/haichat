@@ -8,7 +8,8 @@ Jasa & layanan), lalu sesuaikan:
 - **Identitas**: nama AI, perannya, nama dan deskripsi usaha.
 - **Gaya bicara**: kata sapaan (mis. Kak), nada bicara, emoji, dan panjang balasan.
 - **Tugas & batasan**: apa yang boleh dan tidak boleh, kapan harus diserahkan ke staf.
-- **Pesan baku**: sambutan, pesan saat diserahkan ke staf, dan pesan di luar jam kerja.
+- **Pesan baku**: sambutan, pesan saat diserahkan ke staf, pesan saat komplain atau refund (berisi permintaan maaf; bila
+  kosong memakai kalimat bawaan), dan pesan di luar jam kerja.
 - **Contoh percakapan**: satu-dua contoh jawaban yang Anda sukai.
 
 Aturan dasar tidak bisa dimatikan: AI tidak boleh mengarang harga, stok, promo, atau kebijakan, dan wajib menyerahkan

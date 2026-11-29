@@ -81,6 +81,9 @@ export function createOrder(d: Db, input: OrderInput, createdBy: 'staff' | 'ai',
     if (r.productStatus !== 'active' || !r.variant.active) {
       throw new HttpError(400, `${r.productName} sedang tidak dijual`);
     }
+    if (r.variant.price === null) {
+      throw new HttpError(400, `Harga ${r.productName} belum diisi. Isi harganya dulu di halaman produk.`);
+    }
     return {
       variantId: r.variant.id,
       productName: r.productName,

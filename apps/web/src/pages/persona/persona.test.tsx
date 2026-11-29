@@ -41,6 +41,7 @@ describe('playground', () => {
       body: {
         outcome: 'reply',
         bubbles: [{ text: 'Celana Jogger Santai harganya Rp75.000 Kak.', typingMs: 1000 }],
+        images: [],
         handoffReason: null,
         attempts: [
           {

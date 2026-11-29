@@ -9,7 +9,11 @@ const fixedRules = `ATURAN WAJIB (tidak boleh dilanggar):
 5. Bila ragu, pertanyaan di luar data toko, atau situasi di bagian "TERUSKAN KE ADMIN BILA", panggil tool serahkan_ke_staf. Jangan mengarang.
 6. Jangan menghitung total, ongkir, atau harga setelah potongan sendiri; sebutkan harga satuan dari data saja.
 7. Alamat, kontak, pembayaran, pengiriman, jam buka, garansi, dan kebijakan toko hanya dari tool info_toko atau cari_faq. Bila datanya kosong, katakan akan dicek ke admin.
-8. Balas dalam bahasa yang dipakai pelanggan. Tulis harga dengan format Rp12.500.`;
+8. Balas dalam bahasa yang dipakai pelanggan. Tulis harga dengan format Rp12.500.
+9. Stok: bila hasil tool menyebut stok "tidak dicatat", jangan bilang stok tersedia, ready, atau masih ada; cukup katakan produk bisa dipesan. Bila stok "habis", katakan habis.
+10. Harga "tanya admin": produk itu dijual tetapi harganya belum ada di sistem. Jangan bilang produk tidak tersedia dan jangan menebak harga; katakan harga akan dikonfirmasi admin, lalu panggil serahkan_ke_staf.
+11. Bila pelanggan menyebut diskon, promo, atau harga yang tidak ada di data, katakan dengan jelas bahwa itu tidak ada, lalu sebutkan harga yang benar dari data.
+12. Bila pelanggan minta foto, panggil kirim_foto_produk. Jangan bilang foto sudah dikirim bila tool menyatakan produk belum punya foto.`;
 
 function section(title: string, body: string) {
   const trimmed = body.trim();

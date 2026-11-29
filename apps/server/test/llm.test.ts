@@ -76,6 +76,52 @@ describe('klien OpenAI-compatible', () => {
     expect(await kind(down.listModels())).toBe('network');
   }, 15_000);
 
+  it('meminta jawaban non-stream dan tetap bisa membaca stream SSE', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const sse = [
+      'data: {"model":"owin","choices":[{"delta":{"content":"Ha"}}]}',
+      'data: {"choices":[{"delta":{"content":"lo"}}]}',
+      'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c9","function":{"name":"cari_","arguments":"{\\"q\\""}}]}}]}',
+      'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"produk","arguments":":1}"}}]}}]}',
+      'data: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3}}',
+      'data: [DONE]',
+      '',
+    ].join('\n');
+    const client = createOpenAiCompatibleClient({
+      baseUrl: 'http://proxy.test/v1',
+      apiKey: null,
+      model: 'owin',
+      fetch: async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return new Response(sse, { headers: { 'content-type': 'text/event-stream' } });
+      },
+    });
+    const res = await client.chat({ messages: [{ role: 'user', content: 'halo' }] });
+    expect(bodies[0]?.stream).toBe(false);
+    expect(res).toMatchObject({
+      content: 'Halo',
+      model: 'owin',
+      toolCalls: [{ id: 'c9', name: 'cari_produk', arguments: '{"q":1}' }],
+      usage: { promptTokens: 7, completionTokens: 3 },
+    });
+  });
+
+  it('menerima jawaban tanpa usage atau id tool call', async () => {
+    const client = createOpenAiCompatibleClient({
+      baseUrl: 'http://proxy.test/v1',
+      apiKey: null,
+      model: 'm',
+      fetch: async () =>
+        Response.json({
+          choices: [{ message: { content: null, tool_calls: [{ function: { name: 'cek', arguments: '{}' } }] } }],
+          usage: { total_tokens: 5 },
+        }),
+    });
+    const res = await client.chat({ messages: [{ role: 'user', content: 'x' }] });
+    expect(res.toolCalls).toEqual([{ id: 'call_1', name: 'cek', arguments: '{}' }]);
+    expect(res.usage).toEqual({ promptTokens: 0, completionTokens: 0 });
+  });
+
   it('uji koneksi gagal bila model tidak memakai tool', async () => {
     const fake = await startFakeLlm({ noTools: true, apiKey: null });
     const result = await testLlmConnection(

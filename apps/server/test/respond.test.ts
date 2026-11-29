@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { detectMandatoryHandoff } from '../src/domain/handoff-triggers.js';
+import { detectMandatoryHandoff, isComplaintReason } from '../src/domain/handoff-triggers.js';
 import { humanize, splitBubbles } from '../src/domain/humanizer.js';
-import { respond } from '../src/domain/respond.js';
+import { askPriceProducts, respond } from '../src/domain/respond.js';
+import { askPriceMessage } from '../src/engine/answer.js';
 import { type ChatRequest, type ChatResponse, type LlmClient, textOf } from '../src/llm/types.js';
 
 const kaosTool = JSON.stringify({
@@ -32,8 +33,9 @@ function model(replies: string[]) {
   return { client, requests };
 }
 
-function run(client: LlmClient, text: string) {
+function run(client: LlmClient, text: string, extra: { complaintMessage?: string } = {}) {
   return respond({
+    ...extra,
     client,
     systemPrompt: 'sistem',
     history: [{ role: 'user', content: text }],
@@ -113,6 +115,100 @@ describe('respond', () => {
   });
 });
 
+describe('harga tanya admin', () => {
+  const brownies = JSON.stringify({
+    produk: [{ nama: 'Fudgy Brownies', varian: [{ harga: 'tanya admin' }], catatan_harga: 'jangan menebak harga' }],
+  });
+  // Model mencari produk dulu, lalu menyerahkan ke staf dengan alasan yang diberikan.
+  const searchThenHandoff = (alasan: string): LlmClient => ({
+    async chat(req) {
+      const tools = req.messages.filter((m) => m.role === 'tool').length;
+      const base = { content: null, usage: null, model: 'tiruan' };
+      if (tools === 0)
+        return { ...base, toolCalls: [{ id: 's', name: 'cari_produk', arguments: '{"kata":"brownies"}' }] };
+      if (tools === 1)
+        return { ...base, toolCalls: [{ id: 'h', name: 'serahkan_ke_staf', arguments: JSON.stringify({ alasan }) }] };
+      return { ...base, content: 'ok', toolCalls: [] };
+    },
+    async listModels() {
+      return [];
+    },
+  });
+  const ask = (client: LlmClient) =>
+    respond({
+      client,
+      systemPrompt: 'sistem',
+      history: [{ role: 'user', content: 'fudgy brownies berapa?' }],
+      tools: [{ name: 'cari_produk', description: '', parameters: {} }],
+      executeTool: () => ({ content: brownies, summary: '1 produk' }),
+      catalogNames: ['Fudgy Brownies'],
+      handedOffMessage: 'Saya teruskan ke admin ya Kak.',
+      askPriceMessage: (p) => askPriceMessage(p, 'Kak'),
+    });
+
+  it('pelanggan diberi tahu produknya ada dan harga dikonfirmasi admin', async () => {
+    const r = await ask(searchThenHandoff('Fudgy Brownies berstatus harga tanya admin'));
+    expect(r.outcome).toBe('handoff');
+    expect(r.reply).toBe('Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya, mohon ditunggu sebentar.');
+  });
+
+  it('alasan lain tetap memakai pesan serah biasa', async () => {
+    const r = await ask(searchThenHandoff('Pelanggan ingin bicara dengan orang'));
+    expect(r.reply).toBe('Saya teruskan ke admin ya Kak.');
+  });
+
+  it('nama produk diambil dari hasil tool, bukan dari model', () => {
+    expect(askPriceProducts([brownies, JSON.stringify({ produk: [{ nama: 'Nastar', varian: [] }] })])).toEqual([
+      'Fudgy Brownies',
+    ]);
+    expect(askPriceMessage(['A', 'B'], '')).toBe(
+      'A dan B tersedia. Harganya dikonfirmasi admin dulu ya, mohon ditunggu sebentar.',
+    );
+  });
+});
+
+describe('pesan serah ke staf per alasan', () => {
+  const complaintMessage = 'Mohon maaf atas ketidaknyamanannya, Kak.';
+  const handoffBy = (alasan: string): LlmClient => ({
+    async chat(req) {
+      const done = req.messages.some((m) => m.role === 'tool');
+      return {
+        content: done ? 'ok' : null,
+        toolCalls: done ? [] : [{ id: 'h', name: 'serahkan_ke_staf', arguments: JSON.stringify({ alasan }) }],
+        usage: null,
+        model: 'tiruan',
+      };
+    },
+    async listModels() {
+      return [];
+    },
+  });
+
+  it('refund atau komplain memakai pesan permintaan maaf', async () => {
+    const mandatory = await run(model([]).client, 'Barangnya rusak, saya mau refund!', { complaintMessage });
+    expect(mandatory.reply).toBe(complaintMessage);
+    const byModel = await run(handoffBy('Pelanggan kecewa, kue datang hancur'), 'kuenya hancur', { complaintMessage });
+    expect(byModel.reply).toBe(complaintMessage);
+  });
+
+  it('alasan lain tetap memakai pesan serah biasa', async () => {
+    const grosir = await run(model([]).client, 'mau ambil 100 pcs buat reseller', { complaintMessage });
+    expect(grosir.reply).toBe('Saya teruskan ke admin ya Kak.');
+    const tanpaPesan = await run(model([]).client, 'saya mau refund');
+    expect(tanpaPesan.reply).toBe('Saya teruskan ke admin ya Kak.');
+  });
+
+  it.each([
+    ['Pelanggan minta refund, retur, atau tukar barang', true],
+    ['Pelanggan komplain', true],
+    ['barang tidak sesuai foto', true],
+    ['Pertanyaan grosir atau jumlah besar', false],
+    ['harga tanya admin', false],
+  ])('%s → komplain: %s', (reason, expected) => {
+    expect(isComplaintReason(reason)).toBe(expected);
+  });
+});
+
 describe('pemicu handoff wajib', () => {
   it.each([
     ['saya mau refund', true],
@@ -169,5 +265,39 @@ describe('humanizer', () => {
   it('jeda mengetik mengikuti panjang teks, 1-8 detik', () => {
     const { bubbles } = humanize(`pendek\n\n${'x'.repeat(1000)}`, { random: () => 0.5 });
     expect(bubbles.map((b) => b.typingMs)).toEqual([1_000, 8_000]);
+  });
+});
+
+describe('foto dari tool', () => {
+  it('foto dari kirim_foto_produk ikut di balasan; tidak ikut bila chat diserahkan', async () => {
+    const client = (finalTool: string | null): LlmClient => ({
+      async chat(req) {
+        const tools = req.messages.filter((m) => m.role === 'tool').length;
+        const base = { content: null, usage: null, model: 'tiruan' };
+        if (tools === 0) return { ...base, toolCalls: [{ id: 'f', name: 'kirim_foto_produk', arguments: '{"id":1}' }] };
+        if (tools === 1 && finalTool)
+          return { ...base, toolCalls: [{ id: 'h', name: finalTool, arguments: '{"alasan":"minta orang"}' }] };
+        return { ...base, content: 'Ini fotonya Kak', toolCalls: [] };
+      },
+      async listModels() {
+        return [];
+      },
+    });
+    const ask = (c: LlmClient) =>
+      respond({
+        client: c,
+        systemPrompt: 'sistem',
+        history: [{ role: 'user', content: 'ada fotonya?' }],
+        tools: [{ name: 'kirim_foto_produk', description: '', parameters: {} }],
+        executeTool: () => ({ content: '{"ok":true}', summary: 'foto', images: ['x.jpg', 'x.jpg', 'y.jpg'] }),
+        catalogNames: [],
+        handedOffMessage: 'Saya teruskan ke admin ya Kak.',
+        random: () => 0,
+      });
+    const ok = await ask(client(null));
+    expect(ok.outcome === 'reply' && ok.images).toEqual(['x.jpg', 'y.jpg']);
+    const handed = await ask(client('serahkan_ke_staf'));
+    expect(handed.outcome).toBe('handoff');
+    expect('images' in handed).toBe(false);
   });
 });
