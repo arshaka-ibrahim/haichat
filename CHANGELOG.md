@@ -4,7 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
-- Harga "tanya admin": harga varian boleh kosong (juga saat impor, kosong atau "tanya admin"). AI menyebut produknya ada, harga dikonfirmasi admin, lalu meneruskan ke staf. Varian tanpa harga tidak bisa masuk pesanan.
+- Harga "tanya admin": harga varian boleh kosong (juga saat impor, kosong atau "tanya admin"). AI meneruskan ke staf dan pelanggan menerima pesan "Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya". Varian tanpa harga tidak bisa masuk pesanan.
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
   - Sudah diterjemahkan: menu, halaman masuk, wizard, status server, dan pesan galat umum dari server serta validasi.

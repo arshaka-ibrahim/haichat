@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { detectMandatoryHandoff } from '../src/domain/handoff-triggers.js';
 import { humanize, splitBubbles } from '../src/domain/humanizer.js';
-import { respond } from '../src/domain/respond.js';
+import { askPriceProducts, respond } from '../src/domain/respond.js';
+import { askPriceMessage } from '../src/engine/answer.js';
 import { type ChatRequest, type ChatResponse, type LlmClient, textOf } from '../src/llm/types.js';
 
 const kaosTool = JSON.stringify({
@@ -110,6 +111,58 @@ describe('respond', () => {
     const r = await run(client, 'alamat gudangnya di mana?');
     expect(r.outcome).toBe('handoff');
     if (r.outcome === 'handoff') expect(r.reason).toBe('tanya alamat gudang');
+  });
+});
+
+describe('harga tanya admin', () => {
+  const brownies = JSON.stringify({
+    produk: [{ nama: 'Fudgy Brownies', varian: [{ harga: 'tanya admin' }], catatan_harga: 'jangan menebak harga' }],
+  });
+  // Model mencari produk dulu, lalu menyerahkan ke staf dengan alasan yang diberikan.
+  const searchThenHandoff = (alasan: string): LlmClient => ({
+    async chat(req) {
+      const tools = req.messages.filter((m) => m.role === 'tool').length;
+      const base = { content: null, usage: null, model: 'tiruan' };
+      if (tools === 0)
+        return { ...base, toolCalls: [{ id: 's', name: 'cari_produk', arguments: '{"kata":"brownies"}' }] };
+      if (tools === 1)
+        return { ...base, toolCalls: [{ id: 'h', name: 'serahkan_ke_staf', arguments: JSON.stringify({ alasan }) }] };
+      return { ...base, content: 'ok', toolCalls: [] };
+    },
+    async listModels() {
+      return [];
+    },
+  });
+  const ask = (client: LlmClient) =>
+    respond({
+      client,
+      systemPrompt: 'sistem',
+      history: [{ role: 'user', content: 'fudgy brownies berapa?' }],
+      tools: [{ name: 'cari_produk', description: '', parameters: {} }],
+      executeTool: () => ({ content: brownies, summary: '1 produk' }),
+      catalogNames: ['Fudgy Brownies'],
+      handedOffMessage: 'Saya teruskan ke admin ya Kak.',
+      askPriceMessage: (p) => askPriceMessage(p, 'Kak'),
+    });
+
+  it('pelanggan diberi tahu produknya ada dan harga dikonfirmasi admin', async () => {
+    const r = await ask(searchThenHandoff('Fudgy Brownies berstatus harga tanya admin'));
+    expect(r.outcome).toBe('handoff');
+    expect(r.reply).toBe('Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya, mohon ditunggu sebentar.');
+  });
+
+  it('alasan lain tetap memakai pesan serah biasa', async () => {
+    const r = await ask(searchThenHandoff('Pelanggan ingin bicara dengan orang'));
+    expect(r.reply).toBe('Saya teruskan ke admin ya Kak.');
+  });
+
+  it('nama produk diambil dari hasil tool, bukan dari model', () => {
+    expect(askPriceProducts([brownies, JSON.stringify({ produk: [{ nama: 'Nastar', varian: [] }] })])).toEqual([
+      'Fudgy Brownies',
+    ]);
+    expect(askPriceMessage(['A', 'B'], '')).toBe(
+      'A dan B tersedia. Harganya dikonfirmasi admin dulu ya, mohon ditunggu sebentar.',
+    );
   });
 });
 
