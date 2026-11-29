@@ -78,6 +78,16 @@ export function useStaffReply() {
   });
 }
 
+export function useStaffImageReply() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, image, caption }: { id: number; image: string; caption: string }) =>
+      api(`/api/conversations/${id}/reply-image`, inboxMessageSchema, { method: 'POST', body: { image, caption } }),
+    onSuccess: (m) => upsertMessage(qc, m),
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+}
+
 export function useSimulator() {
   return useQuery({
     queryKey: ['simulator'],

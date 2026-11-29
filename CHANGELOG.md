@@ -4,6 +4,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Staf bisa mengirim gambar dari inbox (tombol lampirkan di kolom balasan, teks yang diketik menjadi keterangan). Gambar
+  disimpan bersama gambar lain di `DATA_DIR/media` dan ikut backup.
 - Panduan pengguna di `docs/panduan`: pemasangan, langkah pertama, produk, persona & info toko, inbox, operasional, dan
   tanya jawab. README diperbarui ke status alfa dengan daftar fitur yang sudah ada.
 - Gambar dari pelanggan tampil di inbox:

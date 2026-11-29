@@ -82,6 +82,17 @@ export const realtimeEventSchema = z.discriminatedUnion('type', [
 export type RealtimeEvent = z.infer<typeof realtimeEventSchema>;
 
 export const staffReplySchema = z.object({ text: z.string().trim().min(1, 'Pesan kosong').max(4000) });
+
+/** Gambar sebagai data URL (data:image/jpeg;base64,...). */
+export const imageDataUrlSchema = z
+  .string()
+  .max(7_000_000, 'Gambar terlalu besar (maksimal sekitar 5 MB)')
+  .regex(/^data:image\/(jpeg|png|webp);base64,/, 'Gambar harus JPG, PNG, atau WebP');
+
+export const staffImageReplySchema = z.object({
+  image: imageDataUrlSchema,
+  caption: z.string().trim().max(1000).default(''),
+});
 export const returnToAiSchema = z.object({ ignorePending: z.boolean().default(false) });
 
 export const simulatorInboundSchema = z
@@ -90,10 +101,6 @@ export const simulatorInboundSchema = z
     name: z.string().trim().max(60).optional(),
     text: z.string().trim().max(2000).default(''),
     /** Gambar sebagai data URL (data:image/jpeg;base64,...), untuk mencoba pesan bergambar. */
-    image: z
-      .string()
-      .max(7_000_000, 'Gambar terlalu besar')
-      .regex(/^data:image\/(jpeg|png|webp);base64,/, 'Gambar harus JPG, PNG, atau WebP')
-      .optional(),
+    image: imageDataUrlSchema.optional(),
   })
   .refine((m) => m.text !== '' || m.image, { message: 'Tulis pesan atau pilih gambar' });

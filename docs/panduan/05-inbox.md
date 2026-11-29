@@ -38,5 +38,6 @@ disaring per label.
 
 ## Gambar
 
-Gambar dari pelanggan tampil di chat dan bisa diketuk untuk ukuran penuh. AI belum bisa melihat isi gambar; ia hanya
+Gambar dari pelanggan tampil di chat dan bisa diketuk untuk ukuran penuh. Staf bisa mengirim gambar lewat tombol lampirkan di
+kolom balasan; teks yang diketik menjadi keterangannya. AI belum bisa melihat isi gambar; ia hanya
 tahu pelanggan mengirim gambar beserta keterangannya.

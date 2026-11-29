@@ -87,6 +87,9 @@ class FakeChannel implements ChannelController {
   async sendText(chatId: string, text: string) {
     this.sent.push({ chatId, text });
   }
+  async sendImage(chatId: string, image: { caption: string }) {
+    this.sent.push({ chatId, text: `[gambar] ${image.caption}` });
+  }
   async markRead() {}
   async setTyping() {}
 }

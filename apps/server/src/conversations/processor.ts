@@ -199,6 +199,20 @@ export class ConversationProcessor {
     return this.send(conversationId, 'staff', text);
   }
 
+  /** Staf mengirim gambar. null = gambar tidak bisa disimpan (jenis tak didukung, terlalu besar, atau tanpa penyimpanan). */
+  async staffReplyImage(
+    conversationId: number,
+    userId: number,
+    image: { bytes: Uint8Array; mimeType: string; caption: string },
+  ): Promise<MessageRow | null> {
+    const mediaName = this.opts.media?.save(image.bytes, image.mimeType) ?? null;
+    if (!mediaName) return null;
+    const conv = this.mustGet(conversationId);
+    if (conv.mode !== 'DITANGANI' || conv.assignedUserId !== userId) this.takeOver(conversationId, userId);
+    markAllHandled(this.opts.db, conversationId);
+    return this.send(conversationId, 'staff', image.caption, undefined, { ...image, mediaName });
+  }
+
   // ---------- Penjadwalan ----------
 
   private schedule(conversationId: number, delay = this.debounceMs) {
@@ -324,12 +338,27 @@ export class ConversationProcessor {
       );
   }
 
-  private async send(conversationId: number, sender: 'ai' | 'staff' | 'system', text: string, trace?: unknown) {
+  private async send(
+    conversationId: number,
+    sender: 'ai' | 'staff' | 'system',
+    text: string,
+    trace?: unknown,
+    image?: { bytes: Uint8Array; mimeType: string; mediaName: string },
+  ) {
     const { db, adapter, events } = this.opts;
-    const row = insertOutbound(db, conversationId, { channelMessageId: this.newMessageId(), sender, text, trace });
+    const row = insertOutbound(db, conversationId, {
+      channelMessageId: this.newMessageId(),
+      sender,
+      text,
+      trace,
+      mediaName: image?.mediaName,
+    });
     events.emit('message', row);
     try {
-      await adapter.sendText(chatIdOf(db, conversationId), text, { messageId: row.channelMessageId as string });
+      const chatId = chatIdOf(db, conversationId);
+      const opts = { messageId: row.channelMessageId as string };
+      if (image) await adapter.sendImage(chatId, { bytes: image.bytes, mimeType: image.mimeType, caption: text }, opts);
+      else await adapter.sendText(chatId, text, opts);
       const sent = setMessageStatus(db, row.id, 'sent');
       events.emit('message', sent);
       return sent;

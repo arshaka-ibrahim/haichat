@@ -23,6 +23,13 @@ class FakeAdapter implements ChannelAdapter {
     if (this.fail) throw new Error('putus');
     this.sent.push({ chatId, text, messageId: opts.messageId });
   }
+  images: { chatId: string; caption: string; bytes: number }[] = [];
+  async sendImage(chatId: string, image: { bytes: Uint8Array; caption: string }, opts: { messageId: string }) {
+    await this.onSend?.(image.caption);
+    if (this.fail) throw new Error('putus');
+    this.images.push({ chatId, caption: image.caption, bytes: image.bytes.byteLength });
+    this.sent.push({ chatId, text: `[gambar] ${image.caption}`, messageId: opts.messageId });
+  }
   async markRead(_chatId: string, ids: string[]) {
     this.read.push(...ids);
   }
@@ -401,5 +408,60 @@ describe('gambar masuk', () => {
     expect(rows[1]?.mediaName).toBeNull();
     expect(rows[2]?.mediaName).toBeNull();
     await processor.idle();
+  });
+});
+
+describe('staf mengirim gambar', () => {
+  it('gambar disimpan, dikirim lewat kanal dengan keterangan, dan chat diambil alih staf', async () => {
+    const media = new MediaStore(':memory:');
+    processor = new ConversationProcessor({
+      db,
+      adapter,
+      events,
+      media,
+      generate: (ctx) => generate(ctx),
+      debounceMs: 10,
+      sleep: async () => {},
+    });
+    await processor.handleInbound(inbound('yang ini ada fotonya?'));
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    const row = await processor.staffReplyImage(conv().id, 3, {
+      bytes,
+      mimeType: 'image/png',
+      caption: 'Ini fotonya Kak',
+    });
+    expect(row).toMatchObject({ sender: 'staff', type: 'image', text: 'Ini fotonya Kak', status: 'sent' });
+    expect(media.read(row?.mediaName as string)?.bytes.equals(Buffer.from(bytes))).toBe(true);
+    expect(adapter.images).toEqual([{ chatId: CHAT, caption: 'Ini fotonya Kak', bytes: 4 }]);
+    expect(getConversation(db, conv().id)).toMatchObject({ mode: 'DITANGANI', assignedUserId: 3 });
+    // Pesan pelanggan sebelumnya dianggap terjawab, jadi AI tidak ikut membalas.
+    expect(unhandledInbound(db, conv().id)).toEqual([]);
+    await processor.idle();
+    expect(adapter.sent.filter((s) => !s.text.startsWith('[gambar]'))).toEqual([]);
+  });
+
+  it('jenis tidak didukung ditolak tanpa mengirim apa pun; gagal kirim ditandai gagal', async () => {
+    const media = new MediaStore(':memory:');
+    processor = new ConversationProcessor({
+      db,
+      adapter,
+      events,
+      media,
+      generate: (ctx) => generate(ctx),
+      debounceMs: 10,
+      sleep: async () => {},
+    });
+    const c = conv();
+    expect(
+      await processor.staffReplyImage(c.id, 3, { bytes: new Uint8Array([1]), mimeType: 'image/gif', caption: '' }),
+    ).toBeNull();
+    expect(adapter.images).toEqual([]);
+    adapter.fail = true;
+    const row = await processor.staffReplyImage(c.id, 3, {
+      bytes: new Uint8Array([1]),
+      mimeType: 'image/jpeg',
+      caption: '',
+    });
+    expect(row?.status).toBe('failed');
   });
 });

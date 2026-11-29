@@ -3,11 +3,11 @@ import { simulatorInboundSchema } from '@haichat/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ConversationProcessor } from '../conversations/processor.js';
 import { HttpError, parseBody, requireEditor, requireUser } from '../http.js';
+import { parseDataUrl } from '../media/data-url.js';
 
 function dataUrlMedia(url: string) {
-  const [head, data] = url.split(',', 2) as [string, string];
-  const mimeType = head.slice(5, head.indexOf(';'));
-  return { mimeType, download: async () => new Uint8Array(Buffer.from(data, 'base64')) };
+  const { mimeType, bytes } = parseDataUrl(url);
+  return { mimeType, download: async () => bytes };
 }
 
 /** Panel simulasi pelanggan (hanya aktif bila server dijalankan dengan SIMULATOR=1). */

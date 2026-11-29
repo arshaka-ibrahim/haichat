@@ -63,6 +63,14 @@ function setup(overrides: Partial<ConversationSummary> = {}) {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (url.endsWith('/reply-image')) {
+        const body = JSON.parse(String(init?.body));
+        return new Response(
+          JSON.stringify(
+            msg(9, 'staff', body.caption, { type: 'image', mediaUrl: '/api/media/b.png', status: 'sent' }),
+          ),
+        );
+      }
       if (url === '/api/quick-replies') return new Response(JSON.stringify(quickReplies));
       if (url === '/api/contacts/tags') return new Response(JSON.stringify(['reseller']));
       if (url === '/api/contacts/1') {
@@ -162,5 +170,22 @@ describe('ruang chat inbox', () => {
         tags: ['reseller'],
       }),
     );
+  });
+
+  it('staf melampirkan gambar; teks yang diketik menjadi keterangan', async () => {
+    const calls = setup({ mode: 'DITANGANI', assignedUserId: staff.id, assignedUserName: staff.name });
+    const box = (await screen.findByLabelText('Balasan staf')) as HTMLTextAreaElement;
+    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'foto.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Lampirkan gambar'), { target: { files: [file] } });
+    expect(await screen.findByAltText('Gambar yang akan dikirim')).toBeInTheDocument();
+    expect(box).toHaveAttribute('placeholder', 'Keterangan gambar (opsional)');
+    fireEvent.change(box, { target: { value: 'Ini fotonya Kak' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim balasan' }));
+    await vi.waitFor(() => {
+      const body = calls.find((c) => c.url.endsWith('/reply-image'))?.body as { image: string; caption: string };
+      expect(body.caption).toBe('Ini fotonya Kak');
+      expect(body.image).toMatch(/^data:image\/png;base64,/);
+    });
+    await vi.waitFor(() => expect(screen.queryByAltText('Gambar yang akan dikirim')).not.toBeInTheDocument());
   });
 });

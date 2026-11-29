@@ -101,7 +101,13 @@ export function insertInbound(
 export function insertOutbound(
   d: Db,
   conversationId: number,
-  m: { channelMessageId: string; sender: 'ai' | 'staff' | 'system'; text: string; trace?: unknown },
+  m: {
+    channelMessageId: string;
+    sender: 'ai' | 'staff' | 'system';
+    text: string;
+    trace?: unknown;
+    mediaName?: string | null;
+  },
 ): MessageRow {
   const createdAt = now();
   const row = d.db
@@ -111,8 +117,9 @@ export function insertOutbound(
       direction: 'out',
       sender: m.sender,
       channelMessageId: m.channelMessageId,
-      type: 'text',
+      type: m.mediaName ? 'image' : 'text',
       text: m.text,
+      mediaName: m.mediaName ?? null,
       status: 'sending',
       handledAt: createdAt,
       trace: m.trace ?? null,

@@ -15,6 +15,7 @@ import {
   CheckCheck,
   Clock,
   Hand,
+  ImagePlus,
   Loader2,
   Send,
   ShieldCheck,
@@ -24,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Link } from 'wouter';
 import { ContactForm } from '@/components/ContactForm';
 import { Button } from '@/components/ui/button';
@@ -37,6 +39,7 @@ import {
   useMarkRead,
   useMessages,
   useReturnToAi,
+  useStaffImageReply,
   useStaffReply,
   useTakeOver,
 } from '@/lib/inbox';
@@ -127,6 +130,8 @@ export function ChatView({ id, user }: { id: number; user: User }) {
   const giveBack = useReturnToAi();
   const markRead = useMarkRead();
   const reply = useStaffReply();
+  const replyImage = useStaffImageReply();
+  const [image, setImage] = useState<string>();
   const [text, setText] = useState('');
   const [confirmReturn, setConfirmReturn] = useState(false);
   const [showContact, setShowContact] = useState(false);
@@ -162,6 +167,19 @@ export function ChatView({ id, user }: { id: number; user: User }) {
   function sendReply(e: React.FormEvent) {
     e.preventDefault();
     const t = text.trim();
+    if (image) {
+      // Teks yang sedang diketik ikut sebagai keterangan gambar.
+      replyImage.mutate(
+        { id, image, caption: t },
+        {
+          onSuccess: () => {
+            setImage(undefined);
+            setText('');
+          },
+        },
+      );
+      return;
+    }
     if (!t) return;
     reply.mutate({ id, text: t }, { onSuccess: () => setText('') });
   }
@@ -264,7 +282,9 @@ export function ChatView({ id, user }: { id: number; user: User }) {
             text={text}
             setText={setText}
             customerName={c.contactName}
-            pending={reply.isPending}
+            pending={reply.isPending || replyImage.isPending}
+            image={image}
+            setImage={setImage}
             onSubmit={sendReply}
           />
         ) : (
@@ -336,12 +356,16 @@ function Composer({
   setText,
   customerName,
   pending,
+  image,
+  setImage,
   onSubmit,
 }: {
   text: string;
   setText: (t: string) => void;
   customerName: string | null;
   pending: boolean;
+  image: string | undefined;
+  setImage: (v: string | undefined) => void;
   onSubmit: (e: React.FormEvent) => void;
 }) {
   const listId = useId();
@@ -369,6 +393,19 @@ function Composer({
 
   return (
     <form onSubmit={onSubmit} className="relative flex items-end gap-2 border-t p-3">
+      {image ? (
+        <div className="absolute bottom-full left-3 mb-2 rounded-xl border bg-popover p-2 shadow-lg">
+          <img src={image} alt="Gambar yang akan dikirim" className="max-h-40 max-w-60 rounded-md object-contain" />
+          <button
+            type="button"
+            aria-label="Batalkan gambar"
+            className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full border bg-card"
+            onClick={() => setImage(undefined)}
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      ) : null}
       {open ? (
         <div className="absolute inset-x-3 bottom-full mb-2 overflow-hidden rounded-xl border bg-popover shadow-lg">
           {replies.isPending ? (
@@ -416,6 +453,28 @@ function Composer({
       >
         <Zap />
       </Button>
+      <label className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-accent">
+        <ImagePlus className="size-4" />
+        <span className="sr-only">Lampirkan gambar</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) {
+              toast.error('Gambar maksimal 5 MB');
+              return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => setImage(String(reader.result));
+            reader.readAsDataURL(file);
+            inputRef.current?.focus();
+          }}
+        />
+      </label>
       <Textarea
         ref={inputRef}
         aria-label="Balasan staf"
@@ -426,7 +485,7 @@ function Composer({
         aria-activedescendant={hasList && matches[current] ? `${listId}-${matches[current].id}` : undefined}
         rows={1}
         className="max-h-32 min-h-11"
-        placeholder="Tulis balasan, atau / untuk balasan cepat"
+        placeholder={image ? 'Keterangan gambar (opsional)' : 'Tulis balasan, atau / untuk balasan cepat'}
         value={text}
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
@@ -451,7 +510,7 @@ function Composer({
           if (e.key === 'Enter' && !e.shiftKey) onSubmit(e);
         }}
       />
-      <Button type="submit" size="icon" aria-label="Kirim balasan" disabled={pending || !text.trim()}>
+      <Button type="submit" size="icon" aria-label="Kirim balasan" disabled={pending || (!text.trim() && !image)}>
         {pending ? <Loader2 className="animate-spin" /> : <Send />}
       </Button>
     </form>
