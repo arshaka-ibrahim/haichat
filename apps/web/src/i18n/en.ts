@@ -535,10 +535,15 @@ export const en: Record<string, string> = {
   'Disimpan terenkripsi dan tidak pernah ditampilkan lagi.': 'Stored encrypted and never shown again.',
   'Buat key di {penyedia}': 'Create a key at {penyedia}',
   Model: 'Model',
-  'Ketik atau pilih dari daftar': 'Type or choose from the list',
-  'Muat daftar model': 'Load model list',
+  'Ketik nama model atau muat daftar': 'Type a model name or load the list',
   'Muat daftar': 'Load list',
-  '{jumlah} model tersedia. Ketik untuk mencari.': '{jumlah} models available. Type to search.',
+  '{jumlah} model tersedia': '{jumlah} models available',
+  'Pilih dari daftar ({jumlah} model)': 'Choose from the list ({jumlah} models)',
+  'Cari model': 'Search models',
+  'Cari model…': 'Search models…',
+  'Penyedia tidak memberikan daftar model. Ketik nama model secara manual.':
+    'The provider did not return a model list. Type the model name manually.',
+  'Tidak ada model yang cocok.': 'No matching models.',
   'Model ini bisa membaca gambar': 'This model can read images',
   'Gambar dari pelanggan ikut dikirim ke model (maks. 2 terbaru per jawaban), mis. untuk menjawab "yang ini ada?". Aktifkan hanya untuk model yang mendukung gambar; menambah pemakaian token. Bila model menolak, AI tetap menjawab tanpa gambar.':
     'Customer images are sent to the model (at most the 2 latest per answer), e.g. to answer "do you have this one?". Turn on only for models that support images; it uses more tokens. If the model refuses, the AI still answers without the images.',
@@ -703,6 +708,10 @@ export const en: Record<string, string> = {
   Sambutan: 'Greeting',
   'Dipakai saat pelanggan baru pertama kali chat.': 'Used when a new customer chats for the first time.',
   'Foto produk yang dikirim AI': 'Product photo sent by the AI',
+  'Saat komplain atau refund': 'On complaints or refunds',
+  'Dipakai bila chat diteruskan karena keluhan, barang rusak, atau permintaan refund.':
+    'Used when a chat is handed over because of a complaint, a damaged item, or a refund request.',
+  'Kosong: memakai permintaan maaf bawaan': 'Empty: uses the default apology',
   'Saat diteruskan ke admin': 'When handed to an admin',
   'Jam kerja diatur di menu Info toko.': 'Working hours are set in the Store info menu.',
   'Contoh percakapan': 'Example conversations',
@@ -763,6 +772,9 @@ export const en: Record<string, string> = {
   'Ollama (lokal)': 'Ollama (local)',
   'LM Studio (lokal)': 'LM Studio (local)',
   'Kustom (kompatibel OpenAI)': 'Custom (OpenAI-compatible)',
+  '9Router (lokal)': '9Router (local)',
+  'Router model yang berjalan di komputer Anda. Bila 9Router di komputer lain, API key dari dasbor 9Router wajib diisi.':
+    'A model router running on your computer. If 9Router runs on another computer, an API key from the 9Router dashboard is required.',
   'Satu key untuk banyak model dari berbagai penyedia.': 'One key for many models from various providers.',
   'Lewat endpoint kompatibel OpenAI milik Anthropic.': "Through Anthropic's OpenAI-compatible endpoint.",
   'Di Docker, "localhost" berarti kontainer HaiChat sendiri. Pakai host.docker.internal atau IP server Ollama.':

@@ -1,7 +1,7 @@
 import type { TraceStep } from '@haichat/shared';
 import { type ChatMessage, type LlmClient, type ToolDefinition, textOf } from '../llm/types.js';
 import { runAgentTurn, type ToolExecutor } from './agent.js';
-import { detectMandatoryHandoff } from './handoff-triggers.js';
+import { detectMandatoryHandoff, isComplaintReason } from './handoff-triggers.js';
 import { type Bubble, humanize } from './humanizer.js';
 import { rewriteInstruction, type ValidationIssue, validateReply } from './validator.js';
 
@@ -58,6 +58,8 @@ export interface RespondInput {
   handedOffMessage: string;
   /** Pesan bila diteruskan karena harga "tanya admin", menerima nama produk dari hasil tool. */
   askPriceMessage?: (products: string[]) => string;
+  /** Pesan khusus bila alasan diteruskan adalah komplain atau refund. */
+  complaintMessage?: string;
   signal?: AbortSignal;
   random?: () => number;
 }
@@ -81,7 +83,9 @@ export async function respond(input: RespondInput): Promise<EngineResult> {
   ) =>
     ({
       outcome: 'handoff',
-      reply: rest.reply ?? input.handedOffMessage,
+      reply:
+        rest.reply ??
+        (input.complaintMessage && isComplaintReason(reason) ? input.complaintMessage : input.handedOffMessage),
       reason,
       trace: rest.trace ?? [],
       attempts: rest.attempts ?? [],

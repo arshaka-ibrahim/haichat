@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectMandatoryHandoff } from '../src/domain/handoff-triggers.js';
+import { detectMandatoryHandoff, isComplaintReason } from '../src/domain/handoff-triggers.js';
 import { humanize, splitBubbles } from '../src/domain/humanizer.js';
 import { askPriceProducts, respond } from '../src/domain/respond.js';
 import { askPriceMessage } from '../src/engine/answer.js';
@@ -33,8 +33,9 @@ function model(replies: string[]) {
   return { client, requests };
 }
 
-function run(client: LlmClient, text: string) {
+function run(client: LlmClient, text: string, extra: { complaintMessage?: string } = {}) {
   return respond({
+    ...extra,
     client,
     systemPrompt: 'sistem',
     history: [{ role: 'user', content: text }],
@@ -163,6 +164,48 @@ describe('harga tanya admin', () => {
     expect(askPriceMessage(['A', 'B'], '')).toBe(
       'A dan B tersedia. Harganya dikonfirmasi admin dulu ya, mohon ditunggu sebentar.',
     );
+  });
+});
+
+describe('pesan serah ke staf per alasan', () => {
+  const complaintMessage = 'Mohon maaf atas ketidaknyamanannya, Kak.';
+  const handoffBy = (alasan: string): LlmClient => ({
+    async chat(req) {
+      const done = req.messages.some((m) => m.role === 'tool');
+      return {
+        content: done ? 'ok' : null,
+        toolCalls: done ? [] : [{ id: 'h', name: 'serahkan_ke_staf', arguments: JSON.stringify({ alasan }) }],
+        usage: null,
+        model: 'tiruan',
+      };
+    },
+    async listModels() {
+      return [];
+    },
+  });
+
+  it('refund atau komplain memakai pesan permintaan maaf', async () => {
+    const mandatory = await run(model([]).client, 'Barangnya rusak, saya mau refund!', { complaintMessage });
+    expect(mandatory.reply).toBe(complaintMessage);
+    const byModel = await run(handoffBy('Pelanggan kecewa, kue datang hancur'), 'kuenya hancur', { complaintMessage });
+    expect(byModel.reply).toBe(complaintMessage);
+  });
+
+  it('alasan lain tetap memakai pesan serah biasa', async () => {
+    const grosir = await run(model([]).client, 'mau ambil 100 pcs buat reseller', { complaintMessage });
+    expect(grosir.reply).toBe('Saya teruskan ke admin ya Kak.');
+    const tanpaPesan = await run(model([]).client, 'saya mau refund');
+    expect(tanpaPesan.reply).toBe('Saya teruskan ke admin ya Kak.');
+  });
+
+  it.each([
+    ['Pelanggan minta refund, retur, atau tukar barang', true],
+    ['Pelanggan komplain', true],
+    ['barang tidak sesuai foto', true],
+    ['Pertanyaan grosir atau jumlah besar', false],
+    ['harga tanya admin', false],
+  ])('%s → komplain: %s', (reason, expected) => {
+    expect(isComplaintReason(reason)).toBe(expected);
   });
 });
 

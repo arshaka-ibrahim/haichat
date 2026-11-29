@@ -217,3 +217,21 @@ describe('tool kirim_foto_produk', () => {
     expect(JSON.parse(none.content).ok).toBe(false);
   });
 });
+
+describe('persona lama', () => {
+  it('versi yang disimpan sebelum ada pesan komplain dibaca dengan pesan komplain kosong', async () => {
+    const { personaVersions } = await import('../src/db/schema.js');
+    const { getActivePersona } = await import('../src/persona/repo.js');
+    const db = openDb(':memory:');
+    const { complaint: _, ...oldMessages } = personaTemplates.umum.persona.messages;
+    db.db
+      .insert(personaVersions)
+      .values({
+        data: { ...personaTemplates.umum.persona, messages: oldMessages } as never,
+        createdAt: new Date().toISOString(),
+        createdBy: null,
+      })
+      .run();
+    expect(getActivePersona(db).messages.complaint).toBe('');
+  });
+});
