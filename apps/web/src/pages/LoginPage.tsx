@@ -5,8 +5,10 @@ import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormField } from '@/components/FormField';
+import { LanguageSelect } from '@/components/LanguageSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { t } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
 import { queryKeys } from '@/lib/queries';
 
@@ -31,8 +33,8 @@ export function LoginPage({ businessName }: { businessName?: string }) {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Masuk</CardTitle>
-          {businessName ? <CardDescription>Panel {businessName}</CardDescription> : null}
+          <CardTitle>{t('Masuk')}</CardTitle>
+          {businessName ? <CardDescription>{t('Panel {nama}', { nama: businessName })}</CardDescription> : null}
         </CardHeader>
         <CardContent>
           <form noValidate onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className="grid gap-4">
@@ -46,7 +48,7 @@ export function LoginPage({ businessName }: { businessName?: string }) {
             />
             <FormField
               id="password"
-              label="Kata sandi"
+              label={t('Kata sandi')}
               type="password"
               autoComplete="current-password"
               error={errors.password?.message}
@@ -54,11 +56,12 @@ export function LoginPage({ businessName }: { businessName?: string }) {
             />
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-              Masuk
+              {t('Masuk')}
             </Button>
           </form>
         </CardContent>
       </Card>
+      <LanguageSelect />
     </div>
   );
 }

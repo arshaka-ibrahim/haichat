@@ -1,5 +1,6 @@
 import { healthResponseSchema } from '@haichat/shared';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@/i18n';
 
 async function fetchHealth() {
   const res = await fetch('/api/health');
@@ -14,13 +15,13 @@ export function ServerStatus() {
     refetchInterval: 30_000,
   });
 
-  let text = 'Memeriksa server…';
+  let text = t('Memeriksa server…');
   let color = 'bg-muted-foreground';
   if (isError) {
-    text = 'Server tidak terhubung';
+    text = t('Server tidak terhubung');
     color = 'bg-destructive';
   } else if (!isPending) {
-    text = `Server aktif · v${data.version}`;
+    text = t('Server aktif · v{versi}', { versi: data.version });
     color = 'bg-primary';
   }
 

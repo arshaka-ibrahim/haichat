@@ -21,31 +21,33 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Link, useLocation } from 'wouter';
 import { z } from 'zod';
+import { LanguageSelect } from '@/components/LanguageSelect';
 import { Button } from '@/components/ui/button';
+import { t } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
 import { useRealtime } from '@/lib/inbox';
 import { queryKeys } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 
 const nav = [
-  { href: '/', label: 'Beranda', icon: <Home />, ready: true },
-  { href: '/inbox', label: 'Inbox', icon: <MessagesSquare />, ready: true },
-  { href: '/kontak', label: 'Kontak', icon: <Users />, ready: true },
-  { href: '/pesanan', label: 'Pesanan', icon: <ClipboardList />, ready: true },
-  { href: '/analitik', label: 'Analitik', icon: <BarChart3 />, ready: true, editorOnly: true },
-  { href: '/produk', label: 'Produk', icon: <Package />, ready: true },
-  { href: '/persona', label: 'Persona', icon: <Sparkles />, ready: true, editorOnly: true },
-  { href: '/info-toko', label: 'Info toko', icon: <Store />, ready: true, editorOnly: true },
-  { href: '/balasan-cepat', label: 'Balasan cepat', icon: <Zap />, ready: true, editorOnly: true },
-  { href: '/notifikasi', label: 'Notifikasi', icon: <Bell />, ready: true },
-  { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
-  { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: true, ownerOnly: true },
-  { href: '/backup', label: 'Backup', icon: <DatabaseBackup />, ready: true, ownerOnly: true },
+  { href: '/', label: t('Beranda'), icon: <Home />, ready: true },
+  { href: '/inbox', label: t('Inbox'), icon: <MessagesSquare />, ready: true },
+  { href: '/kontak', label: t('Kontak'), icon: <Users />, ready: true },
+  { href: '/pesanan', label: t('Pesanan'), icon: <ClipboardList />, ready: true },
+  { href: '/analitik', label: t('Analitik'), icon: <BarChart3 />, ready: true, editorOnly: true },
+  { href: '/produk', label: t('Produk'), icon: <Package />, ready: true },
+  { href: '/persona', label: t('Persona'), icon: <Sparkles />, ready: true, editorOnly: true },
+  { href: '/info-toko', label: t('Info toko'), icon: <Store />, ready: true, editorOnly: true },
+  { href: '/balasan-cepat', label: t('Balasan cepat'), icon: <Zap />, ready: true, editorOnly: true },
+  { href: '/notifikasi', label: t('Notifikasi'), icon: <Bell />, ready: true },
+  { href: '/model-ai', label: t('Model AI'), icon: <Bot />, ready: true, ownerOnly: true },
+  { href: '/whatsapp', label: t('WhatsApp'), icon: <Smartphone />, ready: true, ownerOnly: true },
+  { href: '/backup', label: t('Backup'), icon: <DatabaseBackup />, ready: true, ownerOnly: true },
 ];
 
 // HP: menu bawah hanya untuk halaman yang sering dibuka; sisanya di halaman Lainnya.
 const mobilePrimary = ['/', '/inbox', '/produk', '/persona'];
-const moreItem = { href: '/lainnya', label: 'Lainnya', icon: <Menu />, ready: true };
+const moreItem = { href: '/lainnya', label: t('Lainnya'), icon: <Menu />, ready: true };
 
 function isActive(href: string, location: string) {
   return href === '/' ? location === '/' : location.startsWith(href);
@@ -75,7 +77,7 @@ export function AppShell({ user, status, children }: { user: User; status: Setup
             <p className="truncate text-xs text-muted-foreground">{user.name}</p>
           </div>
         </div>
-        <nav aria-label="Menu utama" className="grid gap-1">
+        <nav aria-label={t('Menu utama')} className="grid gap-1">
           {visible.map((item) =>
             item.ready ? (
               <Link
@@ -101,20 +103,16 @@ export function AppShell({ user, status, children }: { user: User; status: Setup
             ),
           )}
         </nav>
-        <Button
-          variant="ghost"
-          className="mt-auto justify-start"
-          onClick={() => logout.mutate()}
-          disabled={logout.isPending}
-        >
-          <LogOut /> Keluar
+        <LanguageSelect className="mt-auto px-1" />
+        <Button variant="ghost" className="justify-start" onClick={() => logout.mutate()} disabled={logout.isPending}>
+          <LogOut /> {t('Keluar')}
         </Button>
       </aside>
 
       <div className="min-w-0 pb-16 md:pb-0">{children}</div>
 
       <nav
-        aria-label="Menu utama"
+        aria-label={t('Menu utama')}
         className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {[...visible.filter((i) => i.ready && mobilePrimary.includes(i.href)), moreItem].map((item) => (
