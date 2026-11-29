@@ -33,6 +33,7 @@ const msg = (id: number, sender: string, text: string, extra = {}) => ({
   status: sender === 'customer' ? 'received' : 'sent',
   handled: true,
   trace: null,
+  mediaUrl: null,
   createdAt: '2026-11-28T10:00:00.000Z',
   ...extra,
 });
@@ -81,6 +82,8 @@ function setup(overrides: Partial<ConversationSummary> = {}) {
               },
             }),
             msg(3, 'system', 'Saya teruskan ke admin ya.'),
+            msg(4, 'customer', 'yang ini kak', { type: 'image', mediaUrl: '/api/media/abc.jpg' }),
+            msg(5, 'customer', '', { type: 'image' }),
           ]),
         );
       }
@@ -105,6 +108,8 @@ describe('ruang chat inbox', () => {
     expect(screen.getByText('Pesan otomatis')).toBeInTheDocument();
     expect(screen.getByText(/Diteruskan AI karena: Pelanggan minta refund/)).toBeInTheDocument();
     expect(screen.getByText(/1 pencarian data, 1 draf ditolak/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Gambar: yang ini kak' })).toHaveAttribute('src', '/api/media/abc.jpg');
+    expect(screen.getByText('[gambar tidak bisa diunduh]')).toBeInTheDocument();
   });
 
   it('kembali ke AI dengan pesan tertunda menanyakan jawab atau abaikan', async () => {

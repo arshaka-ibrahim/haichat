@@ -4,6 +4,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Gambar dari pelanggan tampil di inbox:
+  - Gambar dan keterangannya terlihat, dan bisa diketuk untuk ukuran penuh.
+  - Gambar diunduh dari WhatsApp saat pesan diproses dan disimpan di `DATA_DIR/media` dengan nama acak. Hanya bisa dibuka staf yang login.
+  - Batas ukuran 5 MB, format JPG/PNG/WebP. Gagal unduh tetap mencatat pesannya.
+  - Gambar ikut masuk backup.
+  - Mode simulasi bisa mengirim gambar.
+  - Migrasi `0011_gambar_pesan`.
 - Backup & pulihkan (menu Backup, khusus pemilik):
   - unduh satu file `.zip` berisi database, kunci enkripsi, dan opsional sesi WhatsApp;
   - pulihkan dari file itu setelah diperiksa (format, versi, nama berkas aman, keutuhan database);

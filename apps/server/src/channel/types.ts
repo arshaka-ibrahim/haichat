@@ -6,7 +6,10 @@ export interface InboundMessage {
   /** Nama tampilan pengirim, bila ada. */
   pushName?: string;
   type: 'text' | 'image' | 'other';
+  /** Untuk gambar: teks keterangan (caption). */
   text: string;
+  /** Gambar yang bisa diunduh pemroses. Diunduh saat pesan diproses, bukan saat diterima kanal. */
+  media?: { mimeType: string; download: () => Promise<Uint8Array> };
   /** true = dikirim dari nomor bisnis sendiri (oleh sistem, atau orang lewat HP). */
   fromMe: boolean;
   ts: Date;

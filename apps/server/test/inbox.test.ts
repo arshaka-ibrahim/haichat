@@ -182,6 +182,46 @@ describe('inbox (mode simulasi)', () => {
     expect((await app.inject({ method: 'GET', url: '/api/notifications/settings' })).statusCode).toBe(401);
   });
 
+  it('gambar dari pelanggan disimpan dan bisa dibuka staf lewat alamat khusus', async () => {
+    // PNG 1x1 piksel.
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/simulator/inbound',
+      headers,
+      payload: {
+        chatId: 'pelanggan-gambar',
+        name: 'Pelanggan Gambar',
+        text: 'yang ini ada?',
+        image: `data:image/png;base64,${png}`,
+      },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const conv = (await until(list, (l) => l.some((c) => c.contactHandle === 'pelanggan-gambar'))).find(
+      (c) => c.contactHandle === 'pelanggan-gambar',
+    );
+    const [first] = await messagesOf(conv?.id as number);
+    expect(first).toMatchObject({ type: 'image', text: 'yang ini ada?' });
+    expect(first?.mediaUrl).toMatch(/^\/api\/media\/[a-f0-9]{32}\.png$/);
+
+    const img = await app.inject({ method: 'GET', url: first?.mediaUrl as string, headers });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/png');
+    expect(img.headers['cache-control']).toBe('private, max-age=86400');
+    expect(img.rawPayload.equals(Buffer.from(png, 'base64'))).toBe(true);
+
+    expect((await app.inject({ method: 'GET', url: first?.mediaUrl as string })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/api/media/..%2Fapp.db', headers })).statusCode).toBe(404);
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/simulator/inbound',
+      headers,
+      payload: { chatId: 'pelanggan-gambar', image: 'data:text/html;base64,PGgxPg==' },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
   it('WebSocket menolak koneksi tanpa login', async () => {
     const ws = await app.injectWS('/api/ws');
     const code = await new Promise<number>((r) => ws.on('close', (c) => r(c)));

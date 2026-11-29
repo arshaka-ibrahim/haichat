@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DisconnectReason,
+  downloadMediaMessage,
   fetchLatestBaileysVersion,
   makeCacheableSignalKeyStore,
   makeWASocket,
@@ -172,6 +173,20 @@ export class BaileysChannel implements ChannelController {
       for (const raw of messages) {
         const m = mapWaMessage(raw);
         if (!m) continue;
+        if (m.type === 'image') {
+          m.media = {
+            mimeType: raw.message?.imageMessage?.mimetype ?? 'image/jpeg',
+            download: async () =>
+              new Uint8Array(
+                await downloadMediaMessage(
+                  raw,
+                  'buffer',
+                  {},
+                  { logger: silentLogger, reuploadRequest: sock.updateMediaMessage },
+                ),
+              ),
+          };
+        }
         if (!m.fromMe) this.lastInbound = new Date();
         void Promise.resolve(this.opts.onMessage(m)).catch(() => {});
       }

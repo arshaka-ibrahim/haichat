@@ -71,9 +71,21 @@ function Bubble({ m }: { m: InboxMessage }) {
         )}
       >
         {label ? <p className="mb-0.5 text-[11px] font-medium text-muted-foreground">{label}</p> : null}
-        <p className="whitespace-pre-wrap break-words">
-          {m.text || (m.type === 'image' ? '[gambar]' : '[pesan jenis lain]')}
-        </p>
+        {m.mediaUrl ? (
+          <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="mb-1 block">
+            <img
+              src={m.mediaUrl}
+              alt={m.text ? `Gambar: ${m.text}` : 'Gambar dari pelanggan'}
+              loading="lazy"
+              className="max-h-64 w-auto max-w-full rounded-lg object-contain"
+            />
+          </a>
+        ) : null}
+        {m.text || !m.mediaUrl ? (
+          <p className="whitespace-pre-wrap break-words">
+            {m.text || (m.type === 'image' ? '[gambar tidak bisa diunduh]' : '[pesan jenis lain]')}
+          </p>
+        ) : null}
         <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
           {formatTime(m.createdAt)}
           {mine ? <StatusIcon status={m.status} /> : null}

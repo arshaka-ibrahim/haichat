@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import type { BackupManifest, BackupSummary } from '@haichat/shared';
 import Database from 'better-sqlite3';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { MEDIA_NAME } from '../media/store.js';
 import { appVersion } from '../version.js';
 
 // Backup = satu zip berisi manifest, salinan database, secret.key, dan (opsional) sesi WhatsApp.
@@ -60,6 +61,13 @@ export function createBackupArchive(opts: {
     const keyFile = join(opts.dataDir, 'secret.key');
     const hasKey = existsSync(keyFile);
     if (hasKey) files['secret.key'] = readFileSync(keyFile);
+    // Gambar chat selalu ikut: tanpa berkasnya, pesan bergambar di inbox kosong setelah dipulihkan.
+    const mediaDir = join(opts.dataDir, 'media');
+    if (existsSync(mediaDir)) {
+      for (const name of readdirSync(mediaDir)) {
+        if (MEDIA_NAME.test(name)) files[`media/${name}`] = readFileSync(join(mediaDir, name));
+      }
+    }
     const waDir = join(opts.dataDir, 'wa');
     let waFiles = 0;
     if (opts.includeWhatsapp && existsSync(waDir)) {
@@ -114,7 +122,8 @@ export function stageRestore(dataDir: string, zip: Uint8Array, currentMigrations
   const manifest = readManifest(files);
   for (const name of Object.keys(files)) {
     if (name.endsWith('/')) continue;
-    if (!['manifest.json', 'app.db', 'secret.key'].includes(name) && !WA_FILE.test(name)) {
+    const media = name.startsWith('media/') && MEDIA_NAME.test(name.slice(6));
+    if (!['manifest.json', 'app.db', 'secret.key'].includes(name) && !WA_FILE.test(name) && !media) {
       throw new BackupError(`Isi backup tidak dikenal: ${name}`);
     }
   }
@@ -129,6 +138,7 @@ export function stageRestore(dataDir: string, zip: Uint8Array, currentMigrations
   const pending = join(dataDir, PENDING_DIR);
   rmSync(pending, { recursive: true, force: true });
   mkdirSync(join(pending, 'wa'), { recursive: true });
+  mkdirSync(join(pending, 'media'), { recursive: true });
   for (const [name, data] of Object.entries(files)) {
     if (!name.endsWith('/')) writeFileSync(join(pending, name), data);
   }
@@ -186,10 +196,12 @@ export function applyPendingRestore(dataDir: string, now = new Date()): string |
   if (manifest.includesSecretKey) move(join(dataDir, 'secret.key'), join(previous, 'secret.key'));
   // Backup tanpa sesi WhatsApp tidak menyentuh sesi yang ada.
   if (manifest.includesWhatsapp) move(join(dataDir, 'wa'), join(previous, 'wa'));
+  move(join(dataDir, 'media'), join(previous, 'media'));
 
   renameSync(join(pending, 'app.db'), join(dataDir, 'app.db'));
   if (manifest.includesSecretKey) renameSync(join(pending, 'secret.key'), join(dataDir, 'secret.key'));
   if (manifest.includesWhatsapp) cpSync(join(pending, 'wa'), join(dataDir, 'wa'), { recursive: true });
+  cpSync(join(pending, 'media'), join(dataDir, 'media'), { recursive: true });
   rmSync(pending, { recursive: true, force: true });
   return previous;
 }

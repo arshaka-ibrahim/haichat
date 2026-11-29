@@ -54,6 +54,8 @@ export const inboxMessageSchema = z.object({
   sender: messageSenderSchema,
   type: z.enum(['text', 'image', 'other']),
   text: z.string(),
+  /** Alamat gambar (khusus staf yang login), null bila bukan gambar atau gambar gagal diunduh. */
+  mediaUrl: z.string().nullable(),
   status: z.enum(['received', 'sending', 'sent', 'failed']),
   handled: z.boolean(),
   trace: aiTraceSchema.nullable(),
@@ -82,8 +84,16 @@ export type RealtimeEvent = z.infer<typeof realtimeEventSchema>;
 export const staffReplySchema = z.object({ text: z.string().trim().min(1, 'Pesan kosong').max(4000) });
 export const returnToAiSchema = z.object({ ignorePending: z.boolean().default(false) });
 
-export const simulatorInboundSchema = z.object({
-  chatId: z.string().trim().min(3).max(100),
-  name: z.string().trim().max(60).optional(),
-  text: z.string().trim().min(1).max(2000),
-});
+export const simulatorInboundSchema = z
+  .object({
+    chatId: z.string().trim().min(3).max(100),
+    name: z.string().trim().max(60).optional(),
+    text: z.string().trim().max(2000).default(''),
+    /** Gambar sebagai data URL (data:image/jpeg;base64,...), untuk mencoba pesan bergambar. */
+    image: z
+      .string()
+      .max(7_000_000, 'Gambar terlalu besar')
+      .regex(/^data:image\/(jpeg|png|webp);base64,/, 'Gambar harus JPG, PNG, atau WebP')
+      .optional(),
+  })
+  .refine((m) => m.text !== '' || m.image, { message: 'Tulis pesan atau pilih gambar' });

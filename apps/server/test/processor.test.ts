@@ -6,6 +6,7 @@ import { type Db, openDb } from '../src/db/client.js';
 import { users } from '../src/db/schema.js';
 import type { EngineResult } from '../src/domain/respond.js';
 import type { ChatMessage } from '../src/llm/types.js';
+import { MediaStore } from '../src/media/store.js';
 import { type AiActivity, EventBus } from '../src/realtime/events.js';
 import { setSetting } from '../src/settings.js';
 
@@ -365,5 +366,40 @@ describe('notifikasi & pengingat menunggu staf', () => {
     await processor.remindWaiting(minutesLater(60));
     expect(alerts).toEqual(['handoff', 'waiting']);
     expect(adapter.sent).toHaveLength(1);
+  });
+});
+
+describe('gambar masuk', () => {
+  it('gambar disimpan; gagal unduh tetap mencatat pesan; jenis tak didukung diabaikan', async () => {
+    const media = new MediaStore(':memory:');
+    processor = new ConversationProcessor({
+      db,
+      adapter,
+      events,
+      media,
+      generate: (ctx) => generate(ctx),
+      debounceMs: 10,
+      sleep: async () => {},
+    });
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
+    await processor.handleInbound(
+      inbound('foto barang', { type: 'image', media: { mimeType: 'image/jpeg', download: async () => bytes } }),
+    );
+    await processor.handleInbound(
+      inbound('', {
+        type: 'image',
+        media: { mimeType: 'image/jpeg', download: async () => Promise.reject(new Error('putus')) },
+      }),
+    );
+    await processor.handleInbound(
+      inbound('', { type: 'image', media: { mimeType: 'image/gif', download: async () => bytes } }),
+    );
+    const rows = recentMessages(db, conv().id, 10).filter((m) => m.sender === 'customer');
+    expect(rows.map((m) => m.type)).toEqual(['image', 'image', 'image']);
+    expect(rows[0]?.mediaName).toMatch(/^[a-f0-9]{32}\.jpg$/);
+    expect(media.read(rows[0]?.mediaName as string)?.bytes.equals(Buffer.from(bytes))).toBe(true);
+    expect(rows[1]?.mediaName).toBeNull();
+    expect(rows[2]?.mediaName).toBeNull();
+    await processor.idle();
   });
 });
