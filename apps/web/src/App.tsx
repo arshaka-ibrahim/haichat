@@ -1,8 +1,9 @@
 import { Loader2 } from 'lucide-react';
 import { Suspense } from 'react';
 import { Toaster } from 'sonner';
-import { Route, Switch } from 'wouter';
+import { Route, Switch, useLocation } from 'wouter';
 import { AppShell } from '@/components/AppShell';
+import { PageErrorBoundary } from '@/components/PageErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { lazyPage } from '@/lib/lazy-page';
@@ -37,6 +38,7 @@ function PageLoading() {
 }
 
 function Screen() {
+  const [location] = useLocation();
   const status = useSetupStatus();
   const me = useMe();
 
@@ -70,9 +72,11 @@ function Screen() {
   if (!status.data.completed) {
     return (
       <>
-        <Suspense fallback={<PageLoading />}>
-          <Wizard status={status.data} user={user} />
-        </Suspense>
+        <PageErrorBoundary>
+          <Suspense fallback={<PageLoading />}>
+            <Wizard status={status.data} user={user} />
+          </Suspense>
+        </PageErrorBoundary>
         <ServerStatus />
       </>
     );
@@ -81,70 +85,72 @@ function Screen() {
   const canEdit = user.role !== 'agent';
   return (
     <AppShell user={user} status={status.data}>
-      <Suspense fallback={<PageLoading />}>
-        <Switch>
-          <Route path="/">
-            <HomePage user={user} status={status.data} />
-          </Route>
-          <Route path="/inbox">
-            <InboxPage user={user} conversationId={null} />
-          </Route>
-          <Route path="/inbox/:id">{(p) => <InboxPage user={user} conversationId={Number(p.id)} />}</Route>
-          <Route path="/kontak">
-            <ContactsPage />
-          </Route>
-          <Route path="/kontak/:id">{(p) => <ContactDetailPage id={Number(p.id)} />}</Route>
-          <Route path="/notifikasi">
-            <NotificationsPage canEdit={canEdit} />
-          </Route>
-          <Route path="/lainnya">
-            <MorePage user={user} />
-          </Route>
-          <Route path="/produk">
-            <ProductsPage canEdit={canEdit} />
-          </Route>
-          <Route path="/produk/baru">
-            <ProductEditorPage id={null} />
-          </Route>
-          <Route path="/produk/impor">
-            <ImportPage />
-          </Route>
-          {canEdit ? (
-            <Route path="/persona">
-              <PersonaPage />
+      <PageErrorBoundary key={location}>
+        <Suspense fallback={<PageLoading />}>
+          <Switch>
+            <Route path="/">
+              <HomePage user={user} status={status.data} />
             </Route>
-          ) : null}
-          {canEdit ? (
-            <Route path="/info-toko">
-              <StoreInfoPage />
+            <Route path="/inbox">
+              <InboxPage user={user} conversationId={null} />
             </Route>
-          ) : null}
-          {canEdit ? (
-            <Route path="/analitik">
-              <AnalyticsPage />
+            <Route path="/inbox/:id">{(p) => <InboxPage user={user} conversationId={Number(p.id)} />}</Route>
+            <Route path="/kontak">
+              <ContactsPage />
             </Route>
-          ) : null}
-          {canEdit ? (
-            <Route path="/balasan-cepat">
-              <QuickRepliesPage />
+            <Route path="/kontak/:id">{(p) => <ContactDetailPage id={Number(p.id)} />}</Route>
+            <Route path="/notifikasi">
+              <NotificationsPage canEdit={canEdit} />
             </Route>
-          ) : null}
-          {user.role === 'owner' ? (
-            <Route path="/model-ai">
-              <ModelAiPage />
+            <Route path="/lainnya">
+              <MorePage user={user} />
             </Route>
-          ) : null}
-          {user.role === 'owner' ? (
-            <Route path="/whatsapp">
-              <WhatsappPage />
+            <Route path="/produk">
+              <ProductsPage canEdit={canEdit} />
             </Route>
-          ) : null}
-          <Route path="/produk/:id">{(p) => <ProductEditorPage id={Number(p.id)} />}</Route>
-          <Route>
-            <p className="px-4 py-6 text-sm text-muted-foreground">Halaman tidak ditemukan.</p>
-          </Route>
-        </Switch>
-      </Suspense>
+            <Route path="/produk/baru">
+              <ProductEditorPage id={null} />
+            </Route>
+            <Route path="/produk/impor">
+              <ImportPage />
+            </Route>
+            {canEdit ? (
+              <Route path="/persona">
+                <PersonaPage />
+              </Route>
+            ) : null}
+            {canEdit ? (
+              <Route path="/info-toko">
+                <StoreInfoPage />
+              </Route>
+            ) : null}
+            {canEdit ? (
+              <Route path="/analitik">
+                <AnalyticsPage />
+              </Route>
+            ) : null}
+            {canEdit ? (
+              <Route path="/balasan-cepat">
+                <QuickRepliesPage />
+              </Route>
+            ) : null}
+            {user.role === 'owner' ? (
+              <Route path="/model-ai">
+                <ModelAiPage />
+              </Route>
+            ) : null}
+            {user.role === 'owner' ? (
+              <Route path="/whatsapp">
+                <WhatsappPage />
+              </Route>
+            ) : null}
+            <Route path="/produk/:id">{(p) => <ProductEditorPage id={Number(p.id)} />}</Route>
+            <Route>
+              <p className="px-4 py-6 text-sm text-muted-foreground">Halaman tidak ditemukan.</p>
+            </Route>
+          </Switch>
+        </Suspense>
+      </PageErrorBoundary>
     </AppShell>
   );
 }
