@@ -39,6 +39,8 @@ export const personaSchema = z.object({
   messages: z.object({
     greeting: text(500),
     handedOff: text(500),
+    /** Dipakai saat diteruskan karena komplain atau refund. Persona lama belum punya kolom ini. */
+    complaint: text(500).default(''),
     outsideHours: text(500),
   }),
   examples: z
@@ -82,6 +84,8 @@ const baseTemplate: Persona = {
   messages: {
     greeting: 'Halo Kak, selamat datang! Ada yang bisa dibantu?',
     handedOff: 'Baik Kak, pertanyaannya saya teruskan ke admin ya. Mohon ditunggu sebentar.',
+    complaint:
+      'Mohon maaf atas ketidaknyamanannya, Kak. Keluhan Kakak sudah saya teruskan ke admin dan akan segera ditindaklanjuti.',
     outsideHours:
       'Terima kasih sudah menghubungi kami. Saat ini di luar jam kerja, pesan Kakak akan dibalas besok pagi ya.',
   },
@@ -128,6 +132,8 @@ export const personaTemplates: Record<PersonaTemplateId, { label: string; person
         ...baseTemplate.messages,
         greeting: 'Selamat datang, terima kasih telah menghubungi kami. Ada yang bisa kami bantu?',
         handedOff: 'Baik, permintaan Bapak/Ibu kami teruskan ke staf kami. Mohon ditunggu.',
+        complaint:
+          'Mohon maaf atas ketidaknyamanan yang Bapak/Ibu alami. Keluhan ini sudah kami teruskan ke staf kami dan akan segera ditindaklanjuti.',
       },
     },
   },
