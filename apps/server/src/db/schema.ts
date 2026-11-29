@@ -72,8 +72,8 @@ export const variants = sqliteTable(
     position: integer('position').notNull(),
     optionValues: text('option_values', { mode: 'json' }).$type<Record<string, string>>().notNull(),
     sku: text('sku').unique(),
-    /** Rupiah, integer. */
-    price: integer('price').notNull(),
+    /** Rupiah, integer. null = harga tanya admin. */
+    price: integer('price'),
     /** null = stok tidak dilacak. */
     stock: integer('stock'),
     active: integer('active', { mode: 'boolean' }).notNull(),

@@ -13,9 +13,10 @@ import { cn } from '@/lib/utils';
 export const selectClass = 'min-h-11 rounded-md border border-input bg-card px-3 text-base md:text-sm';
 
 function priceRange(p: ProductSummary) {
-  return p.minPrice === p.maxPrice
-    ? formatRupiah(p.minPrice)
-    : `${formatRupiah(p.minPrice)} – ${formatRupiah(p.maxPrice)}`;
+  if (p.minPrice === null || p.maxPrice === null) return t('Tanya admin');
+  const range =
+    p.minPrice === p.maxPrice ? formatRupiah(p.minPrice) : `${formatRupiah(p.minPrice)} – ${formatRupiah(p.maxPrice)}`;
+  return p.hasAskPrice ? `${range} · ${t('sebagian tanya admin')}` : range;
 }
 
 function stockText(p: ProductSummary) {

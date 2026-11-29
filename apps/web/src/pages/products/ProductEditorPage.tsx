@@ -195,7 +195,9 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
           <CardTitle className="text-base">
             {hasOptions ? t('Varian ({jumlah})', { jumlah: form.variants.length }) : t('Harga & stok')}
           </CardTitle>
-          <p className="text-sm text-muted-foreground">{t('Kosongkan stok bila tidak ingin dilacak.')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('Kosongkan stok bila tidak ingin dilacak. Kosongkan harga bila harga ditanyakan ke admin.')}
+          </p>
         </CardHeader>
         <CardContent className="grid gap-3">
           {form.variants.map((v, i) => {
@@ -212,7 +214,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
                   <span className="col-span-2 text-sm font-medium sm:col-span-1 sm:self-center">{label}</span>
                 ) : null}
                 <div className="grid gap-1">
-                  <span className="text-xs text-muted-foreground">Harga</span>
+                  <span className="text-xs text-muted-foreground">{t('Harga')}</span>
                   <PriceInput
                     label={t('Harga {varian}', { varian: label })}
                     value={v.price}
@@ -220,7 +222,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
                   />
                 </div>
                 <div className="grid gap-1">
-                  <span className="text-xs text-muted-foreground">Stok</span>
+                  <span className="text-xs text-muted-foreground">{t('Stok')}</span>
                   <StockInput
                     label={t('Stok {varian}', { varian: label })}
                     value={v.stock}

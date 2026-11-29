@@ -34,13 +34,18 @@ export function openDb(dataDir: string, log: (msg: string) => void = () => {}) {
   // WAL: pembaca tidak menghalangi penulis. busy_timeout mencegah error "database is locked" sesaat.
   sqlite.pragma('journal_mode = WAL');
   sqlite.pragma('busy_timeout = 5000');
-  sqlite.pragma('foreign_keys = ON');
   const db = drizzle(sqlite, { schema });
   // Pembaruan membawa migrasi baru: simpan salinan dulu supaya data bisa dikembalikan bila ada masalah.
   const applied = appliedMigrations(sqlite);
   if (existed && applied > 0 && applied < bundledMigrations()) {
     log(`Backup otomatis sebelum pembaruan database: ${preMigrationBackup(dataDir, sqlite)}`);
   }
+  // Migrasi yang membangun ulang tabel (DROP lalu RENAME) memicu ON DELETE di tabel lain bila foreign key aktif.
+  // PRAGMA di dalam file migrasi tidak berlaku karena migrasi berjalan dalam transaksi, jadi dimatikan di sini.
+  sqlite.pragma('foreign_keys = OFF');
   migrate(db, { migrationsFolder });
+  const broken = sqlite.pragma('foreign_key_check') as unknown[];
+  if (broken.length) throw new Error(`Migrasi database merusak ${broken.length} relasi data`);
+  sqlite.pragma('foreign_keys = ON');
   return { db, sqlite };
 }

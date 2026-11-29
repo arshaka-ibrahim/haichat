@@ -312,7 +312,11 @@ export const en: Record<string, string> = {
     'E.g. Size or Color. Variants are created automatically from every combination.',
   'Varian ({jumlah})': 'Variants ({jumlah})',
   'Harga & stok': 'Price & stock',
-  'Kosongkan stok bila tidak ingin dilacak.': 'Leave stock empty if you do not want to track it.',
+  'Kosongkan stok bila tidak ingin dilacak. Kosongkan harga bila harga ditanyakan ke admin.':
+    'Leave stock empty if you do not want to track it. Leave the price empty if customers should ask an admin.',
+  'Tanya admin': 'Ask admin',
+  'sebagian tanya admin': 'some ask admin',
+  'Harga belum diisi': 'No price yet',
   'Harga {varian}': 'Price {varian}',
   'Stok {varian}': 'Stock {varian}',
   Opsional: 'Optional',
