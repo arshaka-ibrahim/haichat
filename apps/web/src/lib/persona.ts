@@ -8,6 +8,7 @@ import {
 } from '@haichat/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 
 const personaKey = ['persona'] as const;
@@ -21,7 +22,7 @@ export function useSavePersona() {
   return useMutation({
     mutationFn: (persona: Persona) => api('/api/persona', personaVersionSchema, { method: 'PUT', body: persona }),
     onSuccess: async () => {
-      toast.success('Persona disimpan');
+      toast.success(t('Persona disimpan'));
       await qc.invalidateQueries({ queryKey: personaKey });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -33,7 +34,7 @@ export function useRestorePersona() {
   return useMutation({
     mutationFn: (id: number) => api(`/api/persona/restore/${id}`, personaVersionSchema, { method: 'POST' }),
     onSuccess: async () => {
-      toast.success('Versi lama dipulihkan');
+      toast.success(t('Versi lama dipulihkan'));
       await qc.invalidateQueries({ queryKey: personaKey });
     },
     onError: (err) => toast.error(errorMessage(err)),

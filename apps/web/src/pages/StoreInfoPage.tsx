@@ -17,6 +17,7 @@ import { Area, SaveBar } from '@/components/form-parts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useDeleteFaq, useFaqs, useSaveDetails, useSaveFaq, useSaveHours, useStoreInfo } from '@/lib/store';
 import { cn } from '@/lib/utils';
@@ -26,11 +27,11 @@ export function StoreInfoPage() {
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-6">
       <PageHeader
-        title="Info toko"
-        description="AI menjawab alamat, pembayaran, pengiriman, jam buka, dan FAQ hanya dari data di sini."
+        title={t('Info toko')}
+        description={t('AI menjawab alamat, pembayaran, pengiriman, jam buka, dan FAQ hanya dari data di sini.')}
       />
       {store.isPending ? (
-        <div className="grid place-items-center py-12" role="status" aria-label="Memuat">
+        <div className="grid place-items-center py-12" role="status" aria-label={t('Memuat')}>
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       ) : store.isError ? (
@@ -58,9 +59,9 @@ function DetailsCard({ initial }: { initial: StoreDetails }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Detail toko</CardTitle>
+        <CardTitle className="text-base">{t('Detail toko')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Kosongkan bagian yang tidak ingin dijawab AI; AI akan meneruskannya ke admin.
+          {t('Kosongkan bagian yang tidak ingin dijawab AI; AI akan meneruskannya ke admin.')}
         </p>
       </CardHeader>
       <CardContent>
@@ -76,14 +77,14 @@ function DetailsCard({ initial }: { initial: StoreDetails }) {
         >
           <Area
             id="address"
-            label="Alamat"
+            label={t('Alamat')}
             value={d.address}
             onChange={set('address')}
-            placeholder="Jl. Contoh No. 1, Kota Fiktif"
+            placeholder={t('Jl. Contoh No. 1, Kota Fiktif')}
           />
           <FormField
             id="maps"
-            label="Link peta (opsional)"
+            label={t('Link peta (opsional)')}
             type="url"
             placeholder="https://maps.google.com/…"
             value={d.mapsUrl}
@@ -91,32 +92,32 @@ function DetailsCard({ initial }: { initial: StoreDetails }) {
           />
           <FormField
             id="contact"
-            label="Kontak lain (opsional)"
-            placeholder="Mis. Instagram @toko.contoh"
+            label={t('Kontak lain (opsional)')}
+            placeholder={t('Mis. Instagram @toko.contoh')}
             value={d.contact}
             onChange={(e) => set('contact')(e.target.value)}
           />
           <Area
             id="payment"
-            label="Cara pembayaran"
+            label={t('Cara pembayaran')}
             value={d.payment}
             onChange={set('payment')}
-            placeholder="Transfer bank, QRIS, COD dalam kota"
+            placeholder={t('Transfer bank, QRIS, COD dalam kota')}
           />
           <Area
             id="shipping"
-            label="Pengiriman"
+            label={t('Pengiriman')}
             value={d.shipping}
             onChange={set('shipping')}
-            placeholder="Kurir yang dipakai, jam pengiriman, estimasi"
-            hint="Bila ongkir ditulis di sini, AI boleh menyebutkannya."
+            placeholder={t('Kurir yang dipakai, jam pengiriman, estimasi')}
+            hint={t('Bila ongkir ditulis di sini, AI boleh menyebutkannya.')}
           />
           <Area
             id="notes"
-            label="Catatan lain"
+            label={t('Catatan lain')}
             value={d.notes}
             onChange={set('notes')}
-            placeholder="Info lain yang sering ditanyakan"
+            placeholder={t('Info lain yang sering ditanyakan')}
           />
           <SaveBar pending={save.isPending} error={error} />
         </form>
@@ -134,7 +135,7 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">Jam kerja</CardTitle>
+          <CardTitle className="text-base">{t('Jam kerja')}</CardTitle>
           {initial.enabled ? (
             <span
               className={cn(
@@ -142,7 +143,7 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
                 openNow ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground',
               )}
             >
-              {openNow ? 'Sedang buka' : 'Sedang tutup'}
+              {openNow ? t('Sedang buka') : t('Sedang tutup')}
             </span>
           ) : null}
         </div>
@@ -165,7 +166,7 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
               checked={h.enabled}
               onChange={(e) => setH({ ...h, enabled: e.target.checked })}
             />
-            Atur jam kerja (bila tidak, toko dianggap selalu buka)
+            {t('Atur jam kerja (bila tidak, toko dianggap selalu buka)')}
           </label>
           {h.enabled ? (
             <>
@@ -185,18 +186,18 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
                       <label className="flex min-h-11 w-28 items-center gap-2">
                         <input
                           type="checkbox"
-                          aria-label={`${weekdayLabels[day]} buka`}
+                          aria-label={t('{hari} buka', { hari: t(weekdayLabels[day]) })}
                           className="size-5 accent-primary"
                           checked={v.open}
                           onChange={(e) => setDay({ open: e.target.checked })}
                         />
-                        {weekdayLabels[day]}
+                        {t(weekdayLabels[day])}
                       </label>
                       {v.open ? (
                         <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
                           <Input
                             type="time"
-                            aria-label={`${weekdayLabels[day]} buka jam`}
+                            aria-label={t('{hari} buka jam', { hari: t(weekdayLabels[day]) })}
                             className="min-w-0"
                             value={v.from}
                             onChange={(e) => setDay({ from: e.target.value })}
@@ -204,21 +205,21 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
                           <span className="text-muted-foreground">–</span>
                           <Input
                             type="time"
-                            aria-label={`${weekdayLabels[day]} tutup jam`}
+                            aria-label={t('{hari} tutup jam', { hari: t(weekdayLabels[day]) })}
                             className="min-w-0"
                             value={v.to}
                             onChange={(e) => setDay({ to: e.target.value })}
                           />
                         </div>
                       ) : (
-                        <span className="text-muted-foreground">Tutup</span>
+                        <span className="text-muted-foreground">{t('Tutup')}</span>
                       )}
                     </div>
                   );
                 })}
               </div>
               <fieldset className="grid gap-2 text-sm">
-                <legend className="mb-1 font-medium">Di luar jam kerja</legend>
+                <legend className="mb-1 font-medium">{t('Di luar jam kerja')}</legend>
                 <label className="flex min-h-11 items-start gap-3">
                   <input
                     type="radio"
@@ -228,8 +229,9 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
                     onChange={() => setH({ ...h, outsideHours: 'ai' })}
                   />
                   <span>
-                    AI tetap menjawab. Bila perlu diteruskan ke admin, pelanggan diberi tahu admin membalas pada jam
-                    kerja.
+                    {t(
+                      'AI tetap menjawab. Bila perlu diteruskan ke admin, pelanggan diberi tahu admin membalas pada jam kerja.',
+                    )}
                   </span>
                 </label>
                 <label className="flex min-h-11 items-start gap-3">
@@ -240,7 +242,7 @@ function HoursCard({ initial, openNow }: { initial: WorkingHours; openNow: boole
                     checked={h.outsideHours === 'message'}
                     onChange={() => setH({ ...h, outsideHours: 'message' })}
                   />
-                  <span>Kirim pesan "di luar jam kerja" (diatur di Persona), lalu chat menunggu staf.</span>
+                  <span>{t('Kirim pesan "di luar jam kerja" (diatur di Persona), lalu chat menunggu staf.')}</span>
                 </label>
               </fieldset>
             </>
@@ -261,12 +263,14 @@ function FaqCard() {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">FAQ</CardTitle>
+          <CardTitle className="text-base">{t('FAQ')}</CardTitle>
           <Button variant="outline" onClick={() => setEditing('baru')} disabled={editing !== null}>
-            <Plus /> Tambah
+            <Plus /> {t('Tambah')}
           </Button>
         </div>
-        <p className="text-sm text-muted-foreground">Pertanyaan yang sering muncul, mis. retur, garansi, cara pesan.</p>
+        <p className="text-sm text-muted-foreground">
+          {t('Pertanyaan yang sering muncul, mis. retur, garansi, cara pesan.')}
+        </p>
       </CardHeader>
       <CardContent className="grid gap-3">
         {editing === 'baru' ? <FaqForm faq={null} onDone={() => setEditing(null)} /> : null}
@@ -275,7 +279,7 @@ function FaqCard() {
         ) : faqs.isError ? (
           <p className="text-sm text-destructive">{errorMessage(faqs.error)}</p>
         ) : faqs.data.length === 0 && editing === null ? (
-          <p className="text-sm text-muted-foreground">Belum ada FAQ.</p>
+          <p className="text-sm text-muted-foreground">{t('Belum ada FAQ.')}</p>
         ) : (
           faqs.data.map((f) =>
             editing !== 'baru' && editing?.id === f.id ? (
@@ -288,7 +292,7 @@ function FaqCard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Ubah FAQ ${f.question}`}
+                      aria-label={t('Ubah FAQ {pertanyaan}', { pertanyaan: f.question })}
                       onClick={() => setEditing(f)}
                     >
                       <Pencil />
@@ -296,15 +300,15 @@ function FaqCard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Hapus FAQ ${f.question}`}
-                      onClick={() => window.confirm('Hapus FAQ ini?') && del.mutate(f.id)}
+                      aria-label={t('Hapus FAQ {pertanyaan}', { pertanyaan: f.question })}
+                      onClick={() => window.confirm(t('Hapus FAQ ini?')) && del.mutate(f.id)}
                     >
                       <Trash2 />
                     </Button>
                   </div>
                 </div>
                 <p className="whitespace-pre-wrap text-sm text-muted-foreground">{f.answer}</p>
-                {!f.active ? <p className="text-xs">Nonaktif: tidak dipakai AI</p> : null}
+                {!f.active ? <p className="text-xs">{t('Nonaktif: tidak dipakai AI')}</p> : null}
               </div>
             ),
           )
@@ -331,13 +335,13 @@ function FaqForm({ faq, onDone }: { faq: Faq | null; onDone: () => void }) {
     >
       <FormField
         id={`faq-q-${faq?.id ?? 'baru'}`}
-        label="Pertanyaan"
+        label={t('Pertanyaan')}
         value={v.question}
         onChange={(e) => setV({ ...v, question: e.target.value })}
       />
       <Area
         id={`faq-a-${faq?.id ?? 'baru'}`}
-        label="Jawaban"
+        label={t('Jawaban')}
         value={v.answer}
         onChange={(answer) => setV({ ...v, answer })}
       />
@@ -348,11 +352,11 @@ function FaqForm({ faq, onDone }: { faq: Faq | null; onDone: () => void }) {
           checked={v.active}
           onChange={(e) => setV({ ...v, active: e.target.checked })}
         />
-        Aktif (dipakai AI)
+        {t('Aktif (dipakai AI)')}
       </label>
       <SaveBar pending={save.isPending} error={error}>
         <Button type="button" variant="ghost" onClick={onDone}>
-          Batal
+          {t('Batal')}
         </Button>
       </SaveBar>
     </form>

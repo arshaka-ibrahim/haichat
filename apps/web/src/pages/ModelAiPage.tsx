@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useDeleteLlm, useLlmModels, useLlmSettings, useSaveLlm, useTestLlm } from '@/lib/llm';
 import { cn } from '@/lib/utils';
@@ -26,11 +27,11 @@ export function ModelAiPage() {
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-6">
       <PageHeader
-        title="Model AI"
-        description="HaiChat memakai model AI pilihan Anda. Biaya pemakaian ditagih penyedia ke akun Anda."
+        title={t('Model AI')}
+        description={t('HaiChat memakai model AI pilihan Anda. Biaya pemakaian ditagih penyedia ke akun Anda.')}
       />
       {settings.isPending ? (
-        <div className="grid place-items-center py-12" role="status" aria-label="Memuat">
+        <div className="grid place-items-center py-12" role="status" aria-label={t('Memuat')}>
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       ) : settings.isError ? (
@@ -40,22 +41,22 @@ export function ModelAiPage() {
           <ConnectionCard
             key={settings.data.primary?.updatedAt ?? 'primary'}
             slot="primary"
-            title="Model utama"
-            description="Dipakai untuk menjawab semua chat pelanggan."
+            title={t('Model utama')}
+            description={t('Dipakai untuk menjawab semua chat pelanggan.')}
             current={settings.data.primary}
           />
           {settings.data.fallback || showFallback ? (
             <ConnectionCard
               key={settings.data.fallback?.updatedAt ?? 'fallback'}
               slot="fallback"
-              title="Model cadangan"
-              description="Dipakai otomatis bila model utama gagal atau kuotanya habis."
+              title={t('Model cadangan')}
+              description={t('Dipakai otomatis bila model utama gagal atau kuotanya habis.')}
               current={settings.data.fallback}
               onCancel={settings.data.fallback ? undefined : () => setShowFallback(false)}
             />
           ) : settings.data.primary ? (
             <Button variant="outline" className="justify-self-start" onClick={() => setShowFallback(true)}>
-              Tambah model cadangan (opsional)
+              {t('Tambah model cadangan (opsional)')}
             </Button>
           ) : null}
         </>
@@ -123,7 +124,7 @@ function ConnectionCard({
       return null;
     }
     if (preset.needsApiKey && !draft.apiKey && !savedKeyUsable) {
-      setError('API key wajib diisi');
+      setError(t('API key wajib diisi'));
       return null;
     }
     return parsed.data;
@@ -148,7 +149,7 @@ function ConnectionCard({
           }}
         >
           <div className="grid gap-2">
-            <Label htmlFor={`preset-${role}`}>Penyedia</Label>
+            <Label htmlFor={`preset-${role}`}>{t('Penyedia')}</Label>
             <select
               id={`preset-${role}`}
               className={selectClass}
@@ -161,16 +162,16 @@ function ConnectionCard({
             >
               {llmPresetIds.map((id) => (
                 <option key={id} value={id}>
-                  {llmPresets[id].label}
+                  {t(llmPresets[id].label)}
                 </option>
               ))}
             </select>
-            {preset.hint ? <p className="text-xs text-muted-foreground">{preset.hint}</p> : null}
+            {preset.hint ? <p className="text-xs text-muted-foreground">{t(preset.hint)}</p> : null}
           </div>
 
           <FormField
             id={`url-${role}`}
-            label="URL API"
+            label={t('URL API')}
             type="url"
             placeholder="https://…/v1"
             value={draft.baseUrl}
@@ -178,21 +179,21 @@ function ConnectionCard({
           />
 
           <div className="grid gap-2">
-            <Label htmlFor={`key-${role}`}>API key{preset.needsApiKey ? '' : ' (opsional)'}</Label>
+            <Label htmlFor={`key-${role}`}>{preset.needsApiKey ? t('API key') : t('API key (opsional)')}</Label>
             <Input
               id={`key-${role}`}
               type="password"
               autoComplete="off"
               placeholder={
                 savedKeyUsable
-                  ? `Tersimpan (…${current?.apiKeyHint ?? ''}). Kosongkan bila tidak diganti.`
-                  : 'Tempel API key'
+                  ? t('Tersimpan (…{hint}). Kosongkan bila tidak diganti.', { hint: current?.apiKeyHint ?? '' })
+                  : t('Tempel API key')
               }
               value={draft.apiKey}
               onChange={(e) => update({ apiKey: e.target.value })}
             />
             <p className="text-xs text-muted-foreground">
-              Disimpan terenkripsi dan tidak pernah ditampilkan lagi.
+              {t('Disimpan terenkripsi dan tidak pernah ditampilkan lagi.')}
               {preset.keyUrl ? (
                 <>
                   {' '}
@@ -202,7 +203,7 @@ function ConnectionCard({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 underline"
                   >
-                    Buat key di {preset.label} <ExternalLink className="size-3" />
+                    {t('Buat key di {penyedia}', { penyedia: preset.label })} <ExternalLink className="size-3" />
                   </a>
                 </>
               ) : null}
@@ -210,24 +211,24 @@ function ConnectionCard({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor={`model-${role}`}>Model</Label>
+            <Label htmlFor={`model-${role}`}>{t('Model')}</Label>
             <div className="flex gap-2">
               <Input
                 id={`model-${role}`}
                 list={modelListId}
-                placeholder="Ketik atau pilih dari daftar"
+                placeholder={t('Ketik atau pilih dari daftar')}
                 value={draft.model}
                 onChange={(e) => update({ model: e.target.value })}
               />
               <Button
                 type="button"
                 variant="outline"
-                aria-label="Muat daftar model"
+                aria-label={t('Muat daftar model')}
                 disabled={models.isPending || !draft.baseUrl}
                 onClick={() => models.mutate(probeBody())}
               >
                 {models.isPending ? <Loader2 className="animate-spin" /> : <ListRestart />}
-                <span className="hidden sm:inline">Muat daftar</span>
+                <span className="hidden sm:inline">{t('Muat daftar')}</span>
               </Button>
             </div>
             <datalist id={modelListId}>
@@ -237,7 +238,7 @@ function ConnectionCard({
             </datalist>
             {models.data ? (
               <p className="text-xs text-muted-foreground">
-                {models.data.models.length} model tersedia. Ketik untuk mencari.
+                {t('{jumlah} model tersedia. Ketik untuk mencari.', { jumlah: models.data.models.length })}
               </p>
             ) : null}
           </div>
@@ -250,17 +251,17 @@ function ConnectionCard({
               onChange={(e) => update({ vision: e.target.checked })}
             />
             <span className="grid gap-0.5">
-              <span className="font-medium">Model ini bisa membaca gambar</span>
+              <span className="font-medium">{t('Model ini bisa membaca gambar')}</span>
               <span className="text-xs text-muted-foreground">
-                Gambar dari pelanggan ikut dikirim ke model (maks. 2 terbaru per jawaban), mis. untuk menjawab "yang ini
-                ada?". Aktifkan hanya untuk model yang mendukung gambar; menambah pemakaian token. Bila model menolak,
-                AI tetap menjawab tanpa gambar.
+                {t(
+                  'Gambar dari pelanggan ikut dikirim ke model (maks. 2 terbaru per jawaban), mis. untuk menjawab "yang ini ada?". Aktifkan hanya untuk model yang mendukung gambar; menambah pemakaian token. Bila model menolak, AI tetap menjawab tanpa gambar.',
+                )}
               </span>
             </span>
           </label>
 
           {test.data ? (
-            <ul className="grid gap-2 rounded-lg border p-3 text-sm" aria-label="Hasil uji koneksi">
+            <ul className="grid gap-2 rounded-lg border p-3 text-sm" aria-label={t('Hasil uji koneksi')}>
               {test.data.steps.map((s) => (
                 <li key={s.id} className="flex gap-2">
                   {s.ok ? (
@@ -270,11 +271,11 @@ function ConnectionCard({
                   )}
                   <div>
                     <p className="font-medium">
-                      {s.label}
+                      {t(s.label)}
                       {s.latencyMs !== null ? (
                         <span className="font-normal text-muted-foreground">
                           {' '}
-                          · {(s.latencyMs / 1000).toFixed(1)} dtk
+                          · {t('{detik} dtk', { detik: (s.latencyMs / 1000).toFixed(1) })}
                         </span>
                       ) : null}
                     </p>
@@ -299,14 +300,14 @@ function ConnectionCard({
                   variant="ghost"
                   className="text-destructive"
                   disabled={remove.isPending}
-                  onClick={() => window.confirm('Hapus model cadangan?') && remove.mutate()}
+                  onClick={() => window.confirm(t('Hapus model cadangan?')) && remove.mutate()}
                 >
-                  <Trash2 /> Hapus
+                  <Trash2 /> {t('Hapus')}
                 </Button>
               ) : null}
               {onCancel ? (
                 <Button type="button" variant="ghost" onClick={onCancel}>
-                  Batal
+                  {t('Batal')}
                 </Button>
               ) : null}
             </div>
@@ -317,10 +318,10 @@ function ConnectionCard({
                 disabled={test.isPending}
                 onClick={() => validate() && test.mutate(probeBody())}
               >
-                {test.isPending ? <Loader2 className="animate-spin" /> : <Zap />} Uji koneksi
+                {test.isPending ? <Loader2 className="animate-spin" /> : <Zap />} {t('Uji koneksi')}
               </Button>
               <Button type="submit" disabled={save.isPending}>
-                {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Simpan
+                {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} {t('Simpan')}
               </Button>
             </div>
           </div>

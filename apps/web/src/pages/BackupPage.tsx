@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useBackupStatus, useCancelRestore, useRestartToRestore, useStageRestore } from '@/lib/backup';
 
@@ -28,8 +29,8 @@ export function BackupPage() {
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4 px-4 py-6">
       <PageHeader
-        title="Backup & pulihkan"
-        description="Simpan salinan data di tempat lain, dan pulihkan bila perlu."
+        title={t('Backup & pulihkan')}
+        description={t('Simpan salinan data di tempat lain, dan pulihkan bila perlu.')}
       />
       <DownloadCard />
       {status.isPending ? (
@@ -51,10 +52,11 @@ function DownloadCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Unduh backup</CardTitle>
+        <CardTitle className="text-base">{t('Unduh backup')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Berisi produk, percakapan, kontak, pengaturan, dan kunci enkripsi API key. Simpan di tempat aman (mis. Google
-          Drive pribadi), jangan dibagikan.
+          {t(
+            'Berisi produk, percakapan, kontak, pengaturan, dan kunci enkripsi API key. Simpan di tempat aman (mis. Google Drive pribadi), jangan dibagikan.',
+          )}
         </p>
       </CardHeader>
       <CardContent className="grid gap-3">
@@ -66,16 +68,17 @@ function DownloadCard() {
             onChange={(e) => setWithWhatsapp(e.target.checked)}
           />
           <span className="grid gap-0.5">
-            <span className="font-medium">Sertakan sesi WhatsApp</span>
+            <span className="font-medium">{t('Sertakan sesi WhatsApp')}</span>
             <span className="text-xs text-muted-foreground">
-              Setelah dipulihkan, nomor tidak perlu ditautkan ulang lewat QR. Siapa pun yang memegang file ini bisa
-              memakai sesi itu, jadi jaga lebih ketat.
+              {t(
+                'Setelah dipulihkan, nomor tidak perlu ditautkan ulang lewat QR. Siapa pun yang memegang file ini bisa memakai sesi itu, jadi jaga lebih ketat.',
+              )}
             </span>
           </span>
         </label>
         <Button asChild className="justify-self-start">
           <a href={`/api/backup/download${withWhatsapp ? '?wa=1' : ''}`} download>
-            <Download /> Unduh backup
+            <Download /> {t('Unduh backup')}
           </a>
         </Button>
       </CardContent>
@@ -88,10 +91,11 @@ function RestoreCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Pulihkan dari backup</CardTitle>
+        <CardTitle className="text-base">{t('Pulihkan dari backup')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          File diperiksa dulu. Data baru diganti saat server dimulai ulang, dan data sekarang tetap disimpan sebagai
-          salinan.
+          {t(
+            'File diperiksa dulu. Data baru diganti saat server dimulai ulang, dan data sekarang tetap disimpan sebagai salinan.',
+          )}
         </p>
       </CardHeader>
       <CardContent>
@@ -101,7 +105,7 @@ function RestoreCard() {
           ) : (
             <Upload className="size-5 text-muted-foreground" />
           )}
-          {stage.isPending ? 'Memeriksa backup…' : 'Ketuk untuk memilih file backup (.zip)'}
+          {stage.isPending ? t('Memeriksa backup…') : t('Ketuk untuk memilih file backup (.zip)')}
           <input
             type="file"
             accept=".zip,application/zip"
@@ -126,33 +130,41 @@ function PendingCard({ summary }: { summary: BackupSummary }) {
     <Card className="border-amber-500/60">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <AlertTriangle className="size-4 text-amber-500" /> Pemulihan siap diterapkan
+          <AlertTriangle className="size-4 text-amber-500" /> {t('Pemulihan siap diterapkan')}
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3 text-sm">
         <ul className="grid gap-1 text-muted-foreground">
           <li>
-            Backup tanggal {dateTime(summary.createdAt)} (HaiChat {summary.appVersion})
+            {t('Backup tanggal {tanggal} (HaiChat {versi})', {
+              tanggal: dateTime(summary.createdAt),
+              versi: summary.appVersion,
+            })}
           </li>
           <li>
-            {summary.includesWhatsapp ? 'Termasuk sesi WhatsApp' : 'Tanpa sesi WhatsApp (sesi sekarang tetap dipakai)'}
+            {summary.includesWhatsapp
+              ? t('Termasuk sesi WhatsApp')
+              : t('Tanpa sesi WhatsApp (sesi sekarang tetap dipakai)')}
           </li>
-          {!summary.includesSecretKey ? <li>Tanpa kunci enkripsi: API key model AI perlu diisi ulang.</li> : null}
+          {!summary.includesSecretKey ? (
+            <li>{t('Tanpa kunci enkripsi: API key model AI perlu diisi ulang.')}</li>
+          ) : null}
         </ul>
         <p>
-          Server akan berhenti sebentar lalu menyala lagi. Chat yang masuk selama itu tetap diterima WhatsApp dan
-          dijawab setelah server menyala.
+          {t(
+            'Server akan berhenti sebentar lalu menyala lagi. Chat yang masuk selama itu tetap diterima WhatsApp dan dijawab setelah server menyala.',
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
-            onClick={() => window.confirm('Ganti data sekarang dengan isi backup ini?') && restart.mutate()}
+            onClick={() => window.confirm(t('Ganti data sekarang dengan isi backup ini?')) && restart.mutate()}
             disabled={restart.isPending}
           >
             {restart.isPending ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-            {restart.isPending ? 'Menunggu server menyala…' : 'Mulai ulang & pulihkan'}
+            {restart.isPending ? t('Menunggu server menyala…') : t('Mulai ulang & pulihkan')}
           </Button>
           <Button variant="ghost" onClick={() => cancel.mutate()} disabled={restart.isPending || cancel.isPending}>
-            Batalkan
+            {t('Batalkan')}
           </Button>
         </div>
       </CardContent>
@@ -164,15 +176,16 @@ function StoredCard({ stored }: { stored: { name: string; size: number | null; c
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Salinan otomatis di server</CardTitle>
+        <CardTitle className="text-base">{t('Salinan otomatis di server')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Dibuat sebelum pembaruan database dan sebelum pemulihan, di folder <code>backups</code> pada data HaiChat. Ini
-          tidak menggantikan backup di tempat lain.
+          {t(
+            'Dibuat sebelum pembaruan database dan sebelum pemulihan, di folder backups pada data HaiChat. Ini tidak menggantikan backup di tempat lain.',
+          )}
         </p>
       </CardHeader>
       <CardContent>
         {stored.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada.</p>
+          <p className="text-sm text-muted-foreground">{t('Belum ada.')}</p>
         ) : (
           <ul className="grid gap-1 text-sm">
             {stored.map((s) => (

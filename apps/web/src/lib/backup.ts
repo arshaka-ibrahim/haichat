@@ -2,6 +2,7 @@ import { backupStatusSchema, backupSummarySchema, healthResponseSchema } from '@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 
 const statusKey = ['backup', 'status'] as const;
@@ -20,7 +21,7 @@ export function useStageRestore() {
         file: new Blob([file], { type: 'application/zip' }),
       }),
     onSuccess: async () => {
-      toast.success('Backup diperiksa dan siap dipulihkan');
+      toast.success(t('Backup diperiksa dan siap dipulihkan'));
       await qc.invalidateQueries({ queryKey: statusKey });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -32,7 +33,7 @@ export function useCancelRestore() {
   return useMutation({
     mutationFn: () => api('/api/backup/restore', z.object({ ok: z.boolean() }), { method: 'DELETE' }),
     onSuccess: async () => {
-      toast.success('Pemulihan dibatalkan');
+      toast.success(t('Pemulihan dibatalkan'));
       await qc.invalidateQueries({ queryKey: statusKey });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -54,7 +55,7 @@ export function useRestartToRestore() {
           await new Promise((r) => setTimeout(r, 2000));
         }
       }
-      throw new Error('Server belum menyala lagi. Pastikan server dijalankan ulang (di Docker otomatis).');
+      throw new Error(t('Server belum menyala lagi. Pastikan server dijalankan ulang (di Docker otomatis).'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });

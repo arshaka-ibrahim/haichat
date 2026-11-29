@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { usePersonaState, usePromptPreview, useRestorePersona, useSavePersona } from '@/lib/persona';
 import { useSetupStatus } from '@/lib/queries';
@@ -31,7 +32,7 @@ export function PersonaPage() {
   const status = useSetupStatus();
   if (state.isPending || status.isPending) {
     return (
-      <div className="grid place-items-center py-16" role="status" aria-label="Memuat">
+      <div className="grid place-items-center py-16" role="status" aria-label={t('Memuat')}>
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
@@ -115,19 +116,19 @@ function PersonaEditor({
     <form noValidate onSubmit={submit} className="grid gap-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Mulai dari template</CardTitle>
-          <p className="text-sm text-muted-foreground">Isi otomatis sesuai jenis usaha, lalu sesuaikan.</p>
+          <CardTitle className="text-base">{t('Mulai dari template')}</CardTitle>
+          <p className="text-sm text-muted-foreground">{t('Isi otomatis sesuai jenis usaha, lalu sesuaikan.')}</p>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 sm:flex-row">
           <select
-            aria-label="Template persona"
+            aria-label={t('Template persona')}
             className={cn(selectClass, 'flex-1')}
             value={template}
             onChange={(e) => setTemplate(e.target.value as PersonaTemplateId)}
           >
             {personaTemplateIds.map((id) => (
               <option key={id} value={id}>
-                {personaTemplates[id].label}
+                {t(personaTemplates[id].label)}
               </option>
             ))}
           </select>
@@ -135,35 +136,36 @@ function PersonaEditor({
             type="button"
             variant="outline"
             onClick={() => {
-              if (!window.confirm('Ganti semua isian dengan template? Isian yang belum disimpan akan hilang.')) return;
+              if (!window.confirm(t('Ganti semua isian dengan template? Isian yang belum disimpan akan hilang.')))
+                return;
               setPersona({
                 ...personaTemplates[template].persona,
                 businessDescription: persona.businessDescription,
               });
             }}
           >
-            Terapkan template
+            {t('Terapkan template')}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Identitas</CardTitle>
+          <CardTitle className="text-base">{t('Identitas')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <FormField
             id="ai-name"
-            label="Nama AI"
-            hint="Nama yang dipakai AI saat memperkenalkan diri."
+            label={t('Nama AI')}
+            hint={t('Nama yang dipakai AI saat memperkenalkan diri.')}
             placeholder="Sari"
             value={persona.aiName}
             onChange={(e) => set('aiName', e.target.value)}
           />
           <FormField
             id="ai-role"
-            label="Peran"
-            hint="Mis. customer service, admin toko."
+            label={t('Peran')}
+            hint={t('Mis. customer service, admin toko.')}
             placeholder="customer service"
             value={persona.role}
             onChange={(e) => set('role', e.target.value)}
@@ -171,8 +173,10 @@ function PersonaEditor({
           <div className="sm:col-span-2">
             <Field
               htmlFor="biz-desc"
-              label="Tentang usaha"
-              hint="Ceritakan singkat usaha Anda: apa yang dijual, keunggulan, siapa pelanggannya. Jangan tulis harga di sini."
+              label={t('Tentang usaha')}
+              hint={t(
+                'Ceritakan singkat usaha Anda: apa yang dijual, keunggulan, siapa pelanggannya. Jangan tulis harga di sini.',
+              )}
             >
               <Textarea
                 id="biz-desc"
@@ -188,18 +192,18 @@ function PersonaEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Gaya bicara</CardTitle>
+          <CardTitle className="text-base">{t('Gaya bicara')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <FormField
             id="greeting-word"
-            label="Sapaan ke pelanggan"
-            hint="Mis. Kak, Bapak/Ibu, Sis."
+            label={t('Sapaan ke pelanggan')}
+            hint={t('Mis. Kak, Bapak/Ibu, Sis.')}
             placeholder="Kak"
             value={persona.greetingWord}
             onChange={(e) => set('greetingWord', e.target.value)}
           />
-          <Field htmlFor="tone" label="Nada">
+          <Field htmlFor="tone" label={t('Nada')}>
             <select
               id="tone"
               className={selectClass}
@@ -208,12 +212,12 @@ function PersonaEditor({
             >
               {Object.entries(toneLabels).map(([v, l]) => (
                 <option key={v} value={v}>
-                  {l}
+                  {t(l)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field htmlFor="emoji" label="Emoji">
+          <Field htmlFor="emoji" label={t('Emoji')}>
             <select
               id="emoji"
               className={selectClass}
@@ -222,12 +226,12 @@ function PersonaEditor({
             >
               {Object.entries(emojiLabels).map(([v, l]) => (
                 <option key={v} value={v}>
-                  {l}
+                  {t(l)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field htmlFor="length" label="Panjang balasan">
+          <Field htmlFor="length" label={t('Panjang balasan')}>
             <select
               id="length"
               className={selectClass}
@@ -236,7 +240,7 @@ function PersonaEditor({
             >
               {Object.entries(replyLengthLabels).map(([v, l]) => (
                 <option key={v} value={v}>
-                  {l}
+                  {t(l)}
                 </option>
               ))}
             </select>
@@ -246,30 +250,35 @@ function PersonaEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Tugas & batasan</CardTitle>
+          <CardTitle className="text-base">{t('Tugas & batasan')}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Satu poin per baris. Aturan keamanan (tidak mengarang harga, stok, diskon) selalu berlaku dan tidak perlu
-            ditulis.
+            {t(
+              'Satu poin per baris. Aturan keamanan (tidak mengarang harga, stok, diskon) selalu berlaku dan tidak perlu ditulis.',
+            )}
           </p>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <Field htmlFor="tasks" label="Tugas AI" hint="Apa saja yang dikerjakan AI.">
+          <Field htmlFor="tasks" label={t('Tugas AI')} hint={t('Apa saja yang dikerjakan AI.')}>
             {textarea('tasks', 'tasks')}
           </Field>
-          <Field htmlFor="allowed" label="Boleh dilakukan" hint="Mis. menawarkan produk lain bila stok habis.">
+          <Field
+            htmlFor="allowed"
+            label={t('Boleh dilakukan')}
+            hint={t('Mis. menawarkan produk lain bila stok habis.')}
+          >
             {textarea('allowed', 'allowed', 3)}
           </Field>
           <Field
             htmlFor="forbidden"
-            label="Tidak boleh dilakukan"
-            hint="Mis. membahas politik, membandingkan toko lain."
+            label={t('Tidak boleh dilakukan')}
+            hint={t('Mis. membahas politik, membandingkan toko lain.')}
           >
             {textarea('forbidden', 'forbidden', 3)}
           </Field>
           <Field
             htmlFor="handoff"
-            label="Kapan diteruskan ke admin"
-            hint="Situasi di mana AI berhenti dan menyerahkan chat ke staf."
+            label={t('Kapan diteruskan ke admin')}
+            hint={t('Situasi di mana AI berhenti dan menyerahkan chat ke staf.')}
           >
             {textarea('handoff', 'handoffWhen')}
           </Field>
@@ -278,10 +287,14 @@ function PersonaEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Pesan baku</CardTitle>
+          <CardTitle className="text-base">{t('Pesan baku')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <Field htmlFor="msg-greeting" label="Sambutan" hint="Dipakai saat pelanggan baru pertama kali chat.">
+          <Field
+            htmlFor="msg-greeting"
+            label={t('Sambutan')}
+            hint={t('Dipakai saat pelanggan baru pertama kali chat.')}
+          >
             <Textarea
               id="msg-greeting"
               rows={2}
@@ -289,7 +302,7 @@ function PersonaEditor({
               onChange={(e) => setMessage('greeting', e.target.value)}
             />
           </Field>
-          <Field htmlFor="msg-handoff" label="Saat diteruskan ke admin">
+          <Field htmlFor="msg-handoff" label={t('Saat diteruskan ke admin')}>
             <Textarea
               id="msg-handoff"
               rows={2}
@@ -297,7 +310,7 @@ function PersonaEditor({
               onChange={(e) => setMessage('handedOff', e.target.value)}
             />
           </Field>
-          <Field htmlFor="msg-hours" label="Di luar jam kerja" hint="Jam kerja diatur di menu terpisah (segera).">
+          <Field htmlFor="msg-hours" label={t('Di luar jam kerja')} hint={t('Jam kerja diatur di menu Info toko.')}>
             <Textarea
               id="msg-hours"
               rows={2}
@@ -310,16 +323,18 @@ function PersonaEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Contoh percakapan</CardTitle>
+          <CardTitle className="text-base">{t('Contoh percakapan')}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Contoh gaya balasan yang Anda inginkan. AI meniru gayanya, bukan angkanya: harga tetap diambil dari data.
+            {t(
+              'Contoh gaya balasan yang Anda inginkan. AI meniru gayanya, bukan angkanya: harga tetap diambil dari data.',
+            )}
           </p>
         </CardHeader>
         <CardContent className="grid gap-3">
           {persona.examples.map((ex, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: contoh tidak punya id; urutan = identitas.
             <div key={i} className="grid gap-2 rounded-lg border p-3">
-              <Field htmlFor={`ex-c-${i}`} label="Pelanggan">
+              <Field htmlFor={`ex-c-${i}`} label={t('Pelanggan')}>
                 <Textarea
                   id={`ex-c-${i}`}
                   rows={2}
@@ -356,7 +371,7 @@ function PersonaEditor({
                   )
                 }
               >
-                <Trash2 /> Hapus contoh
+                <Trash2 /> {t('Hapus contoh')}
               </Button>
             </div>
           ))}
@@ -367,7 +382,7 @@ function PersonaEditor({
               className="justify-self-start"
               onClick={() => set('examples', [...persona.examples, { customer: '', ai: '' }])}
             >
-              <Plus /> Tambah contoh
+              <Plus /> {t('Tambah contoh')}
             </Button>
           ) : null}
         </CardContent>
@@ -376,7 +391,7 @@ function PersonaEditor({
       {preview.data ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Pratinjau instruksi untuk AI</CardTitle>
+            <CardTitle className="text-base">{t('Pratinjau instruksi untuk AI')}</CardTitle>
           </CardHeader>
           <CardContent>
             <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-xs">
@@ -389,7 +404,7 @@ function PersonaEditor({
       {state.history.length > 0 ? (
         <details className="rounded-xl border bg-card p-4 text-sm">
           <summary className="flex cursor-pointer items-center gap-2 font-medium">
-            <History className="size-4" /> Riwayat versi ({state.history.length})
+            <History className="size-4" /> {t('Riwayat versi ({jumlah})', { jumlah: state.history.length })}
           </summary>
           <ul className="mt-3 grid gap-2">
             {state.history.map((h, i) => (
@@ -398,7 +413,7 @@ function PersonaEditor({
                   {new Date(h.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
                   {h.aiName}
                   {h.createdBy ? ` · ${h.createdBy}` : ''}
-                  {i === 0 ? ' (dipakai)' : ''}
+                  {i === 0 ? ` (${t('dipakai')})` : ''}
                 </span>
                 {i > 0 ? (
                   <Button
@@ -406,11 +421,11 @@ function PersonaEditor({
                     variant="ghost"
                     disabled={restore.isPending}
                     onClick={() =>
-                      window.confirm('Pulihkan versi ini? Isian yang belum disimpan akan hilang.') &&
+                      window.confirm(t('Pulihkan versi ini? Isian yang belum disimpan akan hilang.')) &&
                       restore.mutate(h.id)
                     }
                   >
-                    Pulihkan
+                    {t('Pulihkan')}
                   </Button>
                 ) : null}
               </li>
@@ -427,12 +442,12 @@ function PersonaEditor({
 
       <div className="sticky bottom-16 flex items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-sm md:bottom-4">
         <Button type="button" variant="ghost" disabled={preview.isPending} onClick={() => preview.mutate(persona)}>
-          {preview.isPending ? <Loader2 className="animate-spin" /> : <Eye />} Pratinjau
+          {preview.isPending ? <Loader2 className="animate-spin" /> : <Eye />} {t('Pratinjau')}
         </Button>
         <div className="flex items-center gap-2">
-          {dirty ? <span className="hidden text-xs text-muted-foreground sm:inline">Belum disimpan</span> : null}
+          {dirty ? <span className="hidden text-xs text-muted-foreground sm:inline">{t('Belum disimpan')}</span> : null}
           <Button type="submit" disabled={save.isPending || !dirty}>
-            {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Simpan
+            {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} {t('Simpan')}
           </Button>
         </div>
       </div>
@@ -441,27 +456,27 @@ function PersonaEditor({
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6">
-      <PageHeader title="Persona AI" description="Atur cara AI berbicara, lalu langsung coba hasilnya." />
+      <PageHeader title={t('Persona AI')} description={t('Atur cara AI berbicara, lalu langsung coba hasilnya.')} />
 
       {/* HP: tab formulir / coba. Desktop: berdampingan. */}
-      <div role="tablist" aria-label="Tampilan" className="grid grid-cols-2 rounded-lg border p-1 lg:hidden">
-        {(['form', 'coba'] as const).map((t) => (
+      <div role="tablist" aria-label={t('Tampilan')} className="grid grid-cols-2 rounded-lg border p-1 lg:hidden">
+        {(['form', 'coba'] as const).map((mode) => (
           <button
-            key={t}
+            key={mode}
             type="button"
             role="tab"
-            aria-selected={tab === t}
+            aria-selected={tab === mode}
             className={cn(
               'flex min-h-11 items-center justify-center gap-2 rounded-md text-sm',
-              tab === t ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground',
+              tab === mode ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground',
             )}
-            onClick={() => setTab(t)}
+            onClick={() => setTab(mode)}
           >
-            {t === 'form' ? (
-              'Formulir'
+            {mode === 'form' ? (
+              t('Formulir')
             ) : (
               <>
-                <MessageSquare className="size-4" /> Coba
+                <MessageSquare className="size-4" /> {t('Coba')}
               </>
             )}
           </button>

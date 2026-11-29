@@ -9,7 +9,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
   - Sudah diterjemahkan: menu, halaman masuk, wizard, status server, dan pesan galat umum dari server serta validasi.
   - Bagian 2: beranda, inbox (daftar, chat, simulasi, aktivitas AI), kontak, balasan cepat, dan notifikasi.
   - Bagian 3a: produk, varian, impor, kategori & kolom tambahan, dan pesanan.
-  - Halaman lain menyusul. Teks yang belum diterjemahkan tetap tampil dalam bahasa Indonesia.
+  - Bagian 3b: persona & playground, info toko, model AI, WhatsApp, analitik, dan backup. Satuan waktu, nama preset penyedia, dan pesan galat model AI ikut diterjemahkan.
+  - Teks yang belum diterjemahkan, dan data yang ditulis server (mis. alasan chat diserahkan ke staf), tetap tampil dalam bahasa Indonesia.
 - Data pemesan (nama, nomor HP, alamat, catatan) bisa diubah di detail pesanan selama belum dikirim atau dibatalkan.
 - Ikon aplikasi PNG (192, 512, maskable, dan apple-touch-icon) untuk Android dan iOS yang belum menerima ikon SVG.
 - Pesanan bagian 2: AI mencatat pesanan dari chat lewat tool keranjang dan `pesanan_buat` (hanya saat modul pesanan aktif).

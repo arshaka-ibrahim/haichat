@@ -35,16 +35,24 @@ export const analyticsSchema = z.object({
 export type Analytics = z.infer<typeof analyticsSchema>;
 
 /** "1 mnt 5 dtk", "45 dtk", "2 jam 3 mnt". */
-export function formatDuration(sec: number | null): string {
+export interface DurationUnits {
+  sec: string;
+  min: string;
+  hour: string;
+}
+
+const idUnits: DurationUnits = { sec: 'dtk', min: 'mnt', hour: 'jam' };
+
+export function formatDuration(sec: number | null, units: DurationUnits = idUnits): string {
   if (sec === null) return '–';
   const s = Math.round(sec);
-  if (s < 60) return `${s} dtk`;
+  if (s < 60) return `${s} ${units.sec}`;
   if (s < 3600) {
     const m = Math.floor(s / 60);
     const r = s % 60;
-    return r ? `${m} mnt ${r} dtk` : `${m} mnt`;
+    return r ? `${m} ${units.min} ${r} ${units.sec}` : `${m} ${units.min}`;
   }
   const h = Math.floor(s / 3600);
   const m = Math.round((s % 3600) / 60);
-  return m ? `${h} jam ${m} mnt` : `${h} jam`;
+  return m ? `${h} ${units.hour} ${m} ${units.min}` : `${h} ${units.hour}`;
 }
