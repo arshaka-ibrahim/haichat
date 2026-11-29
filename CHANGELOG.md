@@ -4,6 +4,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Panduan pengguna di `docs/panduan`: pemasangan, langkah pertama, produk, persona & info toko, inbox, operasional, dan
+  tanya jawab. README diperbarui ke status alfa dengan daftar fitur yang sudah ada.
 - Gambar dari pelanggan tampil di inbox:
   - Gambar dan keterangannya terlihat, dan bisa diketuk untuk ukuran penuh.
   - Gambar diunduh dari WhatsApp saat pesan diproses dan disimpan di `DATA_DIR/media` dengan nama acak. Hanya bisa dibuka staf yang login.
