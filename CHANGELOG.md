@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Notifikasi selama panel terbuka: bunyi, notifikasi di layar (bila diizinkan di perangkat itu), dan penghitung di
+  judul tab. Muncul saat AI menyerahkan chat, chat menunggu terlalu lama, atau pelanggan menulis di chat yang dipegang
+  staf (hanya untuk staf pemegangnya). Isi chat tidak ditampilkan di notifikasi. Bila tab sedang dilihat, muncul
+  sebagai pesan singkat dengan tombol Buka. Halaman Notifikasi untuk mengaturnya.
+- Pengingat chat menunggu staf (bawaan 10 menit, 0 = mati): semua staf diingatkan sekali per masa tunggu, dan bila
+  diisi, pelanggan menerima satu pesan tunggu. Migrasi `0008_pengingat_menunggu`.
 - Balasan cepat: pemilik & admin mengatur teks siap pakai dengan pintasan (menu Balasan cepat). Di inbox, ketik `/`
   atau tekan tombol petir untuk memilih; `{nama}` diganti nama pelanggan. Bisa dengan papan ketik (panah, Enter, Esc).
 - Kontak: halaman Kontak (cari nama/nomor/catatan, saring per label) dan panel Info kontak di chat (lembar bawah di

@@ -12,6 +12,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { api, errorMessage } from './api';
+import { handleAlert } from './notifications';
 
 export const inboxKeys = {
   all: ['inbox'] as const,
@@ -146,8 +147,11 @@ export function activityText(a: AiActivityEvent): string {
 
 // ---------- Koneksi realtime ----------
 
-/** WebSocket inbox: memperbarui cache saat ada pesan/percakapan baru. Sambung ulang otomatis bila terputus. */
-export function useRealtime() {
+/**
+ * WebSocket inbox: memperbarui cache saat ada pesan/percakapan baru dan memunculkan notifikasi.
+ * Sambung ulang otomatis bila terputus.
+ */
+export function useRealtime(userId: number) {
   const qc = useQueryClient();
   useEffect(() => {
     let ws: WebSocket | null = null;
@@ -174,6 +178,8 @@ export function useRealtime() {
         } else if (e.type === 'conversation') {
           qc.setQueryData<ConversationSummary>(inboxKeys.conversation(e.conversation.id), e.conversation);
           void qc.invalidateQueries({ queryKey: ['inbox', 'list'] });
+        } else if (e.type === 'alert') {
+          handleAlert(e.kind, e.conversation, userId);
         } else {
           setActivity(e.conversationId, e.activity);
           const t = clearTimers.get(e.conversationId);
@@ -200,5 +206,5 @@ export function useRealtime() {
       for (const t of clearTimers.values()) clearTimeout(t);
       ws?.close();
     };
-  }, [qc]);
+  }, [qc, userId]);
 }

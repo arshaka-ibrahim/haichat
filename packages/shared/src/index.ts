@@ -4,6 +4,7 @@ export * from './health';
 export * from './inbox';
 export * from './llm';
 export * from './money';
+export * from './notifications';
 export * from './persona';
 export * from './product-import';
 export * from './products';

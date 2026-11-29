@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, conversations, messages } from '../db/schema.js';
 import type { ModeState } from '../domain/conversation-mode.js';
@@ -156,7 +156,11 @@ export function recentMessages({ db }: Db, conversationId: number, limit: number
     .reverse();
 }
 
-export function saveMode({ db }: Db, conversationId: number, state: ModeState): ConversationRow {
+export function saveMode(
+  { db }: Db,
+  conversationId: number,
+  state: ModeState & Partial<Pick<ConversationRow, 'waitingSince' | 'remindedAt'>>,
+): ConversationRow {
   return db
     .update(conversations)
     .set({ ...state, updatedAt: now() })
@@ -167,6 +171,26 @@ export function saveMode({ db }: Db, conversationId: number, state: ModeState): 
 
 export function clearUnread({ db }: Db, conversationId: number) {
   db.update(conversations).set({ unreadCount: 0 }).where(eq(conversations.id, conversationId)).run();
+}
+
+/** Chat yang menunggu staf sejak `cutoff` atau lebih lama dan belum diingatkan. */
+export function overdueWaiting({ db }: Db, cutoff: string): number[] {
+  return db
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.mode, 'MENUNGGU_STAF'),
+        lte(conversations.waitingSince, cutoff),
+        isNull(conversations.remindedAt),
+      ),
+    )
+    .all()
+    .map((r) => r.id);
+}
+
+export function markReminded({ db }: Db, conversationId: number, at: string) {
+  db.update(conversations).set({ remindedAt: at }).where(eq(conversations.id, conversationId)).run();
 }
 
 /** Percakapan mode AI yang masih punya pesan belum terjawab (dipakai saat server mulai ulang). */

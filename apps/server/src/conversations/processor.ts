@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto';
+import { defaultNotificationSettings } from '@haichat/shared';
 import type { ChannelAdapter, InboundMessage } from '../channel/types.js';
 import type { Db } from '../db/client.js';
 import { aiMayReply, type ModeEvent, newOutgoingMessageId, nextMode } from '../domain/conversation-mode.js';
 import type { EngineResult } from '../domain/respond.js';
 import type { ChatMessage } from '../llm/types.js';
 import type { AiActivity, EventBus } from '../realtime/events.js';
+import { getSetting } from '../settings.js';
 import {
   type ConversationRow,
   chatIdOf,
@@ -17,6 +19,8 @@ import {
   type MessageRow,
   markAllHandled,
   markHandled,
+  markReminded,
+  overdueWaiting,
   recentMessages,
   saveMode,
   setMessageStatus,
@@ -123,6 +127,27 @@ export class ConversationProcessor {
     events.emit('message', row);
     events.emit('conversation', getConversation(db, conv.id) as ConversationRow);
     if (aiMayReply(conv.mode)) this.schedule(conv.id);
+    // JEDA = pemilik membalas dari HP, jadi tidak perlu membunyikan panel.
+    else if (conv.mode !== 'JEDA') events.emit('alert', { kind: 'customer', conversationId: conv.id });
+  }
+
+  // ---------- Pengingat ----------
+
+  /**
+   * Chat yang menunggu staf melewati batas waktu: staf diingatkan sekali per masa tunggu, dan bila diatur,
+   * pelanggan menerima satu pesan tunggu. Dipanggil berkala oleh server.
+   */
+  async remindWaiting(now = new Date()) {
+    if (this.stopped) return;
+    const { db, events } = this.opts;
+    const s = getSetting(db, 'notifications') ?? defaultNotificationSettings;
+    if (s.waitingReminderMinutes <= 0) return;
+    const cutoff = new Date(now.getTime() - s.waitingReminderMinutes * 60_000).toISOString();
+    for (const id of overdueWaiting(db, cutoff)) {
+      markReminded(db, id, now.toISOString());
+      events.emit('alert', { kind: 'waiting', conversationId: id });
+      if (s.waitingMessage) await this.send(id, 'system', s.waitingMessage);
+    }
   }
 
   // ---------- Aksi staf ----------
@@ -306,8 +331,16 @@ export class ConversationProcessor {
       { mode: conv.mode, assignedUserId: conv.assignedUserId, handoffReason: conv.handoffReason },
       event,
     );
-    const updated = saveMode(this.opts.db, conv.id, next);
+    const entersWaiting = next.mode === 'MENUNGGU_STAF' && conv.mode !== 'MENUNGGU_STAF';
+    const waiting =
+      next.mode !== 'MENUNGGU_STAF'
+        ? { waitingSince: null, remindedAt: null }
+        : entersWaiting
+          ? { waitingSince: new Date().toISOString(), remindedAt: null }
+          : {};
+    const updated = saveMode(this.opts.db, conv.id, { ...next, ...waiting });
     this.opts.events.emit('conversation', updated);
+    if (entersWaiting) this.opts.events.emit('alert', { kind: 'handoff', conversationId: conv.id });
     return updated;
   }
 

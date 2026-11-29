@@ -7,6 +7,7 @@ import { users } from '../src/db/schema.js';
 import type { EngineResult } from '../src/domain/respond.js';
 import type { ChatMessage } from '../src/llm/types.js';
 import { type AiActivity, EventBus } from '../src/realtime/events.js';
+import { setSetting } from '../src/settings.js';
 
 const CHAT = '6281200000001@s.whatsapp.net';
 
@@ -278,5 +279,91 @@ describe('pemroses percakapan', () => {
     await processor.handleInbound(inbound('halo'));
     await processor.idle();
     expect(stages).toEqual(['membaca', 'menulis', 'mengirim', 'mengirim', 'selesai']);
+  });
+});
+
+describe('notifikasi & pengingat menunggu staf', () => {
+  const handoff = async (): Promise<EngineResult> => ({
+    outcome: 'handoff',
+    reply: 'Saya teruskan ke admin ya.',
+    reason: 'komplain',
+    trace: [],
+    attempts: [],
+    usage: null,
+    model: 'tiruan',
+  });
+  const minutesLater = (m: number) => new Date(Date.now() + m * 60_000);
+
+  async function waitingChat() {
+    generate = handoff;
+    await processor.handleInbound(inbound('barang rusak'));
+    await processor.idle();
+    return conv().id;
+  }
+
+  it('memancarkan alert saat diserahkan dan saat pelanggan menulis di chat yang dipegang manusia', async () => {
+    const alerts: string[] = [];
+    events.on('alert', (a) => alerts.push(a.kind));
+    const id = await waitingChat();
+    expect(alerts).toEqual(['handoff']);
+    expect(getConversation(db, id)?.waitingSince).not.toBeNull();
+
+    await processor.handleInbound(inbound('halo?'));
+    expect(alerts).toEqual(['handoff', 'customer']);
+
+    // Chat mode AI tidak memancarkan alert untuk pesan pelanggan.
+    processor.returnToAi(id, { ignorePending: true });
+    expect(getConversation(db, id)?.waitingSince).toBeNull();
+    generate = async () => reply('oke');
+    await processor.handleInbound(inbound('tanya lagi'));
+    await processor.idle();
+    expect(alerts).toEqual(['handoff', 'customer']);
+  });
+
+  it('pengingat berbunyi sekali per masa tunggu, dengan pesan tunggu bila diatur', async () => {
+    setSetting(db, 'notifications', {
+      waitingReminderMinutes: 10,
+      waitingMessage: 'Mohon maaf menunggu, admin segera membalas.',
+    });
+    const alerts: string[] = [];
+    events.on('alert', (a) => alerts.push(a.kind));
+    const id = await waitingChat();
+
+    await processor.remindWaiting(minutesLater(5));
+    expect(alerts).toEqual(['handoff']);
+
+    await processor.remindWaiting(minutesLater(11));
+    await processor.remindWaiting(minutesLater(30));
+    expect(alerts).toEqual(['handoff', 'waiting']);
+    expect(adapter.sent.map((s) => s.text)).toEqual([
+      'Saya teruskan ke admin ya.',
+      'Mohon maaf menunggu, admin segera membalas.',
+    ]);
+    // Pesan tunggu bukan balasan staf: pesan pelanggan tetap menunggu dijawab.
+    expect(unhandledInbound(db, id)).toHaveLength(0);
+    await processor.handleInbound(inbound('ditunggu ya'));
+    expect(unhandledInbound(db, id)).toHaveLength(1);
+
+    // Diambil staf lalu diserahkan lagi: masa tunggu baru, pengingat bisa berbunyi lagi.
+    processor.takeOver(id, 3);
+    processor.returnToAi(id, { ignorePending: true });
+    await processor.handleInbound(inbound('barang rusak lagi'));
+    await processor.idle();
+    await processor.remindWaiting(minutesLater(11));
+    expect(alerts.filter((a) => a === 'waiting')).toHaveLength(2);
+  });
+
+  it('pengingat mati bila menit = 0 dan tanpa pesan tunggu tidak mengirim apa pun ke pelanggan', async () => {
+    setSetting(db, 'notifications', { waitingReminderMinutes: 0, waitingMessage: 'x' });
+    const alerts: string[] = [];
+    events.on('alert', (a) => alerts.push(a.kind));
+    await waitingChat();
+    await processor.remindWaiting(minutesLater(60));
+    expect(alerts).toEqual(['handoff']);
+
+    setSetting(db, 'notifications', { waitingReminderMinutes: 5, waitingMessage: '' });
+    await processor.remindWaiting(minutesLater(60));
+    expect(alerts).toEqual(['handoff', 'waiting']);
+    expect(adapter.sent).toHaveLength(1);
   });
 });

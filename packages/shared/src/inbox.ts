@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { alertKindSchema } from './notifications';
 import { traceStepSchema, validationIssueSchema } from './persona';
 
 export const conversationModeSchema = z.enum(['AI', 'MENUNGGU_STAF', 'DITANGANI', 'JEDA']);
@@ -74,6 +75,7 @@ export const realtimeEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('message'), message: inboxMessageSchema }),
   z.object({ type: z.literal('conversation'), conversation: conversationSummarySchema }),
   z.object({ type: z.literal('activity'), conversationId: z.number().int(), activity: aiActivitySchema }),
+  z.object({ type: z.literal('alert'), kind: alertKindSchema, conversation: conversationSummarySchema }),
 ]);
 export type RealtimeEvent = z.infer<typeof realtimeEventSchema>;
 

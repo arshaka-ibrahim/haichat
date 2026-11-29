@@ -121,6 +121,10 @@ export const conversations = sqliteTable(
     /** Staf yang menangani (mode DITANGANI). */
     assignedUserId: integer('assigned_user_id').references(() => users.id, { onDelete: 'set null' }),
     handoffReason: text('handoff_reason'),
+    /** Sejak kapan chat menunggu staf (mode MENUNGGU_STAF), untuk pengingat. */
+    waitingSince: text('waiting_since'),
+    /** Pengingat sudah dikirim untuk masa tunggu ini. */
+    remindedAt: text('reminded_at'),
     lastMessageAt: text('last_message_at'),
     lastInboundAt: text('last_inbound_at'),
     unreadCount: integer('unread_count').notNull().default(0),
