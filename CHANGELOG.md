@@ -92,6 +92,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- WhatsApp yang ditautkan lewat QR dianggap belum tertaut, sehingga tidak tersambung otomatis saat server dinyalakan ulang dan tidak mencoba menyambung lagi saat koneksi putus. Sesi kini dikenali dari data akun yang tertaut.
 - Tes pembaca baris impor tidak lagi bergantung pada memuat seluruh halaman Impor (sempat gagal waktu saat mesin sibuk).
 - Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).
