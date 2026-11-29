@@ -118,6 +118,8 @@ export const llmConnectionInputSchema = z.object({
   baseUrl,
   apiKey: z.string().trim().max(500).optional(),
   model: z.string().trim().min(1, 'Model wajib diisi').max(200),
+  /** Kirim gambar dari pelanggan ke model ini (hanya untuk model yang bisa membaca gambar). */
+  vision: z.boolean().default(false),
 });
 export type LlmConnectionInput = z.infer<typeof llmConnectionInputSchema>;
 
@@ -126,6 +128,7 @@ export const llmConnectionSchema = z.object({
   preset: llmPresetSchema,
   baseUrl: z.string(),
   model: z.string(),
+  vision: z.boolean(),
   hasApiKey: z.boolean(),
   /** 4 karakter terakhir key, untuk dikenali pengguna. */
   apiKeyHint: z.string().nullable(),

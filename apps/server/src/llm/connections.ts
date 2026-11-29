@@ -29,6 +29,7 @@ function toPublic(row: Row, box: SecretBox): LlmConnection {
     preset: row.preset as LlmConnection['preset'],
     baseUrl: row.baseUrl,
     model: row.model,
+    vision: row.vision,
     hasApiKey: !!row.apiKeyEncrypted,
     apiKeyHint: hint,
     updatedAt: row.updatedAt,
@@ -82,6 +83,7 @@ export function saveLlmConnection(d: Db, box: SecretBox, role: LlmRole, input: L
     baseUrl: input.baseUrl,
     apiKeyEncrypted: apiKey ? box.encrypt(apiKey) : null,
     model: input.model,
+    vision: input.vision ?? false,
     updatedAt: new Date().toISOString(),
   };
   d.db.insert(llmConnections).values(row).onConflictDoUpdate({ target: llmConnections.role, set: row }).run();

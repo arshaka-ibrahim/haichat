@@ -7,10 +7,31 @@ export interface ToolCall {
   arguments: string;
 }
 
+/** Bagian pesan pelanggan: teks, atau gambar (hanya dikirim ke model yang diaktifkan membaca gambar). */
+export type ContentPart = { type: 'text'; text: string } | { type: 'image'; mimeType: string; base64: string };
+
 export type ChatMessage =
-  | { role: 'system' | 'user'; content: string }
+  | { role: 'system'; content: string }
+  | { role: 'user'; content: string | ContentPart[] }
   | { role: 'assistant'; content: string | null; toolCalls?: ToolCall[] }
   | { role: 'tool'; toolCallId: string; content: string };
+
+/** Teks dari isi pesan; gambar ditulis sebagai penanda. */
+export function textOf(content: string | ContentPart[] | null): string {
+  if (content === null) return '';
+  if (typeof content === 'string') return content;
+  return content.map((p) => (p.type === 'text' ? p.text : '[gambar]')).join('\n');
+}
+
+/** Ganti gambar dengan penanda teks, untuk model yang tidak membaca gambar. */
+export function withoutImages(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((m) =>
+    m.role === 'user' && typeof m.content !== 'string' ? { ...m, content: textOf(m.content) } : m,
+  );
+}
+
+export const hasImages = (messages: ChatMessage[]) =>
+  messages.some((m) => m.role === 'user' && typeof m.content !== 'string' && m.content.some((p) => p.type === 'image'));
 
 export interface ToolDefinition {
   name: string;

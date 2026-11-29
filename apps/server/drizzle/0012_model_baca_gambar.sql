@@ -1,0 +1,1 @@
+ALTER TABLE `llm_connections` ADD `vision` integer DEFAULT false NOT NULL;

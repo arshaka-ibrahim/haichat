@@ -195,6 +195,16 @@ describe('pemeriksaan file backup', () => {
   });
 });
 
+/** Isi SQL migrasi terakhir. Tes di bawah mengandalkan migrasi terakhir berupa ALTER TABLE ... ADD. */
+function lastMigrationSql(): string {
+  const folder = join(import.meta.dirname, '..', 'drizzle');
+  const journal = JSON.parse(readFileSync(join(folder, 'meta', '_journal.json'), 'utf8'));
+  const sql = readFileSync(join(folder, `${journal.entries.at(-1).tag}.sql`), 'utf8');
+  if (!/ALTER TABLE `\w+` ADD `\w+`/.test(sql))
+    throw new Error('Sesuaikan tes: migrasi terakhir bukan penambahan kolom');
+  return sql;
+}
+
 describe('backup otomatis sebelum pembaruan database', () => {
   it('membuat salinan saat ada migrasi baru, menyimpan 5 terbaru', () => {
     const dir = freshDir();
@@ -202,8 +212,10 @@ describe('backup otomatis sebelum pembaruan database', () => {
     // Tiru versi lama: hapus catatan migrasi terakhir dan kolom yang dibawanya.
     const raw = new Database(join(dir, 'app.db'));
     raw.exec('delete from __drizzle_migrations where rowid = (select max(rowid) from __drizzle_migrations)');
-    // Migrasi terakhir (0011) menambah kolom messages.media_name.
-    raw.exec('alter table messages drop column media_name');
+    // Batalkan kolom yang ditambahkan migrasi terakhir, supaya database tampak seperti versi sebelumnya.
+    for (const [, table, column] of lastMigrationSql().matchAll(/ALTER TABLE `(\w+)` ADD `(\w+)`/g)) {
+      raw.exec(`alter table ${table} drop column ${column}`);
+    }
     raw.close();
 
     const logs: string[] = [];

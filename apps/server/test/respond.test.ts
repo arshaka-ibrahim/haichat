@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectMandatoryHandoff } from '../src/domain/handoff-triggers.js';
 import { humanize, splitBubbles } from '../src/domain/humanizer.js';
 import { respond } from '../src/domain/respond.js';
-import type { ChatRequest, ChatResponse, LlmClient } from '../src/llm/types.js';
+import { type ChatRequest, type ChatResponse, type LlmClient, textOf } from '../src/llm/types.js';
 
 const kaosTool = JSON.stringify({
   produk: [{ nama: 'Kaos Polos Katun Ceria', varian: [{ varian: 'M', harga: 'Rp45.000', stok: 'tersedia (12)' }] }],
@@ -69,7 +69,7 @@ describe('respond', () => {
     // Model menerima umpan balik pemeriksa sebelum menulis ulang.
     const feedback = requests
       .flatMap((q) => q.messages)
-      .find((m) => m.role === 'user' && m.content.includes('PEMERIKSA'));
+      .find((m) => m.role === 'user' && textOf(m.content).includes('PEMERIKSA'));
     expect(feedback).toBeDefined();
   });
 
