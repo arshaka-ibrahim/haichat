@@ -3,16 +3,21 @@
 **CS AI untuk WhatsApp, gratis dan open source.** HaiChat membalas chat pelanggan dengan AI yang menjawab dari
 **data produk Anda sendiri** (bukan karangan), lalu menyerahkan chat ke staf saat perlu. Dipasang di server Anda sendiri.
 
-> Status: **pra-alfa (Fase 0)**. Belum siap dipakai. Rencana: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> Status: **alfa**. Fitur inti sudah berjalan, belum rilis v1.0. Panduan pemakaian: [docs/panduan](docs/panduan/README.md).
 
-## Yang sedang dibangun
+## Fitur
 
-- Kelola produk & varian dengan mudah (tabel ala spreadsheet, impor Excel/CSV).
-- Pilih model AI sendiri: cukup isi URL API dan key (OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Ollama, dan lain-lain).
-- Atur persona AI lewat formulir yang jelas, lengkap dengan contoh dan uji coba langsung.
-- Inbox realtime: lihat apa yang sedang dikerjakan AI, ambil alih chat, kembalikan ke AI tanpa pesan terlewat.
-- Nyaman di HP (bisa dipasang sebagai aplikasi / PWA).
-- Instal dengan satu perintah (satu image Docker).
+- **AI yang tidak mengarang**: harga, stok, info toko, dan FAQ hanya dari data Anda. Balasan yang menyebut harga atau
+  produk di luar data ditolak sebelum terkirim; bila ragu, chat diserahkan ke staf.
+- **Produk & varian**: opsi (ukuran, warna), stok, kolom tambahan per kategori, impor/ekspor Excel & CSV.
+- **Model AI pilihan sendiri**: OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Anthropic, Ollama, LM Studio, atau layanan
+  kompatibel OpenAI lain. Uji koneksi, model cadangan, API key terenkripsi.
+- **Persona lewat formulir** dengan template, riwayat versi, dan playground untuk mencoba.
+- **Inbox realtime**: aktivitas AI terlihat, ambil alih dan kembalikan ke AI tanpa pesan terlewat, balasan cepat `/`,
+  kontak dengan label & catatan, gambar dari pelanggan.
+- **Operasional**: jam kerja, notifikasi & pengingat chat menunggu, analitik (persentase selesai oleh AI, alasan handoff,
+  waktu tanggap, biaya token), backup & pulihkan.
+- Nyaman di HP (PWA), satu image Docker (amd64/arm64), tanpa telemetri.
 
 ## ⚠️ Penting: risiko WhatsApp
 
