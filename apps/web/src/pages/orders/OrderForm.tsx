@@ -5,6 +5,7 @@ import { FormField } from '@/components/FormField';
 import { Area, SaveBar } from '@/components/form-parts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { t } from '@/i18n';
 import { useCreateOrder } from '@/lib/orders';
 import { useProduct, useProducts } from '@/lib/products';
 
@@ -27,7 +28,7 @@ function ProductPicker({ onAdd }: { onAdd: (line: Omit<Line, 'quantity'>) => voi
     return (
       <div className="grid gap-2 rounded-lg border p-2">
         <Button type="button" variant="ghost" className="justify-self-start" onClick={() => setProductId(null)}>
-          <ChevronLeft /> {product.data?.name ?? 'Produk'}
+          <ChevronLeft /> {product.data?.name ?? t('Produk')}
         </Button>
         {product.isPending ? (
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
@@ -49,10 +50,10 @@ function ProductPicker({ onAdd }: { onAdd: (line: Omit<Line, 'quantity'>) => voi
                         setQ('');
                       }}
                     >
-                      <span>{label || 'Standar'}</span>
+                      <span>{label || t('Standar')}</span>
                       <span className="text-muted-foreground tabular-nums">
                         {formatRupiah(v.price)}
-                        {v.stock !== null ? ` · stok ${v.stock}` : ''}
+                        {v.stock !== null ? ` · ${t('stok {jumlah}', { jumlah: v.stock })}` : ''}
                       </span>
                     </button>
                   </li>
@@ -69,9 +70,9 @@ function ProductPicker({ onAdd }: { onAdd: (line: Omit<Line, 'quantity'>) => voi
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          aria-label="Cari produk untuk pesanan"
+          aria-label={t('Cari produk untuk pesanan')}
           className="pl-9"
-          placeholder="Cari produk"
+          placeholder={t('Cari produk')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -87,13 +88,15 @@ function ProductPicker({ onAdd }: { onAdd: (line: Omit<Line, 'quantity'>) => voi
               >
                 <span className="truncate">{p.name}</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">
-                  {p.minPrice === p.maxPrice ? formatRupiah(p.minPrice) : `mulai ${formatRupiah(p.minPrice)}`}
+                  {p.minPrice === p.maxPrice
+                    ? formatRupiah(p.minPrice)
+                    : t('mulai {harga}', { harga: formatRupiah(p.minPrice) })}
                 </span>
               </button>
             </li>
           ))}
           {list.data && list.data.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-muted-foreground">Tidak ada produk aktif yang cocok.</li>
+            <li className="px-3 py-2 text-sm text-muted-foreground">{t('Tidak ada produk aktif yang cocok.')}</li>
           ) : null}
         </ul>
       ) : null}
@@ -154,10 +157,10 @@ export function OrderForm({
       }}
     >
       <div className="grid gap-2">
-        <p className="text-sm font-medium">Produk</p>
+        <p className="text-sm font-medium">{t('Produk')}</p>
         <ProductPicker onAdd={add} />
         {lines.length ? (
-          <ul className="grid gap-2" aria-label="Isi pesanan">
+          <ul className="grid gap-2" aria-label={t('Isi pesanan')}>
             {lines.map((l) => (
               <li key={l.variantId} className="flex items-center gap-2 rounded-lg border p-2 text-sm">
                 <span className="min-w-0 flex-1">
@@ -168,7 +171,7 @@ export function OrderForm({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={`Kurangi ${l.name}`}
+                  aria-label={t('Kurangi {nama}', { nama: l.name })}
                   onClick={() => setQty(l.variantId, l.quantity - 1)}
                 >
                   {l.quantity === 1 ? <Trash2 /> : <Minus />}
@@ -180,7 +183,7 @@ export function OrderForm({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={`Tambah ${l.name}`}
+                  aria-label={t('Tambah {nama}', { nama: l.name })}
                   onClick={() => setQty(l.variantId, l.quantity + 1)}
                 >
                   <Plus />
@@ -188,7 +191,7 @@ export function OrderForm({
               </li>
             ))}
             <li className="flex justify-between px-2 text-sm font-medium">
-              <span>Subtotal</span>
+              <span>{t('Subtotal')}</span>
               <span className="tabular-nums">{formatRupiah(subtotal)}</span>
             </li>
           </ul>
@@ -196,24 +199,24 @@ export function OrderForm({
       </div>
       <FormField
         id="order-name"
-        label="Nama pemesan"
+        label={t('Nama pemesan')}
         value={customerName}
         onChange={(e) => setCustomerName(e.target.value)}
       />
       <FormField
         id="order-phone"
-        label="Nomor HP (opsional)"
+        label={t('Nomor HP (opsional)')}
         inputMode="tel"
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
       />
-      <Area id="order-address" label="Alamat kirim (opsional)" value={address} onChange={setAddress} />
-      <Area id="order-note" label="Catatan (opsional)" value={note} onChange={setNote} />
-      <p className="text-xs text-muted-foreground">Ongkir diisi saat pesanan dikonfirmasi.</p>
+      <Area id="order-address" label={t('Alamat kirim (opsional)')} value={address} onChange={setAddress} />
+      <Area id="order-note" label={t('Catatan (opsional)')} value={note} onChange={setNote} />
+      <p className="text-xs text-muted-foreground">{t('Ongkir diisi saat pesanan dikonfirmasi.')}</p>
       <SaveBar pending={create.isPending} error={error}>
         {onCancel ? (
           <Button type="button" variant="ghost" onClick={onCancel}>
-            Batal
+            {t('Batal')}
           </Button>
         ) : null}
       </SaveBar>

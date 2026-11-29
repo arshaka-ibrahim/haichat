@@ -5,6 +5,7 @@ import { Link, useLocation } from 'wouter';
 import { PageHeader } from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useCategories, useDemoProducts, useProducts } from '@/lib/products';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,7 @@ function priceRange(p: ProductSummary) {
 }
 
 function stockText(p: ProductSummary) {
-  return p.totalStock === null ? 'Tidak dilacak' : String(p.totalStock);
+  return p.totalStock === null ? t('Tidak dilacak') : String(p.totalStock);
 }
 
 function StatusBadge({ status }: { status: ProductSummary['status'] }) {
@@ -29,7 +30,7 @@ function StatusBadge({ status }: { status: ProductSummary['status'] }) {
         status === 'active' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground',
       )}
     >
-      {productStatusLabels[status]}
+      {t(productStatusLabels[status])}
     </span>
   );
 }
@@ -49,29 +50,29 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-6">
       <PageHeader
-        title="Produk"
-        description="AI hanya menjawab harga & stok dari data di sini."
+        title={t('Produk')}
+        description={t('AI hanya menjawab harga & stok dari data di sini.')}
         actions={
           canEdit && !isEmpty ? (
             <>
               <Button variant="outline" asChild>
                 <a href="/api/products/export.csv" download>
-                  <Download /> Ekspor
+                  <Download /> {t('Ekspor')}
                 </a>
               </Button>
               <Button variant="outline" asChild>
                 <Link href="/produk/impor">
-                  <Upload /> Impor
+                  <Upload /> {t('Impor')}
                 </Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link href="/produk/kategori">
-                  <Tags /> Kategori
+                  <Tags /> {t('Kategori')}
                 </Link>
               </Button>
               <Button asChild>
                 <Link href="/produk/baru">
-                  <Plus /> Tambah
+                  <Plus /> {t('Tambah')}
                 </Link>
               </Button>
             </>
@@ -83,25 +84,25 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
         <div className="grid justify-items-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center">
           <Package className="size-10 text-muted-foreground" />
           <div className="grid gap-1">
-            <p className="font-medium">Belum ada produk</p>
+            <p className="font-medium">{t('Belum ada produk')}</p>
             <p className="text-sm text-muted-foreground">
-              Tambahkan satu per satu, impor dari file Excel atau CSV, atau coba dengan data contoh.
+              {t('Tambahkan satu per satu, impor dari file Excel atau CSV, atau coba dengan data contoh.')}
             </p>
           </div>
           {canEdit ? (
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild>
                 <Link href="/produk/baru">
-                  <Plus /> Tambah produk
+                  <Plus /> {t('Tambah produk')}
                 </Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link href="/produk/impor">
-                  <Upload /> Impor Excel/CSV
+                  <Upload /> {t('Impor Excel/CSV')}
                 </Link>
               </Button>
               <Button variant="ghost" onClick={() => demo.mutate()} disabled={demo.isPending}>
-                {demo.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} Isi data contoh
+                {demo.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('Isi data contoh')}
               </Button>
             </div>
           ) : null}
@@ -111,18 +112,18 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               type="search"
-              placeholder="Cari nama, deskripsi, atau SKU"
-              aria-label="Cari produk"
+              placeholder={t('Cari nama, deskripsi, atau SKU')}
+              aria-label={t('Cari produk')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             <select
-              aria-label="Filter kategori"
+              aria-label={t('Filter kategori')}
               className={cn(selectClass, 'sm:w-56')}
               value={categoryId ?? ''}
               onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : undefined)}
             >
-              <option value="">Semua kategori</option>
+              <option value="">{t('Semua kategori')}</option>
               {categories.data?.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.productCount})
@@ -132,13 +133,13 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
           </div>
 
           {products.isPending ? (
-            <div className="grid place-items-center py-12" role="status" aria-label="Memuat produk">
+            <div className="grid place-items-center py-12" role="status" aria-label={t('Memuat produk')}>
               <Loader2 className="size-6 animate-spin text-muted-foreground" />
             </div>
           ) : products.isError ? (
             <p className="text-sm text-destructive">{errorMessage(products.error)}</p>
           ) : products.data.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Tidak ada produk yang cocok.</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">{t('Tidak ada produk yang cocok.')}</p>
           ) : (
             <>
               {/* HP: kartu */}
@@ -152,8 +153,8 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
                       </div>
                       <span className="text-sm">{priceRange(p)}</span>
                       <span className="text-xs text-muted-foreground">
-                        {p.categoryName ?? 'Tanpa kategori'} · {p.variantCount} varian ·{' '}
-                        {p.totalStock === null ? 'stok tidak dilacak' : `stok ${p.totalStock}`}
+                        {p.categoryName ?? t('Tanpa kategori')} · {t('{jumlah} varian', { jumlah: p.variantCount })} ·{' '}
+                        {p.totalStock === null ? t('stok tidak dilacak') : t('stok {jumlah}', { jumlah: p.totalStock })}
                       </span>
                     </Link>
                   </li>
@@ -166,11 +167,11 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
                   <thead className="border-b text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3 font-medium">Produk</th>
-                      <th className="px-4 py-3 font-medium">Kategori</th>
-                      <th className="px-4 py-3 text-right font-medium">Varian</th>
-                      <th className="px-4 py-3 text-right font-medium">Harga</th>
-                      <th className="px-4 py-3 text-right font-medium">Stok</th>
-                      <th className="px-4 py-3 font-medium">Status</th>
+                      <th className="px-4 py-3 font-medium">{t('Kategori')}</th>
+                      <th className="px-4 py-3 text-right font-medium">{t('Varian')}</th>
+                      <th className="px-4 py-3 text-right font-medium">{t('Harga')}</th>
+                      <th className="px-4 py-3 text-right font-medium">{t('Stok')}</th>
+                      <th className="px-4 py-3 font-medium">{t('Status')}</th>
                     </tr>
                   </thead>
                   <tbody>

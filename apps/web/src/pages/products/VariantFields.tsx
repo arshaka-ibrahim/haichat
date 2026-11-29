@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 import { cn } from '@/lib/utils';
 
 /** Input harga: bebas diketik ("12.500", "Rp12500"), dibaca saat fokus pindah. */
@@ -64,7 +65,7 @@ export function StockInput({
     <Input
       inputMode="numeric"
       aria-label={label}
-      placeholder="Tak dilacak"
+      placeholder={t('Tak dilacak')}
       className="text-right tabular-nums"
       value={text}
       onFocus={(e) => e.target.select()}
@@ -126,17 +127,17 @@ export function OptionsEditor({
         // biome-ignore lint/suspicious/noArrayIndexKey: urutan opsi = identitasnya; draf belum punya id.
         <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
           <div className="grid gap-1.5">
-            <Label htmlFor={`opt-name-${i}`}>Nama opsi</Label>
+            <Label htmlFor={`opt-name-${i}`}>{t('Nama opsi')}</Label>
             <Input
               id={`opt-name-${i}`}
-              placeholder="Ukuran"
+              placeholder={t('Ukuran')}
               value={d.name}
               onChange={(e) => setDrafts(drafts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
               onBlur={() => commit(drafts)}
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor={`opt-values-${i}`}>Nilai (pisahkan dengan koma)</Label>
+            <Label htmlFor={`opt-values-${i}`}>{t('Nilai (pisahkan dengan koma)')}</Label>
             <Input
               id={`opt-values-${i}`}
               placeholder="S, M, L, XL"
@@ -149,7 +150,7 @@ export function OptionsEditor({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={`Hapus opsi ${d.name || i + 1}`}
+            aria-label={t('Hapus opsi {nama}', { nama: d.name || i + 1 })}
             onClick={() => {
               const next = drafts.filter((_, j) => j !== i);
               setDrafts(next);
@@ -167,7 +168,7 @@ export function OptionsEditor({
           className="justify-self-start"
           onClick={() => setDrafts([...drafts, { name: '', values: '' }])}
         >
-          <Plus /> Tambah opsi
+          <Plus /> {t('Tambah opsi')}
         </Button>
       ) : null}
     </div>
