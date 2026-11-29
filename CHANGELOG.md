@@ -4,6 +4,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Backup & pulihkan (menu Backup, khusus pemilik):
+  - unduh satu file `.zip` berisi database, kunci enkripsi, dan opsional sesi WhatsApp;
+  - pulihkan dari file itu setelah diperiksa (format, versi, nama berkas aman, keutuhan database);
+  - pemulihan diterapkan saat server dimulai ulang, dan data lama disimpan di `backups/`;
+  - salinan otomatis dibuat setiap kali pembaruan membawa migrasi database (5 terbaru);
+  - keputusan dicatat di ADR 0006.
 - Kolom tambahan per kategori (halaman Produk → Kategori): teks, angka bersatuan, atau pilihan, maksimal 10 per kategori.
   - Editor produk menampilkan kolom kategori terpilih, dan nilainya diperiksa server (angka, pilihan yang sah).
   - AI menerima nilainya lewat `cari_produk`/`detail_produk` sebagai `info` (mis. Berat: 250 gram).

@@ -20,6 +20,7 @@ import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connection
 import { EventBus } from './realtime/events.js';
 import { analyticsRoutes } from './routes/analytics.js';
 import { authRoutes } from './routes/auth.js';
+import { backupRoutes } from './routes/backup.js';
 import { contactRoutes } from './routes/contacts.js';
 import { healthRoutes } from './routes/health.js';
 import { inboxRoutes } from './routes/inbox.js';
@@ -52,6 +53,8 @@ export interface BuildOptions {
   debounceMs?: number;
   /** Untuk tes: jeda baca & mengetik instan. */
   sleep?: (ms: number) => Promise<void>;
+  /** Mulai ulang setelah pemulihan backup. Bawaan: berhenti dengan rapi (SIGTERM), lalu Docker menyalakan lagi. */
+  restart?: () => void;
   /** Seberapa sering chat yang menunggu staf diperiksa untuk pengingat (bawaan 30 detik). */
   reminderIntervalMs?: number;
 }
@@ -61,7 +64,7 @@ export async function buildApp(
   opts: BuildOptions = {},
 ) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: config.trustProxy ?? false });
-  const db = openDb(config.dataDir);
+  const db = openDb(config.dataDir, (msg) => app.log.info(msg));
   const secretBox = createSecretBox(loadSecretKey(config.dataDir));
   const llmFactory = opts.llmClientFactory ?? defaultLlmClientFactory;
   const events = new EventBus();
@@ -147,6 +150,7 @@ export async function buildApp(
   contactRoutes(app, db, events);
   notificationRoutes(app, db);
   analyticsRoutes(app, db);
+  backupRoutes(app, db, config.dataDir, opts.restart ?? (() => process.kill(process.pid, 'SIGTERM')));
   realtimeRoutes(app, db, events);
   simulatorRoutes(app, !!config.simulator, processor);
   setupRoutes(
