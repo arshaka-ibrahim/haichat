@@ -5,7 +5,7 @@ import { whatsappStatusSchema } from '@haichat/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { isPrivateChat, mapWaMessage, reconnectDelayMs } from '../src/channel/baileys-map.js';
+import { isPaired, isPrivateChat, mapWaMessage, reconnectDelayMs } from '../src/channel/baileys-map.js';
 import type { ChannelController, ChannelStatus, InboundMessage } from '../src/channel/types.js';
 import { startFakeLlm } from './fake-llm.js';
 import { owner, sessionCookie, TEST_SETUP_CODE, until } from './helpers.js';
@@ -189,5 +189,17 @@ describe('WhatsApp di server', () => {
     expect(channel.sent).toEqual([
       { chatId: '6281200000001@s.whatsapp.net', text: 'Celana Jogger Santai harganya Rp75.000 Kak.' },
     ]);
+  });
+});
+
+describe('sesi WhatsApp tersimpan', () => {
+  it('penautan lewat QR dihitung tertaut walau registered false', () => {
+    expect(isPaired({ registered: false, me: { id: '6281100000000:5@s.whatsapp.net' } })).toBe(true);
+    expect(isPaired({ registered: true })).toBe(true);
+  });
+
+  it('QR yang tampil tapi belum di-scan bukan sesi tertaut', () => {
+    expect(isPaired({ registered: false })).toBe(false);
+    expect(isPaired({ registered: false, me: null })).toBe(false);
   });
 });

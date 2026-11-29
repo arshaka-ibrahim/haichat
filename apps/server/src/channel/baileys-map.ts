@@ -62,3 +62,11 @@ export function reconnectDelayMs(attempt: number): number {
   const steps = [1_000, 2_000, 5_000, 10_000, 30_000, 60_000];
   return steps[Math.min(attempt, steps.length - 1)] as number;
 }
+
+/**
+ * Sesi sudah tertaut ke HP. `registered` hanya true untuk penautan lewat kode; penautan lewat QR
+ * meninggalkan `registered: false` tetapi mengisi `me` setelah QR di-scan.
+ */
+export function isPaired(creds: { registered?: boolean; me?: { id?: string } | null }): boolean {
+  return creds.registered === true || !!creds.me?.id;
+}
