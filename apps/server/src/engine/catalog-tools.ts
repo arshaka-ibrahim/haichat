@@ -29,6 +29,16 @@ export const catalogTools: ToolDefinition[] = [
     },
   },
   {
+    name: 'kirim_foto_produk',
+    description:
+      'Mengirim foto produk ke pelanggan (maks. 3 foto) setelah balasanmu. Pakai bila pelanggan minta foto atau ingin melihat produk. id dari hasil cari_produk; hanya produk dengan jumlah_foto > 0 yang punya foto.',
+    parameters: {
+      type: 'object',
+      properties: { id: { type: 'number', description: 'id produk' } },
+      required: ['id'],
+    },
+  },
+  {
     name: 'info_toko',
     description:
       'Info toko: nama, alamat, link peta, kontak, cara pembayaran, pengiriman, jam kerja, apakah sedang buka, dan kategori produk. Wajib dipakai sebelum menjawab pertanyaan tentang toko.',
@@ -66,6 +76,7 @@ function forModel(db: Db, p: Product, categoryName: string | null, full: boolean
     deskripsi: full ? p.description : p.description.slice(0, 200),
     // Kolom tambahan dari kategori, mis. { Bahan: 'Katun', Berat: '250 gram' }.
     ...(info.length ? { info: Object.fromEntries(info.map((i) => [i.label, i.value])) } : {}),
+    jumlah_foto: p.images.length,
     opsi: p.options.map((o) => `${o.name}: ${o.values.join(', ')}`),
     varian: p.variants
       .filter((v) => v.active)
@@ -136,6 +147,37 @@ export function createCatalogExecutor(db: Db): ToolExecutor {
         }
         const category = listCategories(db).find((c) => c.id === p.categoryId)?.name ?? null;
         return { content: JSON.stringify(forModel(db, p, category, true)), summary: p.name };
+      }
+      case 'kirim_foto_produk': {
+        const { id } = z.object({ id: z.coerce.number().int() }).parse(args);
+        const p = getProduct(db, id);
+        if (p?.status !== 'active') {
+          return {
+            content: JSON.stringify({ error: 'Produk tidak ditemukan' }),
+            summary: `produk #${id} tidak ditemukan`,
+          };
+        }
+        if (!p.images.length) {
+          return {
+            content: JSON.stringify({
+              ok: false,
+              nama: p.name,
+              catatan: 'Produk ini belum punya foto. Katakan terus terang dan tawarkan untuk ditanyakan ke admin.',
+            }),
+            summary: `${p.name}: belum ada foto`,
+          };
+        }
+        const images = p.images.slice(0, 3);
+        return {
+          content: JSON.stringify({
+            ok: true,
+            nama: p.name,
+            foto_dikirim: images.length,
+            catatan: 'Foto dikirim otomatis setelah balasanmu. Cukup tulis pengantar singkat.',
+          }),
+          summary: `kirim ${images.length} foto: ${p.name}`,
+          images,
+        };
       }
       case 'info_toko': {
         const business = getSetting(db, 'business');

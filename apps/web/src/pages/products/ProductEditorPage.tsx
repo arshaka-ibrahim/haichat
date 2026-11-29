@@ -23,6 +23,7 @@ import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useCategories, useCreateCategory, useDeleteProduct, useProduct, useSaveProduct } from '@/lib/products';
 import { cn } from '@/lib/utils';
+import { ProductImages } from './ProductImages';
 import { selectClass } from './ProductsPage';
 import { OptionsEditor, PriceInput, StockInput } from './VariantFields';
 
@@ -32,8 +33,10 @@ const emptyProduct: ProductInput = {
   categoryId: null,
   status: 'active',
   attributes: {},
+  images: [],
   options: [],
-  variants: [{ optionValues: {}, sku: null, price: 0, stock: null, active: true }],
+  // Harga kosong, bukan Rp0: produk tidak tersimpan dengan harga 0 tanpa sengaja.
+  variants: [{ optionValues: {}, sku: null, price: null, stock: null, active: true }],
 };
 
 function toInput(p: Product): ProductInput {
@@ -43,6 +46,7 @@ function toInput(p: Product): ProductInput {
     categoryId: p.categoryId,
     status: p.status,
     attributes: p.attributes,
+    images: p.images,
     options: p.options,
     variants: p.variants,
   };
@@ -180,9 +184,23 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{t('Opsi')}</CardTitle>
+          <CardTitle className="text-base">{t('Foto produk')}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {t('Mis. Ukuran atau Warna. Varian dibuat otomatis dari semua kombinasi.')}
+            {t('Maksimal 5 foto. Foto utama dikirim AI saat pelanggan minta foto.')}
+          </p>
+        </CardHeader>
+        <CardContent>
+          <ProductImages images={form.images ?? []} onChange={(images) => setForm({ ...form, images })} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('Varian')}</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t(
+              'Punya ukuran, warna, atau rasa berbeda? Tambahkan jenis varian beserta pilihannya; semua kombinasi dibuat otomatis.',
+            )}
           </p>
         </CardHeader>
         <CardContent>
@@ -193,7 +211,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            {hasOptions ? t('Varian ({jumlah})', { jumlah: form.variants.length }) : t('Harga & stok')}
+            {hasOptions ? t('Harga & stok per varian ({jumlah})', { jumlah: form.variants.length }) : t('Harga & stok')}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             {t('Kosongkan stok bila tidak ingin dilacak. Kosongkan harga bila harga ditanyakan ke admin.')}

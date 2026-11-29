@@ -257,10 +257,22 @@ describe('backup otomatis sebelum pembaruan database', () => {
       insert into order_items (order_id, variant_id, product_name, variant_label, price, quantity)
         values (1, 7, 'Kue', 'Standar', 10000, 1);
     `);
-    // Jalankan ulang migrasi pembangunan ulang tabel varian.
-    raw.exec('delete from __drizzle_migrations where rowid = (select max(rowid) from __drizzle_migrations)');
+    // Jalankan ulang migrasi pembangunan ulang tabel varian beserta migrasi sesudahnya.
+    const folder = join(import.meta.dirname, '..', 'drizzle');
+    const entries: { tag: string; when: number }[] = JSON.parse(
+      readFileSync(join(folder, 'meta', '_journal.json'), 'utf8'),
+    ).entries;
+    const sqlOf = (tag: string) => readFileSync(join(folder, `${tag}.sql`), 'utf8');
+    const rebuild = entries.findIndex((e) => sqlOf(e.tag).includes('RENAME TO `variants`'));
+    expect(rebuild).toBeGreaterThan(-1);
+    raw.prepare('delete from __drizzle_migrations where created_at >= ?').run(entries[rebuild]?.when);
+    // Kolom yang ditambahkan migrasi sesudahnya dibuang dulu supaya bisa ditambahkan lagi.
+    for (const e of entries.slice(rebuild + 1)) {
+      for (const [, table, column] of sqlOf(e.tag).matchAll(/ALTER TABLE `(\w+)` ADD `(\w+)`/g)) {
+        raw.exec(`alter table ${table} drop column ${column}`);
+      }
+    }
     raw.close();
-    expect(lastMigrationSql()).toContain('RENAME TO `variants`');
 
     const db = openDb(dir, () => {});
     expect(db.sqlite.prepare('select variant_id from order_items').get()).toEqual({ variant_id: 7 });

@@ -188,3 +188,32 @@ describe('persona & playground', () => {
     expect(body.usedFallback).toBe(true);
   }, 15_000);
 });
+
+describe('tool kirim_foto_produk', () => {
+  it('mengirim foto milik produk aktif; produk tanpa foto dijawab terus terang', async () => {
+    const { saveProduct } = await import('../src/products/repo.js');
+    const db = openDb(':memory:');
+    const run = createCatalogExecutor(db);
+    const base = {
+      description: '',
+      categoryId: null,
+      status: 'active' as const,
+      options: [],
+      variants: [{ optionValues: {}, sku: null, price: 10_000, stock: null, active: true }],
+    };
+    const photos = ['c'.repeat(32).concat('.jpg'), 'd'.repeat(32).concat('.png')];
+    const withPhoto = saveProduct(db, { ...base, name: 'Kue Lapis', images: photos });
+    const noPhoto = saveProduct(db, { ...base, name: 'Kue Polos' });
+
+    const found = JSON.parse((await run('cari_produk', { kata: 'kue lapis' })).content);
+    expect(found.produk[0].jumlah_foto).toBe(2);
+
+    const sent = await run('kirim_foto_produk', { id: withPhoto.id });
+    expect(sent.images).toEqual(photos);
+    expect(JSON.parse(sent.content)).toMatchObject({ ok: true, foto_dikirim: 2 });
+
+    const none = await run('kirim_foto_produk', { id: noPhoto.id });
+    expect(none.images).toBeUndefined();
+    expect(JSON.parse(none.content).ok).toBe(false);
+  });
+});
