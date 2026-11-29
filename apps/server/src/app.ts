@@ -28,6 +28,7 @@ import { inboxRoutes } from './routes/inbox.js';
 import { llmRoutes } from './routes/llm.js';
 import { mediaRoutes } from './routes/media.js';
 import { notificationRoutes } from './routes/notifications.js';
+import { orderRoutes } from './routes/orders.js';
 import { personaRoutes } from './routes/persona.js';
 import { productRoutes } from './routes/products.js';
 import { realtimeRoutes } from './routes/realtime.js';
@@ -153,6 +154,7 @@ export async function buildApp(
   inboxRoutes(app, db, processor);
   contactRoutes(app, db, events);
   notificationRoutes(app, db);
+  orderRoutes(app, db);
   analyticsRoutes(app, db);
   mediaRoutes(app, media);
   backupRoutes(app, db, config.dataDir, opts.restart ?? (() => process.kill(process.pid, 'SIGTERM')));

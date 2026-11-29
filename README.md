@@ -16,7 +16,7 @@
 - **Inbox realtime**: aktivitas AI terlihat, ambil alih dan kembalikan ke AI tanpa pesan terlewat, balasan cepat `/`,
   kontak dengan label & catatan, gambar dari pelanggan.
 - **Operasional**: jam kerja, notifikasi & pengingat chat menunggu, analitik (persentase selesai oleh AI, alasan handoff,
-  waktu tanggap, biaya token), backup & pulihkan.
+  waktu tanggap, biaya token), backup & pulihkan, modul pesanan opsional.
 - Nyaman di HP (PWA), satu image Docker (amd64/arm64), tanpa telemetri.
 
 ## ⚠️ Penting: risiko WhatsApp

@@ -1,6 +1,8 @@
 import {
   conversationModeLabels,
   fillQuickReply,
+  formatOrderNumber,
+  formatRupiah,
   type InboxMessage,
   matchQuickReplies,
   type QuickReply,
@@ -17,8 +19,10 @@ import {
   Hand,
   ImagePlus,
   Loader2,
+  Plus,
   Send,
   ShieldCheck,
+  ShoppingBag,
   Undo2,
   UserRound,
   X,
@@ -43,7 +47,10 @@ import {
   useStaffReply,
   useTakeOver,
 } from '@/lib/inbox';
+import { useOrderSettings, useOrders } from '@/lib/orders';
 import { cn } from '@/lib/utils';
+import { OrderForm } from '../orders/OrderForm';
+import { StatusBadge } from '../orders/OrdersPage';
 import { formatTime, modeTone } from './ConversationList';
 
 const senderLabel: Record<InboxMessage['sender'], string | null> = {
@@ -134,7 +141,8 @@ export function ChatView({ id, user }: { id: number; user: User }) {
   const [image, setImage] = useState<string>();
   const [text, setText] = useState('');
   const [confirmReturn, setConfirmReturn] = useState(false);
-  const [showContact, setShowContact] = useState(false);
+  const [panel, setPanel] = useState<'contact' | 'order' | null>(null);
+  const ordersOn = useOrderSettings().data?.enabled;
   const endRef = useRef<HTMLDivElement>(null);
   const markReadMutate = markRead.mutate;
 
@@ -207,11 +215,22 @@ export function ChatView({ id, user }: { id: number; user: User }) {
             variant="ghost"
             size="icon"
             aria-label="Info kontak"
-            aria-pressed={showContact}
-            onClick={() => setShowContact((v) => !v)}
+            aria-pressed={panel === 'contact'}
+            onClick={() => setPanel((v) => (v === 'contact' ? null : 'contact'))}
           >
             <UserRound />
           </Button>
+          {ordersOn ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Pesanan"
+              aria-pressed={panel === 'order'}
+              onClick={() => setPanel((v) => (v === 'order' ? null : 'order'))}
+            >
+              <ShoppingBag />
+            </Button>
+          ) : null}
           {c.mode === 'AI' ? (
             <Button variant="outline" onClick={() => takeOver.mutate({ id })} disabled={takeOver.isPending}>
               <Hand /> <span className="hidden sm:inline">Ambil alih</span>
@@ -302,14 +321,17 @@ export function ChatView({ id, user }: { id: number; user: User }) {
           </div>
         )}
       </div>
-      {showContact ? <ContactPanel contactId={c.contactId} onClose={() => setShowContact(false)} /> : null}
+      {panel === 'contact' ? <ContactPanel contactId={c.contactId} onClose={() => setPanel(null)} /> : null}
+      {panel === 'order' ? (
+        <OrderPanel conversationId={c.id} customerName={c.contactName} onClose={() => setPanel(null)} />
+      ) : null}
     </div>
   );
 }
 
 /** HP: lembar dari bawah. Tablet: laci dari kanan. Layar lebar: kolom tetap di kanan chat. */
-function ContactPanel({ contactId, onClose }: { contactId: number; onClose: () => void }) {
-  const contact = useContact(contactId);
+/** HP: lembar dari bawah. Tablet: laci dari kanan. Layar lebar: kolom tetap di kanan chat. */
+function SidePanel({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-30 isolate flex flex-col justify-end bg-black/40 md:flex-row xl:static xl:z-auto xl:w-80 xl:shrink-0 xl:border-l xl:bg-transparent">
       <button
@@ -320,33 +342,87 @@ function ContactPanel({ contactId, onClose }: { contactId: number; onClose: () =
         onClick={onClose}
       />
       <section
-        aria-label="Info kontak"
+        aria-label={title}
         className="max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-card p-4 md:h-full md:max-h-none md:w-96 md:rounded-none xl:w-full"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="font-semibold">Info kontak</h2>
-          <Button variant="ghost" size="icon" aria-label="Tutup info kontak" onClick={onClose}>
+          <h2 className="font-semibold">{title}</h2>
+          <Button variant="ghost" size="icon" aria-label={`Tutup ${title.toLowerCase()}`} onClick={onClose}>
             <X />
           </Button>
         </div>
-        {contact.isPending ? (
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
-        ) : contact.isError ? (
-          <p className="text-sm text-destructive">{errorMessage(contact.error)}</p>
-        ) : (
-          <div className="grid gap-4">
-            <p className="text-sm text-muted-foreground">{contact.data.handle}</p>
-            <ContactForm key={contact.data.id} contact={contact.data} />
-            <Link
-              href={`/kontak/${contact.data.id}`}
-              className="text-sm text-primary underline-offset-4 hover:underline"
-            >
-              Buka di halaman Kontak
-            </Link>
-          </div>
-        )}
+        {children}
       </section>
     </div>
+  );
+}
+
+function ContactPanel({ contactId, onClose }: { contactId: number; onClose: () => void }) {
+  const contact = useContact(contactId);
+  return (
+    <SidePanel title="Info kontak" onClose={onClose}>
+      {contact.isPending ? (
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      ) : contact.isError ? (
+        <p className="text-sm text-destructive">{errorMessage(contact.error)}</p>
+      ) : (
+        <div className="grid gap-4">
+          <p className="text-sm text-muted-foreground">{contact.data.handle}</p>
+          <ContactForm key={contact.data.id} contact={contact.data} />
+          <Link href={`/kontak/${contact.data.id}`} className="text-sm text-primary underline-offset-4 hover:underline">
+            Buka di halaman Kontak
+          </Link>
+        </div>
+      )}
+    </SidePanel>
+  );
+}
+
+/** Pesanan untuk chat ini: daftar yang sudah ada, dan formulir pesanan baru. */
+function OrderPanel({
+  conversationId,
+  customerName,
+  onClose,
+}: {
+  conversationId: number;
+  customerName: string | null;
+  onClose: () => void;
+}) {
+  const orders = useOrders(null, conversationId);
+  const [creating, setCreating] = useState(false);
+  return (
+    <SidePanel title="Pesanan" onClose={onClose}>
+      <div className="grid gap-4">
+        {orders.data?.length ? (
+          <ul className="grid gap-2">
+            {orders.data.map((o) => (
+              <li key={o.id}>
+                <Link
+                  href={`/pesanan/${o.id}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm hover:bg-muted/50"
+                >
+                  <span>{formatOrderNumber(o.id)}</span>
+                  <StatusBadge status={o.status} />
+                  <span className="tabular-nums">{formatRupiah(o.total ?? o.subtotal)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {creating ? (
+          <OrderForm
+            conversationId={conversationId}
+            defaultName={customerName ?? ''}
+            onCreated={() => setCreating(false)}
+            onCancel={() => setCreating(false)}
+          />
+        ) : (
+          <Button onClick={() => setCreating(true)} className="justify-self-start">
+            <Plus /> Buat pesanan
+          </Button>
+        )}
+      </div>
+    </SidePanel>
   );
 }
 

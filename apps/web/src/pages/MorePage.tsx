@@ -5,6 +5,7 @@ import {
   Bell,
   Bot,
   ChevronRight,
+  ClipboardList,
   DatabaseBackup,
   LogOut,
   Smartphone,
@@ -28,6 +29,7 @@ export function MorePage({ user }: { user: User }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
   const links = [
+    { href: '/pesanan', label: 'Pesanan', icon: <ClipboardList /> },
     { href: '/kontak', label: 'Kontak', icon: <Users /> },
     { href: '/notifikasi', label: 'Notifikasi', icon: <Bell /> },
     ...(user.role !== 'agent'
