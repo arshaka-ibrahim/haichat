@@ -8,6 +8,7 @@ const savedPrimary = {
   preset: 'openai',
   baseUrl: 'https://api.openai.com/v1',
   model: 'model-uji',
+  vision: false,
   hasApiKey: true,
   apiKeyHint: 'abcd',
   updatedAt: '2026-11-28T00:00:00.000Z',
@@ -71,5 +72,21 @@ describe('halaman Model AI', () => {
     // Key tidak diisi ulang: tidak ikut dikirim, server memakai key tersimpan.
     const body = calls.find((c) => c.url === '/api/llm/test')?.body as Record<string, unknown>;
     expect(body.apiKey).toBeUndefined();
+  });
+
+  it('sakelar membaca gambar ikut tersimpan', async () => {
+    const calls = setup({
+      '/api/llm': { primary: savedPrimary, fallback: null },
+      '/api/llm/primary': { ...savedPrimary, vision: true },
+    });
+    const toggle = await screen.findByLabelText(/Model ini bisa membaca gambar/);
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: /^simpan$/i }));
+    await vi.waitFor(() =>
+      expect((calls.find((c) => c.url === '/api/llm/primary')?.body as { vision?: boolean } | undefined)?.vision).toBe(
+        true,
+      ),
+    );
   });
 });

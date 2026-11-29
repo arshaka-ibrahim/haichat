@@ -21,7 +21,9 @@ Menu **Model AI** (khusus pemilik).
 3. Tekan **Muat daftar** lalu pilih modelnya, atau ketik nama model.
 4. Tekan **Uji koneksi**. HaiChat memeriksa dua hal: model bisa menjawab, dan model bisa memanggil fungsi (tool).
    Yang kedua wajib, karena AI mengambil harga dan stok lewat tool. Model yang gagal tahap ini tidak cocok.
-5. Simpan. Boleh juga mengisi **model cadangan** yang dipakai saat model utama gagal.
+5. Centang **Model ini bisa membaca gambar** hanya bila modelnya mendukung gambar (mis. model "vision" atau
+   multimodal). Gambar dari pelanggan lalu ikut dikirim ke model.
+6. Simpan. Boleh juga mengisi **model cadangan** yang dipakai saat model utama gagal.
 
 API key disimpan terenkripsi dan tidak pernah ditampilkan lagi; yang terlihat hanya 4 karakter terakhir.
 

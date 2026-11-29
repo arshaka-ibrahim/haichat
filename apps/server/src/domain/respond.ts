@@ -1,5 +1,5 @@
 import type { TraceStep } from '@haichat/shared';
-import type { ChatMessage, LlmClient, ToolDefinition } from '../llm/types.js';
+import { type ChatMessage, type LlmClient, type ToolDefinition, textOf } from '../llm/types.js';
 import { runAgentTurn, type ToolExecutor } from './agent.js';
 import { detectMandatoryHandoff } from './handoff-triggers.js';
 import { type Bubble, humanize } from './humanizer.js';
@@ -81,7 +81,7 @@ export async function respond(input: RespondInput): Promise<EngineResult> {
       model: rest.model ?? null,
     }) satisfies EngineResult;
 
-  const mandatory = lastCustomer?.role === 'user' ? detectMandatoryHandoff(lastCustomer.content) : null;
+  const mandatory = lastCustomer?.role === 'user' ? detectMandatoryHandoff(textOf(lastCustomer.content)) : null;
   if (mandatory) return handoff(mandatory);
 
   let handoffReason: string | null = null;

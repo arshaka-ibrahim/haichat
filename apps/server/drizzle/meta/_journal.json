@@ -85,6 +85,13 @@
       "when": 1795919253467,
       "tag": "0011_gambar_pesan",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795924004197,
+      "tag": "0012_model_baca_gambar",
+      "breakpoints": true
     }
   ]
 }

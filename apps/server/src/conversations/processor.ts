@@ -329,13 +329,32 @@ export class ConversationProcessor {
   private history(conversationId: number): ChatMessage[] {
     const recent = recentMessages(this.opts.db, conversationId, this.opts.historyLimit ?? 30);
     const isPending = (m: MessageRow) => m.direction === 'in' && !m.handledAt;
-    return [...recent.filter((m) => !isPending(m)), ...recent.filter(isPending)]
-      .filter((m) => m.type === 'text' || m.sender === 'customer')
-      .map((m) =>
-        m.sender === 'customer'
-          ? { role: 'user' as const, content: m.type === 'text' ? m.text : `[pelanggan mengirim ${m.type}]` }
-          : { role: 'assistant' as const, content: m.text },
-      );
+    const ordered = [...recent.filter((m) => !isPending(m)), ...recent.filter(isPending)].filter(
+      (m) => m.type === 'text' || m.sender === 'customer',
+    );
+    // Hanya 2 gambar pelanggan terbaru yang ikut sebagai gambar (biaya token); gambar lama cukup ditandai.
+    // Model yang tidak diizinkan membaca gambar menerima penandanya saja (lihat imageGuard).
+    const withImage = new Set(
+      ordered
+        .filter((m) => m.sender === 'customer' && m.type === 'image' && m.mediaName)
+        .slice(-2)
+        .map((m) => m.id),
+    );
+    return ordered.map((m): ChatMessage => {
+      if (m.sender !== 'customer') return { role: 'assistant', content: m.text };
+      if (m.type === 'text') return { role: 'user', content: m.text };
+      const marker = `[pelanggan mengirim ${m.type === 'image' ? 'gambar' : 'pesan jenis lain'}]`;
+      const text = m.text ? `${marker} ${m.text}` : marker;
+      const file = withImage.has(m.id) && m.mediaName ? this.opts.media?.read(m.mediaName) : null;
+      if (!file) return { role: 'user', content: text };
+      return {
+        role: 'user',
+        content: [
+          { type: 'text', text },
+          { type: 'image', mimeType: file.mimeType, base64: file.bytes.toString('base64') },
+        ],
+      };
+    });
   }
 
   private async send(

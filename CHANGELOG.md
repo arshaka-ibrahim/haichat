@@ -4,6 +4,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- AI bisa membaca gambar dari pelanggan bila diizinkan:
+  - Sakelar "Model ini bisa membaca gambar" di Model AI, per model utama/cadangan, bawaan mati.
+  - Dua gambar terbaru ikut dikirim ke model dalam format OpenAI `image_url`.
+  - Model yang tidak diizinkan hanya menerima penanda "[gambar]". Model yang menolak permintaan bergambar dicoba lagi tanpa gambar.
+  - Migrasi `0012_model_baca_gambar`.
 - Staf bisa mengirim gambar dari inbox (tombol lampirkan di kolom balasan, teks yang diketik menjadi keterangan). Gambar
   disimpan bersama gambar lain di `DATA_DIR/media` dan ikut backup.
 - Panduan pengguna di `docs/panduan`: pemasangan, langkah pertama, produk, persona & info toko, inbox, operasional, dan
@@ -66,6 +71,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).
 - Pencarian inbox dengan tanda `%` atau `_` kini mencari tanda itu apa adanya.
 - Saat server dimatikan, pemroses menunggu balasan AI yang sedang berjalan selesai sebelum database ditutup.

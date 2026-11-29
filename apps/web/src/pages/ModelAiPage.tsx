@@ -69,6 +69,7 @@ interface Draft {
   baseUrl: string;
   apiKey: string;
   model: string;
+  vision: boolean;
 }
 
 function ConnectionCard({
@@ -86,8 +87,8 @@ function ConnectionCard({
 }) {
   const [draft, setDraft] = useState<Draft>(() =>
     current
-      ? { preset: current.preset, baseUrl: current.baseUrl, apiKey: '', model: current.model }
-      : { preset: 'openai', baseUrl: llmPresets.openai.baseUrl, apiKey: '', model: '' },
+      ? { preset: current.preset, baseUrl: current.baseUrl, apiKey: '', model: current.model, vision: current.vision }
+      : { preset: 'openai', baseUrl: llmPresets.openai.baseUrl, apiKey: '', model: '', vision: false },
   );
   const [error, setError] = useState<string>();
   const save = useSaveLlm(role);
@@ -111,6 +112,7 @@ function ConnectionCard({
       baseUrl: draft.baseUrl,
       apiKey: draft.apiKey || undefined,
       model: draft.model,
+      vision: draft.vision,
     };
   }
 
@@ -239,6 +241,23 @@ function ConnectionCard({
               </p>
             ) : null}
           </div>
+
+          <label className="flex min-h-11 items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+              checked={draft.vision}
+              onChange={(e) => update({ vision: e.target.checked })}
+            />
+            <span className="grid gap-0.5">
+              <span className="font-medium">Model ini bisa membaca gambar</span>
+              <span className="text-xs text-muted-foreground">
+                Gambar dari pelanggan ikut dikirim ke model (maks. 2 terbaru per jawaban), mis. untuk menjawab "yang ini
+                ada?". Aktifkan hanya untuk model yang mendukung gambar; menambah pemakaian token. Bila model menolak,
+                AI tetap menjawab tanpa gambar.
+              </span>
+            </span>
+          </label>
 
           {test.data ? (
             <ul className="grid gap-2 rounded-lg border p-3 text-sm" aria-label="Hasil uji koneksi">

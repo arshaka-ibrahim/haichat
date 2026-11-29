@@ -51,6 +51,18 @@ function toWire(m: ChatMessage) {
       };
     case 'tool':
       return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
+    case 'user':
+      return {
+        role: 'user',
+        content:
+          typeof m.content === 'string'
+            ? m.content
+            : m.content.map((p) =>
+                p.type === 'text'
+                  ? { type: 'text', text: p.text }
+                  : { type: 'image_url', image_url: { url: `data:${p.mimeType};base64,${p.base64}` } },
+              ),
+      };
     default:
       return { role: m.role, content: m.content };
   }

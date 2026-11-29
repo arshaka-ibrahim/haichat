@@ -88,6 +88,8 @@ export const llmConnections = sqliteTable('llm_connections', {
   baseUrl: text('base_url').notNull(),
   apiKeyEncrypted: text('api_key_encrypted'),
   model: text('model').notNull(),
+  /** Model ini diizinkan menerima gambar dari pelanggan. */
+  vision: integer('vision', { mode: 'boolean' }).notNull().default(false),
   updatedAt: text('updated_at').notNull(),
 });
 
