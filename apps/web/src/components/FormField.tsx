@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 
 interface FormFieldProps extends React.ComponentProps<'input'> {
   id: string;
@@ -18,7 +19,7 @@ export function FormField({ id, label, error, hint, ...props }: FormFieldProps) 
       <Input id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...props} />
       {error ? (
         <p id={`${id}-error`} className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       ) : hint ? (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">

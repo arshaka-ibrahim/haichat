@@ -2,6 +2,7 @@ import { setupStatusSchema } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { t } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
 import { queryKeys } from '@/lib/queries';
 import { StepFooter } from '../StepFooter';
@@ -38,12 +39,11 @@ export function WhatsappStep({
     >
       <div className="grid gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
         <p>
-          HaiChat terhubung ke WhatsApp lewat library <strong>tidak resmi</strong>. Nomor Anda bisa diblokir WhatsApp
-          kapan saja.
+          {t('HaiChat terhubung ke WhatsApp lewat library tidak resmi. Nomor Anda bisa diblokir WhatsApp kapan saja.')}
         </p>
         <ul className="list-disc pl-5">
-          <li>Gunakan nomor khusus, bukan nomor utama usaha.</li>
-          <li>HaiChat hanya membalas chat masuk, tidak mengirim pesan massal.</li>
+          <li>{t('Gunakan nomor khusus, bukan nomor utama usaha.')}</li>
+          <li>{t('HaiChat hanya membalas chat masuk, tidak mengirim pesan massal.')}</li>
         </ul>
       </div>
       <label className="flex min-h-11 items-center gap-3 text-sm">
@@ -54,9 +54,11 @@ export function WhatsappStep({
           disabled={acknowledged}
           onChange={(e) => setChecked(e.target.checked)}
         />
-        Saya paham risikonya
+        {t('Saya paham risikonya')}
       </label>
-      <p className="text-xs text-muted-foreground">Nomor WhatsApp ditautkan lewat kode QR setelah pengaturan awal.</p>
+      <p className="text-xs text-muted-foreground">
+        {t('Nomor WhatsApp ditautkan lewat kode QR setelah pengaturan awal.')}
+      </p>
       <StepFooter onBack={onBack} pending={mutation.isPending} disabled={!checked} />
     </form>
   );

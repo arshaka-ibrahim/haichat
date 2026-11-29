@@ -4,6 +4,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Tampilan bahasa Inggris, bagian 1 (ADR 0008):
+  - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
+  - Sudah diterjemahkan: menu, halaman masuk, wizard, status server, dan pesan galat umum dari server serta validasi.
+  - Halaman lain menyusul. Teks yang belum diterjemahkan tetap tampil dalam bahasa Indonesia.
 - Data pemesan (nama, nomor HP, alamat, catatan) bisa diubah di detail pesanan selama belum dikirim atau dibatalkan.
 - Ikon aplikasi PNG (192, 512, maskable, dan apple-touch-icon) untuk Android dan iOS yang belum menerima ikon SVG.
 - Pesanan bagian 2: AI mencatat pesanan dari chat lewat tool keranjang dan `pesanan_buat` (hanya saat modul pesanan aktif).

@@ -1,5 +1,6 @@
 import { apiErrorSchema } from '@haichat/shared';
 import type { z } from 'zod';
+import { t } from '@/i18n';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -31,16 +32,20 @@ export async function api<T extends z.ZodType>(
       credentials: 'same-origin',
     });
   } catch {
-    throw new ApiRequestError(0, 'Tidak bisa terhubung ke server');
+    throw new ApiRequestError(0, t('Tidak bisa terhubung ke server'));
   }
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const parsed = apiErrorSchema.safeParse(data);
-    throw new ApiRequestError(res.status, parsed.success ? parsed.data.error : `Gagal (HTTP ${res.status})`);
+    throw new ApiRequestError(
+      res.status,
+      parsed.success ? parsed.data.error : t('Gagal (HTTP {status})', { status: res.status }),
+    );
   }
   return schema.parse(data);
 }
 
 export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : 'Terjadi kesalahan';
+  // Pesan dari server berbahasa Indonesia; diterjemahkan bila ada terjemahannya.
+  return err instanceof Error ? t(err.message) : t('Terjadi kesalahan');
 }

@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { t } from '@/i18n';
 
 interface StepFooterProps {
   onBack?: () => void;
@@ -10,11 +11,11 @@ interface StepFooterProps {
   disabled?: boolean;
 }
 
-export function StepFooter({ onBack, onNext, nextLabel = 'Lanjut', pending, disabled }: StepFooterProps) {
+export function StepFooter({ onBack, onNext, nextLabel = t('Lanjut'), pending, disabled }: StepFooterProps) {
   return (
     <div className="mt-6 flex items-center justify-between gap-3">
       <Button type="button" variant="ghost" onClick={onBack} disabled={!onBack || pending}>
-        <ArrowLeft /> Kembali
+        <ArrowLeft /> {t('Kembali')}
       </Button>
       <Button type={onNext ? 'button' : 'submit'} onClick={onNext} disabled={pending || disabled}>
         {pending ? <Loader2 className="animate-spin" /> : null}

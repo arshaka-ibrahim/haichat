@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { t } from '@/i18n';
 
 export function Area({
   id,
@@ -33,12 +34,12 @@ export function SaveBar({ pending, error, children }: { pending: boolean; error?
     <div className="flex flex-wrap items-center justify-end gap-2">
       {error ? (
         <p role="alert" className="mr-auto text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       ) : null}
       {children}
       <Button type="submit" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <Save />} Simpan
+        {pending ? <Loader2 className="animate-spin" /> : <Save />} {t('Simpan')}
       </Button>
     </div>
   );

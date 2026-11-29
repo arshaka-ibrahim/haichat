@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormField } from '@/components/FormField';
+import { t } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
 import { queryKeys } from '@/lib/queries';
 import { StepFooter } from '../StepFooter';
@@ -27,9 +28,7 @@ export function OwnerStep({ status, user, onBack, onNext }: StepProps) {
   if (user) {
     return (
       <>
-        <p className="text-sm">
-          Anda masuk sebagai <strong>{user.name}</strong> ({user.email}).
-        </p>
+        <p className="text-sm">{t('Anda masuk sebagai {nama} ({email}).', { nama: user.name, email: user.email })}</p>
         <StepFooter onBack={onBack} onNext={onNext} />
       </>
     );
@@ -58,7 +57,7 @@ function CreateOwnerForm({ onBack, onDone }: { onBack: () => void; onDone: () =>
   const mutation = useMutation({
     mutationFn: (body: OwnerSetupRequest) => api('/api/setup/owner', meResponseSchema, { method: 'POST', body }),
     onSuccess: async (data) => {
-      toast.success('Akun pemilik dibuat');
+      toast.success(t('Akun pemilik dibuat'));
       await afterAuth(data);
       onDone();
     },
@@ -70,18 +69,18 @@ function CreateOwnerForm({ onBack, onDone }: { onBack: () => void; onDone: () =>
     <form noValidate onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className="grid gap-4">
       <FormField
         id="setup-code"
-        label="Kode setup"
+        label={t('Kode setup')}
         placeholder="XXXX-XXXX"
         autoComplete="off"
         autoCapitalize="characters"
-        hint="Ada di log server, misalnya lewat perintah: docker logs haichat"
+        hint={t('Ada di log server, misalnya lewat perintah: docker logs haichat')}
         error={errors.setupCode?.message}
         {...form.register('setupCode')}
       />
       <FormField
         id="owner-name"
-        label="Nama"
-        placeholder="Nama Anda"
+        label={t('Nama')}
+        placeholder={t('Nama Anda')}
         autoComplete="name"
         error={errors.name?.message}
         {...form.register('name')}
@@ -97,14 +96,14 @@ function CreateOwnerForm({ onBack, onDone }: { onBack: () => void; onDone: () =>
       />
       <FormField
         id="owner-password"
-        label="Kata sandi"
+        label={t('Kata sandi')}
         type="password"
-        placeholder="Minimal 12 karakter"
+        placeholder={t('Minimal 12 karakter')}
         autoComplete="new-password"
         error={errors.password?.message}
         {...form.register('password')}
       />
-      <StepFooter onBack={onBack} nextLabel="Buat akun" pending={mutation.isPending} />
+      <StepFooter onBack={onBack} nextLabel={t('Buat akun')} pending={mutation.isPending} />
     </form>
   );
 }
@@ -127,7 +126,9 @@ function LoginForm({ onBack, onDone }: { onBack: () => void; onDone: () => void 
 
   return (
     <form noValidate onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className="grid gap-4">
-      <p className="text-sm text-muted-foreground">Akun pemilik sudah dibuat. Masuk untuk melanjutkan pengaturan.</p>
+      <p className="text-sm text-muted-foreground">
+        {t('Akun pemilik sudah dibuat. Masuk untuk melanjutkan pengaturan.')}
+      </p>
       <FormField
         id="login-email"
         label="Email"
@@ -138,13 +139,13 @@ function LoginForm({ onBack, onDone }: { onBack: () => void; onDone: () => void 
       />
       <FormField
         id="login-password"
-        label="Kata sandi"
+        label={t('Kata sandi')}
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...form.register('password')}
       />
-      <StepFooter onBack={onBack} nextLabel="Masuk" pending={mutation.isPending} />
+      <StepFooter onBack={onBack} nextLabel={t('Masuk')} pending={mutation.isPending} />
     </form>
   );
 }

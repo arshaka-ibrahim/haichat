@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormField } from '@/components/FormField';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
 import { queryKeys } from '@/lib/queries';
 import { StepFooter } from '../StepFooter';
@@ -33,7 +34,7 @@ export function BusinessStep({
     mutationFn: (body: BusinessInfo) => api('/api/setup/business', setupStatusSchema, { method: 'PUT', body }),
     onSuccess: (status) => {
       queryClient.setQueryData(queryKeys.setupStatus, status);
-      toast.success('Info bisnis disimpan');
+      toast.success(t('Info bisnis disimpan'));
       onNext();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -49,21 +50,21 @@ export function BusinessStep({
     <form noValidate onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className="grid gap-4">
       <FormField
         id="biz-name"
-        label="Nama usaha"
-        placeholder="Contoh: Toko Sinar Contoh"
+        label={t('Nama usaha')}
+        placeholder={t('Contoh: Toko Sinar Contoh')}
         error={errors.name?.message}
         {...form.register('name')}
       />
       <FormField
         id="biz-type"
-        label="Jenis usaha"
-        placeholder="Contoh: toko pakaian anak"
-        hint="Membantu AI memahami konteks usaha Anda."
+        label={t('Jenis usaha')}
+        placeholder={t('Contoh: toko pakaian anak')}
+        hint={t('Membantu AI memahami konteks usaha Anda.')}
         error={errors.type?.message}
         {...form.register('type')}
       />
       <div className="grid gap-2">
-        <Label htmlFor="biz-tz">Zona waktu</Label>
+        <Label htmlFor="biz-tz">{t('Zona waktu')}</Label>
         <select
           id="biz-tz"
           className="min-h-11 rounded-md border border-input bg-transparent px-3 text-base md:text-sm"
@@ -76,7 +77,7 @@ export function BusinessStep({
           ))}
         </select>
       </div>
-      <StepFooter onBack={onBack} nextLabel="Simpan" pending={mutation.isPending} />
+      <StepFooter onBack={onBack} nextLabel={t('Simpan')} pending={mutation.isPending} />
     </form>
   );
 }
