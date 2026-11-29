@@ -1,4 +1,4 @@
-import type { WhatsappStatus } from '@haichat/shared';
+import type { WhatsappProvider, WhatsappStatus } from '@haichat/shared';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import QRCode from 'qrcode';
@@ -8,7 +8,7 @@ import { llmConnections } from '../db/schema.js';
 import { HttpError, requireOwner } from '../http.js';
 import { getSetting } from '../settings.js';
 
-export async function whatsappStatus(channel: ChannelController): Promise<WhatsappStatus> {
+export async function whatsappStatus(channel: ChannelController, provider: WhatsappProvider): Promise<WhatsappStatus> {
   const s = channel.status();
   return {
     state: s.state,
@@ -16,16 +16,21 @@ export async function whatsappStatus(channel: ChannelController): Promise<Whatsa
     phone: s.phone ?? null,
     lastInboundAt: channel.lastInboundAt()?.toISOString() ?? null,
     hasSession: channel.hasSession(),
+    provider,
   };
 }
 
 export function whatsappRoutes(app: FastifyInstance, db: Db, channel: ChannelController) {
   const owner = { preHandler: requireOwner };
 
-  app.get('/api/whatsapp', owner, async (): Promise<WhatsappStatus> => whatsappStatus(channel));
+  const status = () => whatsappStatus(channel, getSetting(db, 'whatsapp.provider') ?? 'baileys');
+
+  app.get('/api/whatsapp', owner, async (): Promise<WhatsappStatus> => status());
 
   app.post('/api/whatsapp/connect', owner, async (): Promise<WhatsappStatus> => {
-    if (!getSetting(db, 'whatsapp.riskAcknowledgedAt')) {
+    // Pernyataan risiko hanya untuk Baileys (tidak resmi); Cloud API resmi tidak membutuhkannya.
+    const baileys = (getSetting(db, 'whatsapp.provider') ?? 'baileys') === 'baileys';
+    if (baileys && !getSetting(db, 'whatsapp.riskAcknowledgedAt')) {
       throw new HttpError(409, 'Setujui pernyataan risiko WhatsApp di pengaturan awal terlebih dahulu');
     }
     // Tanpa model AI, setiap pelanggan hanya akan menerima pesan "diteruskan ke admin".
@@ -36,11 +41,11 @@ export function whatsappRoutes(app: FastifyInstance, db: Db, channel: ChannelCon
     } catch (err) {
       throw new HttpError(503, `WhatsApp tidak bisa dinyalakan: ${(err as Error).message}`);
     }
-    return whatsappStatus(channel);
+    return status();
   });
 
   app.post('/api/whatsapp/logout', owner, async (): Promise<WhatsappStatus> => {
     await channel.logout();
-    return whatsappStatus(channel);
+    return status();
   });
 }

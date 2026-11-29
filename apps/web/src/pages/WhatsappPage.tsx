@@ -1,12 +1,15 @@
-import { whatsappStatusSchema } from '@haichat/shared';
+import { type WhatsappProvider, whatsappSettingsSchema, whatsappStatusSchema } from '@haichat/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, LogOut, ShieldAlert, Smartphone } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, Loader2, LogOut, QrCode, ShieldAlert, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { t } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
+import { cn } from '@/lib/utils';
+import { WhatsappCloudPanel } from './WhatsappCloudPanel';
 
 const key = ['whatsapp'] as const;
 
@@ -36,13 +39,74 @@ export function WhatsappPage() {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
+  const settings = useQuery({
+    queryKey: ['whatsapp', 'settings'],
+    queryFn: () => api('/api/whatsapp/settings', whatsappSettingsSchema),
+  });
+  const provider = settings.data?.provider ?? 'baileys';
+  const [view, setView] = useState<WhatsappProvider>();
+  useEffect(() => {
+    if (settings.data && !view) setView(settings.data.provider);
+  }, [settings.data, view]);
+  const switchToQr = useMutation({
+    mutationFn: () =>
+      api('/api/whatsapp/provider', whatsappStatusSchema, { method: 'PUT', body: { provider: 'baileys' } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: key });
+      toast.success(t('Kembali memakai scan QR'));
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
   const s = status.data;
+  const shown = view ?? provider;
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4 px-4 py-6">
       <PageHeader title={t('WhatsApp')} description={t('Tautkan nomor WhatsApp yang akan dijawab AI.')} />
 
-      {status.isPending ? (
+      <div role="tablist" aria-label={t('Cara tersambung')} className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ['baileys', t('Scan QR (tidak resmi)'), <QrCode key="q" />],
+            ['cloud', t('Cloud API resmi (Meta)'), <BadgeCheck key="c" />],
+          ] as const
+        ).map(([id, label, icon]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={shown === id}
+            onClick={() => setView(id)}
+            className={cn(
+              'flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-sm [&_svg]:size-4',
+              shown === id ? 'border-primary bg-primary/10 font-medium' : 'hover:bg-accent',
+            )}
+          >
+            {icon} {label}
+            {provider === id ? <span className="sr-only">{t('(dipakai)')}</span> : null}
+          </button>
+        ))}
+      </div>
+
+      {shown === 'cloud' && settings.data ? <WhatsappCloudPanel settings={settings.data} /> : null}
+
+      {shown !== provider ? (
+        shown === 'baileys' ? (
+          <Card>
+            <CardContent className="grid gap-3 pt-6 text-sm">
+              <p>{t('Saat ini HaiChat memakai WhatsApp Cloud API.')}</p>
+              <Button
+                className="justify-self-start"
+                disabled={switchToQr.isPending}
+                onClick={() => switchToQr.mutate()}
+              >
+                {switchToQr.isPending ? <Loader2 className="animate-spin" /> : <QrCode />} {t('Pakai scan QR')}
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null
+      ) : status.isPending ? (
         <div className="grid place-items-center py-12" role="status" aria-label={t('Memuat')}>
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
@@ -62,9 +126,11 @@ export function WhatsappPage() {
               {t('Pesan pelanggan terakhir: {waktu}.', {
                 waktu: s.lastInboundAt ? timeAgo(s.lastInboundAt) : t('belum ada sejak server menyala'),
               })}{' '}
-              {t(
-                'Bila lama tidak ada pesan padahal biasanya ramai, coba buka WhatsApp di HP untuk memastikan perangkat masih tertaut.',
-              )}
+              {s.provider === 'baileys'
+                ? t(
+                    'Bila lama tidak ada pesan padahal biasanya ramai, coba buka WhatsApp di HP untuk memastikan perangkat masih tertaut.',
+                  )
+                : t('Bila pesan tidak masuk, periksa langganan webhook "messages" di App Dashboard Meta.')}
             </p>
             <Button
               variant="outline"
@@ -117,16 +183,25 @@ export function WhatsappPage() {
             <CardTitle className="text-base">{t('Belum tertaut')}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 text-sm">
-            <div className="flex gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
-              <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-              <p>
+            {s?.provider === 'cloud' ? (
+              <p className="text-muted-foreground">
                 {t(
-                  'Koneksi memakai library tidak resmi: nomor bisa diblokir WhatsApp. Pakai nomor khusus, bukan nomor utama usaha. HaiChat hanya membalas chat masuk, tidak mengirim pesan massal.',
+                  'Token dan Phone number ID diperiksa ke Meta. Pesan pelanggan masuk lewat webhook yang sudah didaftarkan.',
                 )}
               </p>
-            </div>
+            ) : (
+              <div className="flex gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+                <p>
+                  {t(
+                    'Koneksi memakai library tidak resmi: nomor bisa diblokir WhatsApp. Pakai nomor khusus, bukan nomor utama usaha. HaiChat hanya membalas chat masuk, tidak mengirim pesan massal.',
+                  )}
+                </p>
+              </div>
+            )}
             <Button className="justify-self-start" disabled={connect.isPending} onClick={() => connect.mutate()}>
-              {connect.isPending ? <Loader2 className="animate-spin" /> : <Smartphone />} {t('Tautkan nomor')}
+              {connect.isPending ? <Loader2 className="animate-spin" /> : <Smartphone />}{' '}
+              {s?.provider === 'cloud' ? t('Sambungkan') : t('Tautkan nomor')}
             </Button>
           </CardContent>
         </Card>

@@ -46,6 +46,27 @@ perlu ditautkan ulang.
 Halaman ini juga menampilkan waktu **pesan pelanggan terakhir**. Status "tersambung" belum tentu berarti pesan
 benar-benar masuk; bila waktunya sudah lama padahal pelanggan mengaku sudah chat, tekan **Putuskan** lalu tautkan ulang.
 
+### Pilihan resmi: WhatsApp Cloud API dari Meta
+
+Scan QR memakai library tidak resmi, jadi nomor bisa diblokir. Untuk jalur resmi, pilih tab **Cloud API resmi (Meta)**
+di menu WhatsApp. Syaratnya:
+
+- akun Meta Business dan aplikasi di Meta for Developers dengan produk WhatsApp;
+- nomor yang didaftarkan di WhatsApp Business Platform;
+- HaiChat dibuka lewat domain HTTPS publik (VPS atau panel hosting). Laptop tanpa domain tidak bisa menerima pesan dari
+  Meta.
+
+Langkahnya:
+
+1. Isi **Phone number ID**, **Access token** (token permanen dari System User), dan **App Secret**, lalu Simpan.
+2. Di App Dashboard → WhatsApp → Configuration → Webhook, isi **Callback URL** dan **Verify token** yang ditampilkan
+   HaiChat, lalu langganan field `messages`.
+3. Tekan **Pakai Cloud API & sambungkan**. Status menjadi Tersambung bila token dan nomor diterima Meta.
+
+Batasannya: HaiChat hanya membalas dalam 24 jam sejak pesan terakhir pelanggan, karena di luar itu Meta hanya
+mengizinkan pesan template (belum didukung). Biaya mengikuti halaman harga resmi Meta. Kembali ke scan QR kapan saja
+lewat tab Scan QR; sesi QR yang lama tetap tersimpan.
+
 ## Mencoba tanpa WhatsApp
 
 Untuk mencoba atau merekam demo, jalankan HaiChat dengan `-e SIMULATOR=1`. Inbox mendapat tombol **Simulasi** untuk

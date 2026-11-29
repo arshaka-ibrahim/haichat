@@ -721,6 +721,57 @@ export const en: Record<string, string> = {
   'Hapus contoh': 'Remove example',
   'Tambah contoh': 'Add example',
   Pratinjau: 'Preview',
+  'Salin {apa}': 'Copy {apa}',
+  Disalin: 'Copied',
+  'Gagal menyalin, salin manual': 'Could not copy, copy it manually',
+  'Pengaturan Cloud API disimpan': 'Cloud API settings saved',
+  'Pengaturan Cloud API dihapus': 'Cloud API settings removed',
+  'WhatsApp Cloud API dipakai': 'Now using the WhatsApp Cloud API',
+  'WhatsApp Cloud API (resmi dari Meta)': 'WhatsApp Cloud API (official, from Meta)',
+  'Panduan memulai dari Meta': "Meta's getting started guide",
+  'Phone number ID': 'Phone number ID',
+  'Ada di App Dashboard → WhatsApp → API Setup. Bukan nomor telepon.':
+    'Found in App Dashboard → WhatsApp → API Setup. Not the phone number.',
+  'Access token': 'Access token',
+  'Tersimpan. Kosongkan bila tidak diganti.': 'Saved. Leave empty to keep it.',
+  'Token permanen dari System User': 'Permanent token from a System User',
+  'Pakai token permanen (System User), bukan token sementara 24 jam. Disimpan terenkripsi.':
+    'Use a permanent token (System User), not the 24-hour temporary token. Stored encrypted.',
+  'App Secret': 'App Secret',
+  'App Dashboard → Settings → Basic': 'App Dashboard → Settings → Basic',
+  'Dipakai untuk memastikan webhook benar-benar dari Meta. Disimpan terenkripsi.':
+    'Used to make sure webhooks really come from Meta. Stored encrypted.',
+  'Versi Graph API': 'Graph API version',
+  'Biarkan bawaan kecuali Meta mengumumkan versi ini dihentikan.':
+    'Keep the default unless Meta announces this version is retired.',
+  'Daftarkan webhook di Meta': 'Register the webhook at Meta',
+  'Callback URL': 'Callback URL',
+  'Verify token': 'Verify token',
+  'Pakai Cloud API & sambungkan': 'Use Cloud API & connect',
+  'Hapus pengaturan Cloud API? Bila sedang dipakai, HaiChat kembali ke scan QR.':
+    'Remove the Cloud API settings? If it is in use, HaiChat goes back to QR linking.',
+  'Hapus pengaturan': 'Remove settings',
+  'Kembali memakai scan QR': 'Back to QR linking',
+  'Cara tersambung': 'How to connect',
+  'Scan QR (tidak resmi)': 'Scan QR (unofficial)',
+  'Cloud API resmi (Meta)': 'Official Cloud API (Meta)',
+  '(dipakai)': '(in use)',
+  'Saat ini HaiChat memakai WhatsApp Cloud API.': 'HaiChat is currently using the WhatsApp Cloud API.',
+  'Pakai scan QR': 'Use QR linking',
+  'Bila pesan tidak masuk, periksa langganan webhook "messages" di App Dashboard Meta.':
+    'If messages do not arrive, check the "messages" webhook subscription in the Meta App Dashboard.',
+  Sambungkan: 'Connect',
+  'Tidak berisiko diblokir karena library tidak resmi. Butuh akun Meta Business, aplikasi di Meta for Developers, dan server yang bisa dijangkau lewat HTTPS. Membalas chat pelanggan dalam 24 jam; di luar itu Meta hanya mengizinkan pesan template (belum didukung HaiChat).':
+    'No risk of being blocked for using an unofficial library. Needs a Meta Business account, an app in Meta for Developers, and a server reachable over HTTPS. Replies to customer chats within 24 hours; after that Meta only allows template messages (not yet supported by HaiChat).',
+  'App Dashboard → WhatsApp → Configuration → Webhook: isi Callback URL dan Verify token di bawah, lalu langganan field "messages".':
+    'App Dashboard → WhatsApp → Configuration → Webhook: enter the Callback URL and Verify token below, then subscribe to the "messages" field.',
+  'Halaman ini dibuka lewat alamat lokal atau tanpa HTTPS. Meta hanya bisa mengirim pesan ke alamat HTTPS publik, jadi buka HaiChat lewat domain servernya sebelum menyalin Callback URL.':
+    'This page is open on a local address or without HTTPS. Meta can only send messages to a public HTTPS address, so open HaiChat through the server domain before copying the Callback URL.',
+  'Token dan Phone number ID diperiksa ke Meta. Pesan pelanggan masuk lewat webhook yang sudah didaftarkan.':
+    'The token and Phone number ID are checked with Meta. Customer messages arrive through the registered webhook.',
+  'Isi pengaturan WhatsApp Cloud API terlebih dahulu': 'Fill in the WhatsApp Cloud API settings first',
+  'Access token wajib diisi': 'Access token is required',
+  'App Secret wajib diisi, dipakai untuk memeriksa keaslian webhook': 'App Secret is required to verify webhooks',
   'Akun & usaha': 'Account & business',
   'Profil usaha disimpan': 'Business profile saved',
   'Profil usaha': 'Business profile',
