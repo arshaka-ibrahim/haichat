@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 import { errorMessage } from '@/lib/api';
 import { useCategories, useCreateCategory, useDeleteProduct, useProduct, useSaveProduct } from '@/lib/products';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,7 @@ export function ProductEditorPage({ id }: { id: number | null }) {
   const product = useProduct(id);
   if (id !== null && product.isPending) {
     return (
-      <div className="grid place-items-center py-16" role="status" aria-label="Memuat produk">
+      <div className="grid place-items-center py-16" role="status" aria-label={t('Memuat produk')}>
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
@@ -118,7 +119,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
     <form noValidate onSubmit={submit} className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-6">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/produk" aria-label="Kembali ke daftar produk">
+          <Link href="/produk" aria-label={t('Kembali ke daftar produk')}>
             <ArrowLeft />
           </Link>
         </Button>
@@ -127,13 +128,13 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Info produk</CardTitle>
+          <CardTitle className="text-base">{t('Info produk')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
           <FormField
             id="product-name"
-            label="Nama produk"
-            placeholder="Contoh: Kaos Polos Katun"
+            label={t('Nama produk')}
+            placeholder={t('Contoh: Kaos Polos Katun')}
             value={form.name}
             error={nameError}
             onChange={(e) => {
@@ -148,18 +149,18 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
             onChange={(v) => set('attributes', v)}
           />
           <div className="grid gap-2">
-            <Label htmlFor="product-desc">Deskripsi</Label>
+            <Label htmlFor="product-desc">{t('Deskripsi')}</Label>
             <textarea
               id="product-desc"
               rows={4}
               className="rounded-md border border-input bg-transparent px-3 py-2 text-base md:text-sm"
-              placeholder="Bahan, ukuran, cara pakai. AI memakai teks ini untuk menjawab pertanyaan pelanggan."
+              placeholder={t('Bahan, ukuran, cara pakai. AI memakai teks ini untuk menjawab pertanyaan pelanggan.')}
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="product-status">Status</Label>
+            <Label htmlFor="product-status">{t('Status')}</Label>
             <select
               id="product-status"
               className={selectClass}
@@ -168,20 +169,20 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
             >
               {Object.entries(productStatusLabels).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
-            <p className="text-xs text-muted-foreground">AI hanya menawarkan produk berstatus Aktif.</p>
+            <p className="text-xs text-muted-foreground">{t('AI hanya menawarkan produk berstatus Aktif.')}</p>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Opsi</CardTitle>
+          <CardTitle className="text-base">{t('Opsi')}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Mis. Ukuran atau Warna. Varian dibuat otomatis dari semua kombinasi.
+            {t('Mis. Ukuran atau Warna. Varian dibuat otomatis dari semua kombinasi.')}
           </p>
         </CardHeader>
         <CardContent>
@@ -192,9 +193,9 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            {hasOptions ? `Varian (${form.variants.length})` : 'Harga & stok'}
+            {hasOptions ? t('Varian ({jumlah})', { jumlah: form.variants.length }) : t('Harga & stok')}
           </CardTitle>
-          <p className="text-sm text-muted-foreground">Kosongkan stok bila tidak ingin dilacak.</p>
+          <p className="text-sm text-muted-foreground">{t('Kosongkan stok bila tidak ingin dilacak.')}</p>
         </CardHeader>
         <CardContent className="grid gap-3">
           {form.variants.map((v, i) => {
@@ -213,7 +214,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
                 <div className="grid gap-1">
                   <span className="text-xs text-muted-foreground">Harga</span>
                   <PriceInput
-                    label={`Harga ${label}`}
+                    label={t('Harga {varian}', { varian: label })}
                     value={v.price}
                     onCommit={(price) => updateVariant(i, { price })}
                   />
@@ -221,7 +222,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
                 <div className="grid gap-1">
                   <span className="text-xs text-muted-foreground">Stok</span>
                   <StockInput
-                    label={`Stok ${label}`}
+                    label={t('Stok {varian}', { varian: label })}
                     value={v.stock}
                     onCommit={(stock) => updateVariant(i, { stock })}
                   />
@@ -230,7 +231,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
                   <span className="text-xs text-muted-foreground">SKU</span>
                   <Input
                     aria-label={`SKU ${label}`}
-                    placeholder="Opsional"
+                    placeholder={t('Opsional')}
                     value={v.sku ?? ''}
                     onChange={(e) => updateVariant(i, { sku: e.target.value || null })}
                   />
@@ -242,7 +243,7 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
                     checked={v.active}
                     onChange={(e) => updateVariant(i, { active: e.target.checked })}
                   />
-                  Dijual
+                  {t('Dijual')}
                 </label>
               </div>
             );
@@ -264,17 +265,17 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
             className="text-destructive"
             disabled={remove.isPending}
             onClick={() => {
-              if (!window.confirm(`Hapus produk "${form.name}" beserta semua variannya?`)) return;
+              if (!window.confirm(t('Hapus produk "{nama}" beserta semua variannya?', { nama: form.name }))) return;
               remove.mutate(id, { onSuccess: () => navigate('/produk', { replace: true }) });
             }}
           >
-            <Trash2 /> Hapus
+            <Trash2 /> {t('Hapus')}
           </Button>
         ) : (
           <span />
         )}
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Simpan
+          {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} {t('Simpan')}
         </Button>
       </div>
     </form>
@@ -290,14 +291,14 @@ function CategoryField({ value, onChange }: { value: number | null; onChange: (v
   if (adding) {
     return (
       <div className="grid gap-2">
-        <Label htmlFor="new-category">Kategori baru</Label>
+        <Label htmlFor="new-category">{t('Kategori baru')}</Label>
         <div className="flex gap-2">
           <Input
             id="new-category"
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Kaos Anak"
+            placeholder={t('Kaos Anak')}
           />
           <Button
             type="button"
@@ -312,10 +313,10 @@ function CategoryField({ value, onChange }: { value: number | null; onChange: (v
               })
             }
           >
-            Simpan
+            {t('Simpan')}
           </Button>
           <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
-            Batal
+            {t('Batal')}
           </Button>
         </div>
       </div>
@@ -324,7 +325,7 @@ function CategoryField({ value, onChange }: { value: number | null; onChange: (v
 
   return (
     <div className="grid gap-2">
-      <Label htmlFor="product-category">Kategori</Label>
+      <Label htmlFor="product-category">{t('Kategori')}</Label>
       <select
         id="product-category"
         className={selectClass}
@@ -334,13 +335,13 @@ function CategoryField({ value, onChange }: { value: number | null; onChange: (v
           else onChange(e.target.value ? Number(e.target.value) : null);
         }}
       >
-        <option value="">Tanpa kategori</option>
+        <option value="">{t('Tanpa kategori')}</option>
         {categories.data?.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
-        <option value="baru">+ Kategori baru…</option>
+        <option value="baru">{t('+ Kategori baru…')}</option>
       </select>
     </div>
   );
@@ -362,7 +363,7 @@ function AttributeFields({
   const set = (key: string, v: string) => onChange({ ...value, [key]: v });
   return (
     <fieldset className="grid gap-4 rounded-lg border p-3 sm:grid-cols-2">
-      <legend className="px-1 text-sm font-medium">Detail kategori</legend>
+      <legend className="px-1 text-sm font-medium">{t('Detail kategori')}</legend>
       {fields.map((f) => {
         const id = `attr-${f.key}`;
         const label = f.unit ? `${f.label} (${f.unit})` : f.label;

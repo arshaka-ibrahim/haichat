@@ -9,6 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 import { productKeys } from './products';
 
@@ -30,7 +31,7 @@ export function useSaveOrderSettings() {
       api('/api/orders/settings', orderSettingsSchema, { method: 'PUT', body: { enabled } }),
     onSuccess: (s) => {
       qc.setQueryData(orderKeys.settings, s);
-      toast.success(s.enabled ? 'Modul pesanan diaktifkan' : 'Modul pesanan dimatikan');
+      toast.success(s.enabled ? t('Modul pesanan diaktifkan') : t('Modul pesanan dimatikan'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -69,18 +70,21 @@ function useOrderMutation<T>(fn: (v: T) => Promise<z.infer<typeof orderSchema>>,
 }
 
 export const useCreateOrder = () =>
-  useOrderMutation((body: OrderInput) => api('/api/orders', orderSchema, { method: 'POST', body }), 'Pesanan dicatat');
+  useOrderMutation(
+    (body: OrderInput) => api('/api/orders', orderSchema, { method: 'POST', body }),
+    t('Pesanan dicatat'),
+  );
 
 export const useChangeOrderStatus = () =>
   useOrderMutation(
     ({ id, body }: { id: number; body: OrderStatusChange }) =>
       api(`/api/orders/${id}/status`, orderSchema, { method: 'POST', body }),
-    'Status pesanan diperbarui',
+    t('Status pesanan diperbarui'),
   );
 
 export const useUpdateOrderDetails = () =>
   useOrderMutation(
     ({ id, body }: { id: number; body: OrderDetails }) =>
       api(`/api/orders/${id}`, orderSchema, { method: 'PUT', body }),
-    'Data pesanan disimpan',
+    t('Data pesanan disimpan'),
   );

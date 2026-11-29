@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { t } from '@/i18n';
 import { api, errorMessage } from '@/lib/api';
 import { missingColumns, normalizeHeader, rowsFromTable } from '@/lib/import-rows';
 import { useInvalidateProducts } from '@/lib/products';
@@ -42,7 +43,7 @@ async function parseFile(file: File): Promise<ImportRow[]> {
     return rowsFromTable(readFirstSheet(new Uint8Array(await file.arrayBuffer())));
   }
   if (/\.xls$/i.test(file.name)) {
-    throw new Error('Format .xls lama belum didukung. Simpan ulang sebagai .xlsx atau CSV.');
+    throw new Error(t('Format .xls lama belum didukung. Simpan ulang sebagai .xlsx atau CSV.'));
   }
   return parseCsv(file);
 }
@@ -61,7 +62,7 @@ function parseCsv(file: File): Promise<ImportRow[]> {
         }
         resolve(result.data);
       },
-      error: (err) => reject(new Error(`File tidak bisa dibaca: ${err.message}`)),
+      error: (err) => reject(new Error(t('File tidak bisa dibaca: {alasan}', { alasan: err.message }))),
     });
   });
 }
@@ -82,7 +83,7 @@ export function ImportPage() {
   const apply = useMutation({
     mutationFn: () => api('/api/products/import', importResultSchema, { method: 'POST', body: { rows } }),
     onSuccess: async (r) => {
-      toast.success(`Impor selesai: ${r.created} produk baru, ${r.updated} diperbarui`);
+      toast.success(t('Impor selesai: {baru} produk baru, {ubah} diperbarui', { baru: r.created, ubah: r.updated }));
       await invalidate();
       navigate('/produk');
     },
@@ -95,7 +96,8 @@ export function ImportPage() {
     setFileName(file.name);
     try {
       const data = await parseFile(file);
-      if (data.length > MAX_IMPORT_ROWS) throw new Error(`Maksimal ${MAX_IMPORT_ROWS} baris per impor`);
+      if (data.length > MAX_IMPORT_ROWS)
+        throw new Error(t('Maksimal {jumlah} baris per impor', { jumlah: MAX_IMPORT_ROWS }));
       setRows(data);
       check.mutate(data);
     } catch (err) {
@@ -112,40 +114,42 @@ export function ImportPage() {
     <div className="mx-auto grid w-full max-w-3xl gap-4 px-4 py-6">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/produk" aria-label="Kembali ke daftar produk">
+          <Link href="/produk" aria-label={t('Kembali ke daftar produk')}>
             <ArrowLeft />
           </Link>
         </Button>
-        <h1 className="text-xl font-semibold">Impor produk</h1>
+        <h1 className="text-xl font-semibold">{t('Impor produk')}</h1>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">1. Siapkan file</CardTitle>
+          <CardTitle className="text-base">{t('1. Siapkan file')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm text-muted-foreground">
           <p>
-            Satu baris = satu varian. Baris dengan nama produk yang sama digabung jadi satu produk. Kosongkan kolom stok
-            bila tidak ingin dilacak. Produk yang namanya sudah ada akan diperbarui.
+            {t(
+              'Satu baris = satu varian. Baris dengan nama produk yang sama digabung jadi satu produk. Kosongkan kolom stok bila tidak ingin dilacak. Produk yang namanya sudah ada akan diperbarui.',
+            )}
           </p>
           <p>
-            File Excel (.xlsx) bisa langsung dipilih; yang dibaca hanya lembar pertama. Dari Google Sheets: File →
-            Download → .xlsx atau CSV.
+            {t(
+              'File Excel (.xlsx) bisa langsung dipilih; yang dibaca hanya lembar pertama. Dari Google Sheets: File → Download → .xlsx atau CSV.',
+            )}
           </p>
           <Button variant="outline" className="justify-self-start" onClick={downloadTemplate}>
-            <FileDown /> Unduh template
+            <FileDown /> {t('Unduh template')}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">2. Pilih file</CardTitle>
+          <CardTitle className="text-base">{t('2. Pilih file')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
           <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-center text-sm hover:bg-muted/50">
             <Upload className="size-5 text-muted-foreground" />
-            {fileName ?? 'Ketuk untuk memilih file .xlsx atau .csv'}
+            {fileName ?? t('Ketuk untuk memilih file .xlsx atau .csv')}
             <input
               type="file"
               accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -158,7 +162,7 @@ export function ImportPage() {
           </label>
           {check.isPending ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-              <Loader2 className="size-4 animate-spin" /> Memeriksa {rows.length} baris…
+              <Loader2 className="size-4 animate-spin" /> {t('Memeriksa {jumlah} baris…', { jumlah: rows.length })}
             </p>
           ) : null}
         </CardContent>
@@ -167,26 +171,29 @@ export function ImportPage() {
       {preview ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">3. Periksa hasil</CardTitle>
+            <CardTitle className="text-base">{t('3. Periksa hasil')}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 text-sm">
             <ul className="grid gap-1">
-              <li>{created} produk baru</li>
-              <li>{updated} produk diperbarui</li>
-              {preview.newCategories.length ? <li>Kategori baru: {preview.newCategories.join(', ')}</li> : null}
+              <li>{t('{jumlah} produk baru', { jumlah: created })}</li>
+              <li>{t('{jumlah} produk diperbarui', { jumlah: updated })}</li>
+              {preview.newCategories.length ? (
+                <li>{t('Kategori baru: {daftar}', { daftar: preview.newCategories.join(', ') })}</li>
+              ) : null}
             </ul>
 
             {preview.errors.length ? (
               <div className="grid gap-2">
                 <p className="flex items-center gap-2 font-medium text-destructive">
-                  <AlertTriangle className="size-4" /> {preview.errors.length} baris bermasalah
+                  <AlertTriangle className="size-4" />{' '}
+                  {t('{jumlah} baris bermasalah', { jumlah: preview.errors.length })}
                 </p>
                 <div className="max-h-72 overflow-auto rounded-lg border">
                   <table className="w-full">
                     <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
                       <tr>
-                        <th className="px-3 py-2 font-medium">Baris</th>
-                        <th className="px-3 py-2 font-medium">Masalah</th>
+                        <th className="px-3 py-2 font-medium">{t('Baris')}</th>
+                        <th className="px-3 py-2 font-medium">{t('Masalah')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -199,11 +206,11 @@ export function ImportPage() {
                     </tbody>
                   </table>
                 </div>
-                <p className="text-muted-foreground">Perbaiki baris tersebut di file, lalu pilih file lagi.</p>
+                <p className="text-muted-foreground">{t('Perbaiki baris tersebut di file, lalu pilih file lagi.')}</p>
               </div>
             ) : (
               <p className="flex items-center gap-2 text-primary">
-                <CheckCircle2 className="size-4" /> Semua baris valid.
+                <CheckCircle2 className="size-4" /> {t('Semua baris valid.')}
               </p>
             )}
 
@@ -212,8 +219,8 @@ export function ImportPage() {
               disabled={!canImport || apply.isPending}
               onClick={() => apply.mutate()}
             >
-              {apply.isPending ? <Loader2 className="animate-spin" /> : <Upload />} Impor {preview.products.length}{' '}
-              produk
+              {apply.isPending ? <Loader2 className="animate-spin" /> : <Upload />}{' '}
+              {t('Impor {jumlah} produk', { jumlah: preview.products.length })}
             </Button>
           </CardContent>
         </Card>

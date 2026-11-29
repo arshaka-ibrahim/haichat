@@ -9,6 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { t } from '@/i18n';
 import { api, errorMessage } from './api';
 
 export interface ProductFilter {
@@ -68,7 +69,7 @@ export function useSaveProduct(id: number | null) {
         body: input,
       }),
     onSuccess: async () => {
-      toast.success('Produk disimpan');
+      toast.success(t('Produk disimpan'));
       await invalidate();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -80,7 +81,7 @@ export function useDeleteProduct() {
   return useMutation({
     mutationFn: (id: number) => api(`/api/products/${id}`, z.object({ ok: z.boolean() }), { method: 'DELETE' }),
     onSuccess: async () => {
-      toast.success('Produk dihapus');
+      toast.success(t('Produk dihapus'));
       await invalidate();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -92,7 +93,7 @@ export function useCreateCategory() {
   return useMutation({
     mutationFn: (name: string) => api('/api/categories', categorySchema, { method: 'POST', body: { name } }),
     onSuccess: async (cat) => {
-      toast.success(`Kategori "${cat.name}" dibuat`);
+      toast.success(t('Kategori "{nama}" dibuat', { nama: cat.name }));
       await qc.invalidateQueries({ queryKey: productKeys.categories });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -105,7 +106,7 @@ export function useUpdateCategory() {
     mutationFn: ({ id, body }: { id: number; body: CategoryUpdate }) =>
       api(`/api/categories/${id}`, categorySchema, { method: 'PUT', body }),
     onSuccess: async (cat) => {
-      toast.success(`Kategori "${cat.name}" disimpan`);
+      toast.success(t('Kategori "{nama}" disimpan', { nama: cat.name }));
       await qc.invalidateQueries({ queryKey: productKeys.categories });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -117,7 +118,7 @@ export function useDeleteCategory() {
   return useMutation({
     mutationFn: (id: number) => api(`/api/categories/${id}`, z.object({ ok: z.boolean() }), { method: 'DELETE' }),
     onSuccess: async () => {
-      toast.success('Kategori dihapus');
+      toast.success(t('Kategori dihapus'));
       await Promise.all([
         qc.invalidateQueries({ queryKey: productKeys.all }),
         qc.invalidateQueries({ queryKey: productKeys.categories }),
@@ -133,7 +134,7 @@ export function useDemoProducts() {
     mutationFn: () =>
       api('/api/demo/products', z.object({ created: z.number(), updated: z.number() }), { method: 'POST' }),
     onSuccess: async (r) => {
-      toast.success(`${r.created} produk contoh ditambahkan`);
+      toast.success(t('{jumlah} produk contoh ditambahkan', { jumlah: r.created }));
       await invalidate();
     },
     onError: (err) => toast.error(errorMessage(err)),
