@@ -34,6 +34,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
   sebagai pelanggan fiktif. Untuk mencoba, demo, dan rekaman layar tanpa nomor sungguhan.
 - Menu bawah HP diringkas menjadi Beranda, Inbox, Produk, Persona, Lainnya.
 
+### Diubah
+- Halaman yang jarang dibuka (produk, persona, analitik, pengaturan, wizard) dimuat saat dibutuhkan. Bundle awal
+  turun dari ±241 KB menjadi ±162 KB (gzip). Bila server baru diperbarui dan tab lama gagal memuat halaman, halaman
+  dimuat ulang sekali otomatis.
+
 ### Diperbaiki
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).
 - Pencarian inbox dengan tanda `%` atau `_` kini mencari tanda itu apa adanya.
