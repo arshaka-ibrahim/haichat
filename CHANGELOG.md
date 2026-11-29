@@ -4,6 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Preset penyedia 9Router (lokal).
 - Harga "tanya admin": harga varian boleh kosong (juga saat impor, kosong atau "tanya admin"). AI meneruskan ke staf dan pelanggan menerima pesan "Fudgy Brownies ada, Kak. Harganya dikonfirmasi admin dulu ya". Varian tanpa harga tidak bisa masuk pesanan.
 - Tampilan bahasa Inggris, bagian 1 (ADR 0008):
   - Pemilih bahasa di menu samping, halaman Lainnya, halaman masuk, dan wizard. Pilihan disimpan per perangkat, bawaan Indonesia.
@@ -88,11 +89,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 - Menu bawah HP diringkas menjadi Beranda, Inbox, Produk, Persona, Lainnya.
 
 ### Diubah
+- Pilihan model di Model AI: daftar tampil langsung di bawah kolom, dengan pencarian bila modelnya banyak, menggantikan dropdown bawaan browser.
 - Halaman yang jarang dibuka (produk, persona, analitik, pengaturan, wizard) dimuat saat dibutuhkan. Bundle awal
   turun dari ±241 KB menjadi ±162 KB (gzip). Bila server baru diperbarui dan tab lama gagal memuat halaman, halaman
   dimuat ulang sekali otomatis.
 
 ### Diperbaiki
+- Penyedia yang mengirim jawaban sebagai stream walau tidak diminta (mis. 9router) ditolak dengan pesan "format tidak sesuai". HaiChat kini meminta jawaban non-stream secara eksplisit, tetap bisa membaca stream, dan menerima jawaban tanpa data pemakaian token atau id tool call.
 - Pemeriksa balasan menolak bantahan jujur seperti "tidak ada diskon 50%" karena angka dari pelanggan dianggap karangan. Angka yang disebut pelanggan kini boleh diulang bila dibantah di klausa yang sama; bila diucapkan sebagai fakta tetap ditolak.
 - AI menyebut "stok tersedia" untuk produk yang stoknya tidak dicatat. Data untuk AI kini menyebut stok "tidak dicatat" dan pemeriksa menolak klaim stok tersedia tanpa jumlah stok.
 - Migrasi database yang membangun ulang tabel bisa memutus relasi pesanan ke varian. Foreign key kini dimatikan selama migrasi lalu diperiksa ulang.
