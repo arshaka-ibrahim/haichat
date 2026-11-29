@@ -104,6 +104,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 - AI menyebut "stok tersedia" untuk produk yang stoknya tidak dicatat. Data untuk AI kini menyebut stok "tidak dicatat" dan pemeriksa menolak klaim stok tersedia tanpa jumlah stok.
 - Migrasi database yang membangun ulang tabel bisa memutus relasi pesanan ke varian. Foreign key kini dimatikan selama migrasi lalu diperiksa ulang.
 - WhatsApp yang ditautkan lewat QR dianggap belum tertaut, sehingga tidak tersambung otomatis saat server dinyalakan ulang dan tidak mencoba menyambung lagi saat koneksi putus. Sesi kini dikenali dari data akun yang tertaut.
+- Balasan panjang yang dipecah jadi dua bubble bisa kehilangan sebagian teks bila ada harga seperti "Rp140.000" (titik ribuan dianggap akhir kalimat), dan emoji di akhir terkirim sebagai pesan sendiri. Pemecah kalimat kini tidak pernah membuang teks dan emoji ikut bubble sebelumnya.
 - Tes pembaca baris impor tidak lagi bergantung pada memuat seluruh halaman Impor (sempat gagal waktu saat mesin sibuk).
 - Keterangan (caption) pada gambar dari pelanggan kini ikut terbaca AI; sebelumnya AI hanya menerima "[pelanggan mengirim image]".
 - Inbox tidak lagi melebar keluar layar di HP dan laptop kecil (kolom chat dan daftar kini mengikuti lebar layar).

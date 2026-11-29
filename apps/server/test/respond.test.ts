@@ -237,6 +237,31 @@ describe('humanizer', () => {
     expect(splitBubbles(long)).toHaveLength(2);
   });
 
+  // Kasus nyata: "Rp140." dianggap akhir kalimat dan potongan sebelumnya hilang di WhatsApp.
+  const bantahan =
+    'Mohon maaf Kak, saat ini tidak ada promo diskon ya. Untuk Puding Ulang Tahun Besar · Full buah harganya Rp140.000 dan produknya bisa dipesan, apakah berminat Kak? 😊';
+  const words = (t: string) => t.replace(/\s+/g, ' ').trim();
+
+  it('tidak pernah membuang teks, termasuk harga di atas Rp100.000', () => {
+    for (const text of [
+      bantahan,
+      'Kastengel 800 ml Rp125.000 dan bisa dipesan ya Kak. Untuk Nastar toples 1000 ml harganya Rp85.000. Mau pesan yang mana Kak? Bisa juga dicampur.',
+      'Harga Rp1.250.000,00 sudah termasuk kotak. Berat 1.5 kg. Ada lagi yang bisa dibantu Kak?! Terima kasih ya Kak, ditunggu pesanannya.',
+      `${'Kalimat tanpa titik yang panjang sekali '.repeat(6)}Rp140.000`,
+    ]) {
+      const bubbles = splitBubbles(text);
+      expect(words(bubbles.join(' '))).toBe(words(text));
+    }
+  });
+
+  it('harga tidak terpotong dan emoji tidak jadi bubble sendiri', () => {
+    const bubbles = splitBubbles(bantahan);
+    expect(bubbles.some((b) => b.includes('Rp140.000'))).toBe(true);
+    expect(bubbles.every((b) => /[\p{L}\p{N}]/u.test(b))).toBe(true);
+    expect(bubbles.at(-1)?.endsWith('😊')).toBe(true);
+    expect(splitBubbles('Siap Kak, ditunggu ya.\n\n🙏')).toEqual(['Siap Kak, ditunggu ya.\n\n🙏']);
+  });
+
   it('jeda mengetik mengikuti panjang teks, 1-8 detik', () => {
     const { bubbles } = humanize(`pendek\n\n${'x'.repeat(1000)}`, { random: () => 0.5 });
     expect(bubbles.map((b) => b.typingMs)).toEqual([1_000, 8_000]);
