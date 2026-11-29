@@ -4,6 +4,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Kolom tambahan per kategori (halaman Produk → Kategori): teks, angka bersatuan, atau pilihan, maksimal 10 per kategori.
+  - Editor produk menampilkan kolom kategori terpilih, dan nilainya diperiksa server (angka, pilihan yang sah).
+  - AI menerima nilainya lewat `cari_produk`/`detail_produk` sebagai `info` (mis. Berat: 250 gram).
+  - Pencarian produk ikut mencocokkan nilainya.
+  - Ekspor menambahkan kolomnya, dan impor mengisinya dari kolom dengan kunci atau nama yang sama.
+  - Halaman Kategori juga untuk menambah, mengganti nama, dan menghapus kategori.
+  - Migrasi `0010_kolom_kustom`.
 - Impor produk langsung dari file Excel (.xlsx), dibaca dari lembar pertama, selain CSV. File .xls lama ditolak dengan
   saran menyimpan ulang. File dibaca di browser dengan pembaca kecil berbasis `fflate`, tanpa pustaka spreadsheet besar.
 - Analitik (pemilik & admin), rentang hari ini / 7 / 30 hari menurut zona waktu toko:

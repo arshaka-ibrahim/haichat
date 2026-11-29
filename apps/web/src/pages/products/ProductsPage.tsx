@@ -1,5 +1,5 @@
 import { formatRupiah, type ProductSummary, productStatusLabels } from '@haichat/shared';
-import { Download, Loader2, Package, Plus, Sparkles, Upload } from 'lucide-react';
+import { Download, Loader2, Package, Plus, Sparkles, Tags, Upload } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { PageHeader } from '@/components/AppShell';
@@ -64,6 +64,11 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
                   <Upload /> Impor
                 </Link>
               </Button>
+              <Button variant="outline" asChild>
+                <Link href="/produk/kategori">
+                  <Tags /> Kategori
+                </Link>
+              </Button>
               <Button asChild>
                 <Link href="/produk/baru">
                   <Plus /> Tambah
@@ -80,7 +85,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
           <div className="grid gap-1">
             <p className="font-medium">Belum ada produk</p>
             <p className="text-sm text-muted-foreground">
-              Tambahkan satu per satu, impor dari file CSV (bisa disimpan dari Excel), atau coba dengan data contoh.
+              Tambahkan satu per satu, impor dari file Excel atau CSV, atau coba dengan data contoh.
             </p>
           </div>
           {canEdit ? (
@@ -92,7 +97,7 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
               </Button>
               <Button variant="outline" asChild>
                 <Link href="/produk/impor">
-                  <Upload /> Impor CSV
+                  <Upload /> Impor Excel/CSV
                 </Link>
               </Button>
               <Button variant="ghost" onClick={() => demo.mutate()} disabled={demo.isPending}>

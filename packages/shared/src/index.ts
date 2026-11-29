@@ -1,5 +1,6 @@
 export * from './analytics';
 export * from './auth';
+export * from './category-fields';
 export * from './contacts';
 export * from './health';
 export * from './inbox';

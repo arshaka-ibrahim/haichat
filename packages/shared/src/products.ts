@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { categoryFieldSchema, categoryFieldsSchema, productAttributesSchema } from './category-fields';
 
 export const MAX_OPTIONS = 3;
 export const MAX_OPTION_VALUES = 30;
@@ -18,10 +19,14 @@ const name = (label: string, max = 100) =>
 export const categoryInputSchema = z.object({ name: name('Nama kategori', 60) });
 export type CategoryInput = z.infer<typeof categoryInputSchema>;
 
+export const categoryUpdateSchema = z.object({ name: name('Nama kategori', 60), fields: categoryFieldsSchema });
+export type CategoryUpdate = z.infer<typeof categoryUpdateSchema>;
+
 export const categorySchema = z.object({
   id: z.number().int(),
   name: z.string(),
   productCount: z.number().int(),
+  fields: z.array(categoryFieldSchema),
 });
 export type Category = z.infer<typeof categorySchema>;
 
@@ -61,6 +66,8 @@ export const productInputSchema = z
     description: z.string().trim().max(2000),
     categoryId: z.number().int().nullable(),
     status: productStatusSchema,
+    /** Nilai kolom tambahan dari kategori; diperiksa server terhadap kolom kategori. */
+    attributes: productAttributesSchema.optional(),
     options: z.array(productOptionSchema).max(MAX_OPTIONS, `Maksimal ${MAX_OPTIONS} opsi`),
     variants: z.array(variantInputSchema).min(1).max(MAX_VARIANTS, `Maksimal ${MAX_VARIANTS} varian`),
   })
@@ -82,6 +89,7 @@ export const productSchema = z.object({
   description: z.string(),
   categoryId: z.number().int().nullable(),
   status: productStatusSchema,
+  attributes: productAttributesSchema,
   options: z.array(productOptionSchema),
   variants: z.array(variantSchema),
   updatedAt: z.string(),

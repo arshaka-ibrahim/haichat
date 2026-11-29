@@ -15,6 +15,7 @@ import { ServerStatus } from './ServerStatus';
 
 // Halaman yang jarang dibuka dimuat saat dibutuhkan, supaya pemuatan pertama di HP lebih cepat.
 const AnalyticsPage = lazyPage(() => import('./pages/AnalyticsPage').then((m) => m.AnalyticsPage));
+const CategoriesPage = lazyPage(() => import('./pages/products/CategoriesPage').then((m) => m.CategoriesPage));
 const ContactDetailPage = lazyPage(() => import('./pages/ContactsPage').then((m) => m.ContactDetailPage));
 const ContactsPage = lazyPage(() => import('./pages/ContactsPage').then((m) => m.ContactsPage));
 const ImportPage = lazyPage(() => import('./pages/products/ImportPage').then((m) => m.ImportPage));
@@ -114,6 +115,11 @@ function Screen() {
             <Route path="/produk/impor">
               <ImportPage />
             </Route>
+            {canEdit ? (
+              <Route path="/produk/kategori">
+                <CategoriesPage />
+              </Route>
+            ) : null}
             {canEdit ? (
               <Route path="/persona">
                 <PersonaPage />

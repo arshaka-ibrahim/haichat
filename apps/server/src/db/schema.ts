@@ -36,6 +36,11 @@ export const sessions = sqliteTable(
 export const categories = sqliteTable('categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull().unique(),
+  /** Kolom tambahan untuk produk di kategori ini (JSON). */
+  fields: text('fields', { mode: 'json' })
+    .$type<import('@haichat/shared').CategoryField[]>()
+    .notNull()
+    .default(sql`'[]'`),
   createdAt: text('created_at').notNull(),
 });
 
@@ -49,6 +54,8 @@ export const products = sqliteTable(
     status: text('status', { enum: ['active', 'draft', 'archived'] }).notNull(),
     /** Daftar opsi beserta nilainya (JSON), mis. [{"name":"Ukuran","values":["S","M"]}]. */
     options: text('options', { mode: 'json' }).$type<{ name: string; values: string[] }[]>().notNull(),
+    /** Nilai kolom tambahan dari kategori, mis. {"bahan":"Katun"}. */
+    attributes: text('attributes', { mode: 'json' }).$type<Record<string, string>>().notNull().default(sql`'{}'`),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },

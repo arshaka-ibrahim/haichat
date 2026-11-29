@@ -1,5 +1,7 @@
 import {
+  type CategoryField as CategoryFieldDef,
   type Product,
+  type ProductAttributes,
   type ProductInput,
   type ProductOption,
   type ProductStatus,
@@ -28,6 +30,7 @@ const emptyProduct: ProductInput = {
   description: '',
   categoryId: null,
   status: 'active',
+  attributes: {},
   options: [],
   variants: [{ optionValues: {}, sku: null, price: 0, stock: null, active: true }],
 };
@@ -38,6 +41,7 @@ function toInput(p: Product): ProductInput {
     description: p.description,
     categoryId: p.categoryId,
     status: p.status,
+    attributes: p.attributes,
     options: p.options,
     variants: p.variants,
   };
@@ -138,6 +142,11 @@ function ProductForm({ id, initial }: { id: number | null; initial: ProductInput
             }}
           />
           <CategoryField value={form.categoryId} onChange={(v) => set('categoryId', v)} />
+          <AttributeFields
+            categoryId={form.categoryId}
+            value={form.attributes ?? {}}
+            onChange={(v) => set('attributes', v)}
+          />
           <div className="grid gap-2">
             <Label htmlFor="product-desc">Deskripsi</Label>
             <textarea
@@ -334,5 +343,60 @@ function CategoryField({ value, onChange }: { value: number | null; onChange: (v
         <option value="baru">+ Kategori baru…</option>
       </select>
     </div>
+  );
+}
+
+/** Kolom tambahan dari kategori terpilih (diatur di halaman Kategori). */
+function AttributeFields({
+  categoryId,
+  value,
+  onChange,
+}: {
+  categoryId: number | null;
+  value: ProductAttributes;
+  onChange: (v: ProductAttributes) => void;
+}) {
+  const categories = useCategories();
+  const fields: CategoryFieldDef[] = categories.data?.find((c) => c.id === categoryId)?.fields ?? [];
+  if (!fields.length) return null;
+  const set = (key: string, v: string) => onChange({ ...value, [key]: v });
+  return (
+    <fieldset className="grid gap-4 rounded-lg border p-3 sm:grid-cols-2">
+      <legend className="px-1 text-sm font-medium">Detail kategori</legend>
+      {fields.map((f) => {
+        const id = `attr-${f.key}`;
+        const label = f.unit ? `${f.label} (${f.unit})` : f.label;
+        if (f.type === 'choice') {
+          return (
+            <div key={f.key} className="grid gap-2">
+              <Label htmlFor={id}>{label}</Label>
+              <select
+                id={id}
+                className={selectClass}
+                value={value[f.key] ?? ''}
+                onChange={(e) => set(f.key, e.target.value)}
+              >
+                <option value="">–</option>
+                {f.choices.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        }
+        return (
+          <FormField
+            key={f.key}
+            id={id}
+            label={label}
+            inputMode={f.type === 'number' ? 'decimal' : undefined}
+            value={value[f.key] ?? ''}
+            onChange={(e) => set(f.key, e.target.value)}
+          />
+        );
+      })}
+    </fieldset>
   );
 }

@@ -210,3 +210,127 @@ describe('impor & ekspor', () => {
     expect(second.statusCode).toBe(409);
   });
 });
+
+describe('kolom tambahan per kategori', () => {
+  const fields = [
+    { key: 'bahan', label: 'Bahan', type: 'choice', choices: ['Katun', 'Polyester'], unit: '' },
+    { key: 'berat', label: 'Berat', type: 'number', choices: [], unit: 'gram' },
+    { key: 'catatan_cuci', label: 'Catatan cuci', type: 'text', choices: [], unit: '' },
+  ];
+
+  async function category() {
+    const c = await app.inject({ method: 'POST', url: '/api/categories', headers, payload: { name: 'Kaos' } });
+    const id = c.json().id as number;
+    const put = await app.inject({
+      method: 'PUT',
+      url: `/api/categories/${id}`,
+      headers,
+      payload: { name: 'Kaos', fields },
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    expect(put.json().fields).toHaveLength(3);
+    return id;
+  }
+
+  it('nilai dibersihkan sesuai jenis kolom; kolom tak dikenal dan isian kosong dibuang', async () => {
+    const categoryId = await category();
+    const p = await create({
+      ...kaos,
+      categoryId,
+      attributes: { bahan: 'katun', berat: '250,5', catatan_cuci: '  ', asing: 'x' },
+    });
+    expect(p.attributes).toEqual({ bahan: 'Katun', berat: '250.5' });
+  });
+
+  it('isian yang tidak sesuai ditolak dengan pesan jelas', async () => {
+    const categoryId = await category();
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/products',
+      headers,
+      payload: { ...kaos, categoryId, attributes: { bahan: 'Sutra' } },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toContain('Katun, Polyester');
+    const nan = await app.inject({
+      method: 'POST',
+      url: '/api/products',
+      headers,
+      payload: { ...kaos, categoryId, attributes: { berat: 'berat sekali' } },
+    });
+    expect(nan.json().error).toBe('"Berat" harus berupa angka');
+  });
+
+  it('kolom ganda atau pilihan kosong ditolak', async () => {
+    const id = (await app.inject({ method: 'POST', url: '/api/categories', headers, payload: { name: 'Topi' } })).json()
+      .id as number;
+    const dup = await app.inject({
+      method: 'PUT',
+      url: `/api/categories/${id}`,
+      headers,
+      payload: { name: 'Topi', fields: [fields[1], { ...fields[1], key: 'berat_2' }] },
+    });
+    expect(dup.statusCode).toBe(400);
+    const noChoice = await app.inject({
+      method: 'PUT',
+      url: `/api/categories/${id}`,
+      headers,
+      payload: { name: 'Topi', fields: [{ ...fields[0], choices: [] }] },
+    });
+    expect(noChoice.statusCode).toBe(400);
+  });
+
+  it('AI menerima nilai kolom (dengan satuan) dan pencarian ikut mencocokkan nilai kolom', async () => {
+    const { openDb } = await import('../src/db/client.js');
+    const { createCatalogExecutor } = await import('../src/engine/catalog-tools.js');
+    const repo = await import('../src/products/repo.js');
+    const db = openDb(':memory:');
+    const cat = repo.createCategory(db, 'Kaos');
+    repo.updateCategory(db, cat.id, { name: 'Kaos', fields: fields as never });
+    repo.saveProduct(db, { ...kaos, categoryId: cat.id, attributes: { bahan: 'Polyester', berat: '180' } });
+
+    const run = createCatalogExecutor(db);
+    const result = run('cari_produk', { kata: 'polyester' });
+    const out = JSON.parse((await result).content);
+    expect(out.produk[0]).toMatchObject({ nama: 'Kaos Contoh', info: { Bahan: 'Polyester', Berat: '180 gram' } });
+    db.sqlite.close();
+  });
+
+  it('ekspor menyertakan kolom tambahan dan impor ulang mengisinya kembali', async () => {
+    const categoryId = await category();
+    await create({ ...kaos, categoryId, attributes: { bahan: 'Katun', berat: '200' } });
+    const csv = (await app.inject({ method: 'GET', url: '/api/products/export.csv', headers })).body;
+    const [header, first] = csv.replace(/^﻿/, '').trim().split('\r\n');
+    expect(header).toContain(',bahan,berat,catatan_cuci');
+    expect(first?.endsWith(',Katun,200,')).toBe(true);
+
+    // Impor dengan judul kolom berupa nama kolom ("Berat"), lalu nilai kolom lain yang tidak ada di file tetap.
+    const rows = [
+      {
+        kategori: 'Kaos',
+        produk: 'Kaos Contoh',
+        opsi_1: 'Ukuran',
+        nilai_1: 'S',
+        sku: 'KC-S',
+        harga: '40000',
+        berat: '210',
+      },
+      { kategori: 'Kaos', produk: 'Kaos Contoh', opsi_1: 'Ukuran', nilai_1: 'M', sku: 'KC-M', harga: '42000' },
+    ];
+    const res = await app.inject({ method: 'POST', url: '/api/products/import', headers, payload: { rows } });
+    expect(res.statusCode, res.body).toBe(200);
+    const list = (await app.inject({ method: 'GET', url: '/api/products', headers })).json();
+    const p = productSchema.parse(
+      (await app.inject({ method: 'GET', url: `/api/products/${list[0].id}`, headers })).json(),
+    );
+    expect(p.attributes).toEqual({ bahan: 'Katun', berat: '210' });
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/products/import/preview',
+      headers,
+      payload: { rows: [{ ...rows[0], bahan: 'Sutra' }] },
+    });
+    expect(bad.json().errors[0]).toMatchObject({ line: 2 });
+  });
+});
