@@ -23,6 +23,7 @@ import { contactRoutes } from './routes/contacts.js';
 import { healthRoutes } from './routes/health.js';
 import { inboxRoutes } from './routes/inbox.js';
 import { llmRoutes } from './routes/llm.js';
+import { notificationRoutes } from './routes/notifications.js';
 import { personaRoutes } from './routes/persona.js';
 import { productRoutes } from './routes/products.js';
 import { realtimeRoutes } from './routes/realtime.js';
@@ -50,6 +51,8 @@ export interface BuildOptions {
   debounceMs?: number;
   /** Untuk tes: jeda baca & mengetik instan. */
   sleep?: (ms: number) => Promise<void>;
+  /** Seberapa sering chat yang menunggu staf diperiksa untuk pengingat (bawaan 30 detik). */
+  reminderIntervalMs?: number;
 }
 
 export async function buildApp(
@@ -91,8 +94,13 @@ export async function buildApp(
   deleteExpiredSessions(db);
   const cleanup = setInterval(() => deleteExpiredSessions(db), 6 * 3_600_000);
   cleanup.unref();
+  const reminders = setInterval(() => {
+    processor?.remindWaiting().catch((err) => app.log.warn({ err: (err as Error).message }, 'Pengingat gagal'));
+  }, opts.reminderIntervalMs ?? 30_000);
+  reminders.unref();
   app.addHook('onClose', async () => {
     clearInterval(cleanup);
+    clearInterval(reminders);
     // Pemroses & WhatsApp berhenti dulu, baru database ditutup.
     await processor?.stop();
     await channel.stop().catch(() => {});
@@ -136,6 +144,7 @@ export async function buildApp(
   whatsappRoutes(app, db, channel);
   inboxRoutes(app, db, processor);
   contactRoutes(app, db, events);
+  notificationRoutes(app, db);
   realtimeRoutes(app, db, events);
   simulatorRoutes(app, !!config.simulator, processor);
   setupRoutes(

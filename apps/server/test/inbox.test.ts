@@ -146,6 +146,42 @@ describe('inbox (mode simulasi)', () => {
     expect(stages).toEqual(['membaca', 'menulis', 'mengirim', 'selesai']);
   });
 
+  it('WebSocket mengirim alert saat chat diserahkan ke staf, lengkap dengan ringkasan chat', async () => {
+    const ws = await app.injectWS('/api/ws', { headers });
+    const received: RealtimeEvent[] = [];
+    ws.on('message', (data) => received.push(JSON.parse(data.toString())));
+    await customer('saya mau refund');
+    const alerts = await until(
+      () => received.filter((e) => e.type === 'alert'),
+      (a) => a.length > 0,
+    );
+    ws.terminate();
+    expect(alerts[0]).toMatchObject({
+      kind: 'handoff',
+      conversation: { contactName: 'Pelanggan Demo', mode: 'MENUNGGU_STAF' },
+    });
+  });
+
+  it('pengaturan notifikasi: bawaan, simpan, dan validasi', async () => {
+    const get = await app.inject({ method: 'GET', url: '/api/notifications/settings', headers });
+    expect(get.json()).toEqual({ waitingReminderMinutes: 10, waitingMessage: '' });
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/api/notifications/settings',
+      headers,
+      payload: { waitingReminderMinutes: 15, waitingMessage: '  Admin segera membalas ya.  ' },
+    });
+    expect(put.json()).toEqual({ waitingReminderMinutes: 15, waitingMessage: 'Admin segera membalas ya.' });
+    const bad = await app.inject({
+      method: 'PUT',
+      url: '/api/notifications/settings',
+      headers,
+      payload: { waitingReminderMinutes: 999, waitingMessage: '' },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/api/notifications/settings' })).statusCode).toBe(401);
+  });
+
   it('WebSocket menolak koneksi tanpa login', async () => {
     const ws = await app.injectWS('/api/ws');
     const code = await new Promise<number>((r) => ws.on('close', (c) => r(c)));

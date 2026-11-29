@@ -25,10 +25,15 @@ export function realtimeRoutes(app: FastifyInstance, db: Db, events: EventBus) {
     };
     const onActivity = (...[a]: AppEvents['activity']) =>
       send({ type: 'activity', conversationId: a.conversationId, activity: a.activity });
+    const onAlert = (...[a]: AppEvents['alert']) => {
+      const summary = conversationSummary(db, a.conversationId);
+      if (summary) send({ type: 'alert', kind: a.kind, conversation: summary });
+    };
 
     events.on('message', onMessage);
     events.on('conversation', onConversation);
     events.on('activity', onActivity);
+    events.on('alert', onAlert);
 
     // Ping berkala supaya proxy (Caddy, panel hosting) tidak memutus koneksi yang diam.
     const ping = setInterval(() => socket.ping(), 30_000);
@@ -37,6 +42,7 @@ export function realtimeRoutes(app: FastifyInstance, db: Db, events: EventBus) {
       events.off('message', onMessage);
       events.off('conversation', onConversation);
       events.off('activity', onActivity);
+      events.off('alert', onAlert);
     });
   });
 }

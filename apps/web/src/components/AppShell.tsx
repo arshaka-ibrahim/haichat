@@ -1,6 +1,7 @@
 import type { SetupStatus, User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  Bell,
   Bot,
   Home,
   LogOut,
@@ -31,6 +32,7 @@ const nav = [
   { href: '/persona', label: 'Persona', icon: <Sparkles />, ready: true, editorOnly: true },
   { href: '/info-toko', label: 'Info toko', icon: <Store />, ready: true, editorOnly: true },
   { href: '/balasan-cepat', label: 'Balasan cepat', icon: <Zap />, ready: true, editorOnly: true },
+  { href: '/notifikasi', label: 'Notifikasi', icon: <Bell />, ready: true },
   { href: '/model-ai', label: 'Model AI', icon: <Bot />, ready: true, ownerOnly: true },
   { href: '/whatsapp', label: 'WhatsApp', icon: <Smartphone />, ready: true, ownerOnly: true },
 ];
@@ -46,7 +48,7 @@ function isActive(href: string, location: string) {
 /** Desktop: menu di samping. HP: menu di bawah layar supaya terjangkau jempol. */
 export function AppShell({ user, status, children }: { user: User; status: SetupStatus; children: ReactNode }) {
   const [location] = useLocation();
-  useRealtime();
+  useRealtime(user.id);
   const queryClient = useQueryClient();
   const logout = useMutation({
     mutationFn: () => api('/api/auth/logout', z.object({ ok: z.boolean() }), { method: 'POST' }),

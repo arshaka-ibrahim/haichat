@@ -11,6 +11,7 @@ import { InboxPage } from './pages/inbox/InboxPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModelAiPage } from './pages/ModelAiPage';
 import { MorePage } from './pages/MorePage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { PersonaPage } from './pages/persona/PersonaPage';
 import { ImportPage } from './pages/products/ImportPage';
 import { ProductEditorPage } from './pages/products/ProductEditorPage';
@@ -76,6 +77,9 @@ function Screen() {
           <ContactsPage />
         </Route>
         <Route path="/kontak/:id">{(p) => <ContactDetailPage id={Number(p.id)} />}</Route>
+        <Route path="/notifikasi">
+          <NotificationsPage canEdit={canEdit} />
+        </Route>
         <Route path="/lainnya">
           <MorePage user={user} />
         </Route>
