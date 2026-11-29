@@ -9,7 +9,7 @@ import {
   useMultiFileAuthState,
   type WASocket,
 } from 'baileys';
-import { mapWaMessage, reconnectDelayMs } from './baileys-map.js';
+import { isPaired, mapWaMessage, reconnectDelayMs } from './baileys-map.js';
 import type { ChannelController, ChannelStatus, InboundMessage } from './types.js';
 
 // Baileys menulis log sangat rinci, termasuk isi pesan. Dibungkam supaya data pelanggan tidak masuk log (aturan emas 7).
@@ -49,7 +49,7 @@ export class BaileysChannel implements ChannelController {
     if (!existsSync(file)) return false;
     try {
       // File sesi juga dibuat saat QR tampil tetapi belum di-scan; yang dihitung hanya yang benar-benar tertaut.
-      return JSON.parse(readFileSync(file, 'utf8')).registered === true;
+      return isPaired(JSON.parse(readFileSync(file, 'utf8')));
     } catch {
       return false;
     }
@@ -165,7 +165,7 @@ export class BaileysChannel implements ChannelController {
         }
         // Belum pernah ditautkan dan QR kedaluwarsa: berhenti, jangan terus meminta QR baru ke WhatsApp.
         // Pengecualian: restartRequired muncul sesaat setelah QR di-scan dan harus disambung lagi.
-        const unpaired = !state.creds.registered && code !== DisconnectReason.restartRequired;
+        const unpaired = !isPaired(state.creds) && code !== DisconnectReason.restartRequired;
         if (!this.wanted || unpaired) {
           this.wanted = false;
           this.setStatus({ state: 'disconnected' });

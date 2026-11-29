@@ -45,12 +45,12 @@ describe('editor produk', () => {
     fireEvent.change(screen.getByLabelText('Harga Standar'), { target: { value: 'Rp45.000' } });
     fireEvent.blur(screen.getByLabelText('Harga Standar'));
 
-    fireEvent.click(screen.getByRole('button', { name: /tambah opsi/i }));
-    fireEvent.change(screen.getByLabelText('Nama opsi'), { target: { value: 'Ukuran' } });
-    fireEvent.change(screen.getByLabelText(/Nilai/), { target: { value: 'S, M, L' } });
-    fireEvent.blur(screen.getByLabelText(/Nilai/));
+    fireEvent.click(screen.getByRole('button', { name: /tambah varian/i }));
+    fireEvent.change(screen.getByLabelText('Jenis varian'), { target: { value: 'Ukuran' } });
+    fireEvent.change(screen.getByLabelText(/Pilihan/), { target: { value: 'S, M, L' } });
+    fireEvent.blur(screen.getByLabelText(/Pilihan/));
 
-    expect(await screen.findByText('Varian (3)')).toBeInTheDocument();
+    expect(await screen.findByText('Harga & stok per varian (3)')).toBeInTheDocument();
     expect(screen.getByLabelText('Harga L')).toHaveValue('Rp45.000');
   });
 

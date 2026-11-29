@@ -21,6 +21,14 @@ const rules: { reason: string; pattern: RegExp }[] = [
   },
 ];
 
+const COMPLAINT_REASON =
+  /\b(refund|retur|komplain|complain|keluhan|kecewa|marah|rusak|cacat|tidak\s+sesuai|uang\s+kembali|tukar\s+barang|penipu)/i;
+
+/** Alasan handoff (dari pemicu wajib atau dari model) yang menyangkut komplain atau refund. */
+export function isComplaintReason(reason: string): boolean {
+  return COMPLAINT_REASON.test(reason);
+}
+
 /** Alasan handoff bila pesan pelanggan memenuhi pemicu wajib, atau null. */
 export function detectMandatoryHandoff(text: string): string | null {
   return rules.find((r) => r.pattern.test(text))?.reason ?? null;

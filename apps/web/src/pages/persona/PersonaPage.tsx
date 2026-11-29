@@ -310,6 +310,19 @@ function PersonaEditor({
               onChange={(e) => setMessage('handedOff', e.target.value)}
             />
           </Field>
+          <Field
+            htmlFor="msg-complaint"
+            label={t('Saat komplain atau refund')}
+            hint={t('Dipakai bila chat diteruskan karena keluhan, barang rusak, atau permintaan refund.')}
+          >
+            <Textarea
+              id="msg-complaint"
+              rows={2}
+              placeholder={t('Kosong: memakai permintaan maaf bawaan')}
+              value={persona.messages.complaint}
+              onChange={(e) => setMessage('complaint', e.target.value)}
+            />
+          </Field>
           <Field htmlFor="msg-hours" label={t('Di luar jam kerja')} hint={t('Jam kerja diatur di menu Info toko.')}>
             <Textarea
               id="msg-hours"

@@ -116,8 +116,9 @@ export function listProducts({ db }: Db, filter: ProductFilter = {}): ProductSum
       categoryName: categories.name,
       status: products.status,
       variantCount: sql<number>`count(${variants.id})`,
-      minPrice: sql<number>`coalesce(min(${variants.price}), 0)`,
-      maxPrice: sql<number>`coalesce(max(${variants.price}), 0)`,
+      minPrice: sql<number | null>`min(${variants.price})`,
+      maxPrice: sql<number | null>`max(${variants.price})`,
+      hasAskPrice: sql<number>`coalesce(max(${variants.id} is not null and ${variants.price} is null), 0)`,
       totalStock: sql<number | null>`sum(${variants.stock})`,
       updatedAt: products.updatedAt,
     })
@@ -127,7 +128,8 @@ export function listProducts({ db }: Db, filter: ProductFilter = {}): ProductSum
     .where(conds.length ? and(...conds) : undefined)
     .groupBy(products.id)
     .orderBy(asc(sql`lower(${products.name})`))
-    .all();
+    .all()
+    .map((r) => ({ ...r, hasAskPrice: r.hasAskPrice === 1 }));
 }
 
 export function getProduct({ db }: Db, id: number): Product | null {
@@ -141,6 +143,7 @@ export function getProduct({ db }: Db, id: number): Product | null {
     categoryId: row.categoryId,
     status: row.status,
     attributes: row.attributes,
+    images: row.images,
     options: row.options,
     variants: vs.map(toVariant),
     updatedAt: row.updatedAt,
@@ -173,6 +176,7 @@ export function saveProduct(d: Db, input: ProductInput, id?: number): Product {
       categoryId: input.categoryId,
       status: input.status,
       attributes,
+      ...(input.images ? { images: [...new Set(input.images)] } : {}),
       options: input.options,
       updatedAt: now(),
     };

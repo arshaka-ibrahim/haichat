@@ -14,6 +14,7 @@ import {
   Smartphone,
   Sparkles,
   Store,
+  UserCog,
   Users,
   Zap,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ const nav = [
   { href: '/model-ai', label: t('Model AI'), icon: <Bot />, ready: true, ownerOnly: true },
   { href: '/whatsapp', label: t('WhatsApp'), icon: <Smartphone />, ready: true, ownerOnly: true },
   { href: '/backup', label: t('Backup'), icon: <DatabaseBackup />, ready: true, ownerOnly: true },
+  { href: '/akun', label: t('Akun & usaha'), icon: <UserCog />, ready: true },
 ];
 
 // HP: menu bawah hanya untuk halaman yang sering dibuka; sisanya di halaman Lainnya.

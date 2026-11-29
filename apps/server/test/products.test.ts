@@ -334,3 +334,63 @@ describe('kolom tambahan per kategori', () => {
     expect(bad.json().errors[0]).toMatchObject({ line: 2 });
   });
 });
+
+describe('foto produk', () => {
+  const png = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]).toString('base64')}`;
+  const upload = async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/products/images', headers, payload: { image: png } });
+    expect(res.statusCode, res.body).toBe(200);
+    return (res.json() as { name: string }).name;
+  };
+  const photo = (name: string) => app.inject({ method: 'GET', url: `/api/media/${name}`, headers });
+
+  it('unggah, simpan di produk, ganti, lalu hapus: foto yang dilepas ikut terhapus', async () => {
+    const a = await upload();
+    const b = await upload();
+    const p = await create({ ...kaos, images: [a, b] });
+    expect(p.images).toEqual([a, b]);
+    expect((await photo(a)).statusCode).toBe(200);
+
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/api/products/${p.id}`,
+      headers,
+      payload: { ...kaos, images: [b] },
+    });
+    expect(productSchema.parse(res.json()).images).toEqual([b]);
+    expect((await photo(a)).statusCode).toBe(404);
+
+    // Simpan tanpa daftar foto (mis. dari impor) tidak menghapus foto.
+    await app.inject({ method: 'PUT', url: `/api/products/${p.id}`, headers, payload: kaos });
+    expect((await photo(b)).statusCode).toBe(200);
+
+    await app.inject({ method: 'DELETE', url: `/api/products/${p.id}`, headers });
+    expect((await photo(b)).statusCode).toBe(404);
+  });
+
+  it('menolak foto yang belum diunggah, terlalu banyak, atau bukan gambar', async () => {
+    const ghost = `${'b'.repeat(32)}.jpg`;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/products',
+      headers,
+      payload: { ...kaos, images: [ghost] },
+    });
+    expect(res.statusCode).toBe(400);
+    const names = await Promise.all(Array.from({ length: 6 }, upload));
+    const tooMany = await app.inject({
+      method: 'POST',
+      url: '/api/products',
+      headers,
+      payload: { ...kaos, images: names },
+    });
+    expect(tooMany.statusCode).toBe(400);
+    const gif = await app.inject({
+      method: 'POST',
+      url: '/api/products/images',
+      headers,
+      payload: { image: 'data:image/gif;base64,R0lGOD' },
+    });
+    expect(gif.statusCode).toBe(400);
+  });
+});

@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 export interface Bubble extends PlaygroundMessage {
   /** Balasan AI dipecah seperti yang akan terkirim di WhatsApp. */
   parts?: string[];
+  images?: string[];
   trace?: TraceStep[];
   attempts?: PlaygroundResponse['attempts'];
   handoffReason?: string | null;
@@ -60,6 +61,7 @@ export function Playground({
               from: 'ai',
               text: r.bubbles.map((x) => x.text).join('\n\n'),
               parts: r.bubbles.map((x) => x.text),
+              images: r.images,
               trace: r.trace,
               attempts: r.attempts,
               handoffReason: r.handoffReason,
@@ -125,6 +127,14 @@ export function Playground({
               >
                 {part}
               </p>
+            ))}
+            {b.images?.map((name) => (
+              <img
+                key={name}
+                src={`/api/media/${name}`}
+                alt={t('Foto produk yang dikirim AI')}
+                className="max-h-56 max-w-[70%] rounded-2xl rounded-bl-sm border object-cover"
+              />
             ))}
             {b.handoffReason ? (
               <p className="flex max-w-[85%] items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
