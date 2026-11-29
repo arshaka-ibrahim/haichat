@@ -87,7 +87,7 @@ export function useSimulator() {
 
 export function useSimulateCustomer() {
   return useMutation({
-    mutationFn: (body: { chatId: string; name?: string; text: string }) =>
+    mutationFn: (body: { chatId: string; name?: string; text: string; image?: string }) =>
       api('/api/simulator/inbound', z.object({ ok: z.boolean() }), { method: 'POST', body }),
     onError: (err) => toast.error(errorMessage(err)),
   });

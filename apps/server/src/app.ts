@@ -17,6 +17,7 @@ import { openDb } from './db/client.js';
 import { answerWithEngine, outsideHoursResult } from './engine/answer.js';
 import { HttpError } from './http.js';
 import { defaultLlmClientFactory, type LlmClientFactory } from './llm/connections.js';
+import { MediaStore } from './media/store.js';
 import { EventBus } from './realtime/events.js';
 import { analyticsRoutes } from './routes/analytics.js';
 import { authRoutes } from './routes/auth.js';
@@ -25,6 +26,7 @@ import { contactRoutes } from './routes/contacts.js';
 import { healthRoutes } from './routes/health.js';
 import { inboxRoutes } from './routes/inbox.js';
 import { llmRoutes } from './routes/llm.js';
+import { mediaRoutes } from './routes/media.js';
 import { notificationRoutes } from './routes/notifications.js';
 import { personaRoutes } from './routes/persona.js';
 import { productRoutes } from './routes/products.js';
@@ -68,6 +70,7 @@ export async function buildApp(
   const secretBox = createSecretBox(loadSecretKey(config.dataDir));
   const llmFactory = opts.llmClientFactory ?? defaultLlmClientFactory;
   const events = new EventBus();
+  const media = new MediaStore(config.dataDir);
 
   // Kanal & pemroses saling membutuhkan: pesan masuk diteruskan ke pemroses lewat closure.
   let processor: ConversationProcessor | null = null;
@@ -88,6 +91,7 @@ export async function buildApp(
     db,
     adapter: channel,
     events,
+    media,
     debounceMs: opts.debounceMs,
     sleep: opts.sleep,
     generate: async ({ history }) =>
@@ -150,6 +154,7 @@ export async function buildApp(
   contactRoutes(app, db, events);
   notificationRoutes(app, db);
   analyticsRoutes(app, db);
+  mediaRoutes(app, media);
   backupRoutes(app, db, config.dataDir, opts.restart ?? (() => process.kill(process.pid, 'SIGTERM')));
   realtimeRoutes(app, db, events);
   simulatorRoutes(app, !!config.simulator, processor);

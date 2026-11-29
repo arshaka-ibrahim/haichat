@@ -47,6 +47,8 @@ describe('backup & pemulihan lewat API', () => {
     const headers = await login(app);
     mkdirSync(join(dir, 'wa'), { recursive: true });
     writeFileSync(join(dir, 'wa', 'creds.json'), '{"uji":true}');
+    const mediaName = `${'a'.repeat(32)}.jpg`;
+    writeFileSync(join(dir, 'media', mediaName), 'gambar');
 
     const product = (name: string) => ({
       name,
@@ -62,7 +64,13 @@ describe('backup & pemulihan lewat API', () => {
     expect(dl.statusCode).toBe(200);
     expect(dl.headers['content-disposition']).toMatch(/^attachment; filename="haichat-backup-.*\.zip"$/);
     const files = unzipSync(new Uint8Array(dl.rawPayload));
-    expect(Object.keys(files).sort()).toEqual(['app.db', 'manifest.json', 'secret.key', 'wa/creds.json']);
+    expect(Object.keys(files).sort()).toEqual([
+      'app.db',
+      'manifest.json',
+      `media/${mediaName}`,
+      'secret.key',
+      'wa/creds.json',
+    ]);
     expect(JSON.parse(strFromU8(files['manifest.json'] as Uint8Array))).toMatchObject({
       app: 'haichat',
       migrations: bundledMigrations(),
@@ -72,6 +80,7 @@ describe('backup & pemulihan lewat API', () => {
 
     await app.inject({ method: 'POST', url: '/api/products', headers, payload: product('Setelah Backup') });
     writeFileSync(join(dir, 'wa', 'creds.json'), '{"uji":false}');
+    rmSync(join(dir, 'media', mediaName));
 
     const restore = await app.inject({
       method: 'POST',
@@ -98,6 +107,7 @@ describe('backup & pemulihan lewat API', () => {
     const again = await login(app);
     expect(await productNames(app, again)).toEqual(['Sebelum Backup']);
     expect(readFileSync(join(dir, 'wa', 'creds.json'), 'utf8')).toBe('{"uji":true}');
+    expect(readFileSync(join(dir, 'media', mediaName), 'utf8')).toBe('gambar');
     const kept = readdirSync(join(dir, 'backups')).filter((n) => n.startsWith('sebelum-pulihkan-'));
     expect(kept).toHaveLength(1);
     expect(existsSync(join(dir, 'backups', kept[0] as string, 'app.db'))).toBe(true);
@@ -172,6 +182,10 @@ describe('pemeriksaan file backup', () => {
       /tidak dikenal/,
     );
     reject(zipSync({ 'manifest.json': manifest(), 'app.db': sqliteBytes(), 'wa/../x': strToU8('x') }), /tidak dikenal/);
+    reject(
+      zipSync({ 'manifest.json': manifest(), 'app.db': sqliteBytes(), 'media/x.html': strToU8('x') }),
+      /tidak dikenal/,
+    );
     reject(zipSync({ 'manifest.json': manifest(), 'app.db': strToU8('bukan sqlite') }), /rusak/);
     expect(existsSync(join(dir, 'restore-pending', 'app.db'))).toBe(false);
   });
@@ -188,8 +202,8 @@ describe('backup otomatis sebelum pembaruan database', () => {
     // Tiru versi lama: hapus catatan migrasi terakhir dan kolom yang dibawanya.
     const raw = new Database(join(dir, 'app.db'));
     raw.exec('delete from __drizzle_migrations where rowid = (select max(rowid) from __drizzle_migrations)');
-    raw.exec('alter table categories drop column fields');
-    raw.exec('alter table products drop column attributes');
+    // Migrasi terakhir (0011) menambah kolom messages.media_name.
+    raw.exec('alter table messages drop column media_name');
     raw.close();
 
     const logs: string[] = [];

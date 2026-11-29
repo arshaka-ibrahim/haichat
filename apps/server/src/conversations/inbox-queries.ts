@@ -101,6 +101,7 @@ export function toInboxMessage(m: MessageRow): InboxMessage {
     sender: m.sender,
     type: m.type,
     text: m.text,
+    mediaUrl: m.mediaName ? `/api/media/${m.mediaName}` : null,
     status: m.status,
     handled: m.handledAt !== null,
     trace: trace.success ? (trace.data as AiTrace) : null,

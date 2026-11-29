@@ -55,7 +55,14 @@ export function findByChannelMessageId({ db }: Db, channelMessageId: string): Me
 export function insertInbound(
   d: Db,
   conversationId: number,
-  m: { channelMessageId: string; sender: 'customer' | 'phone'; type: MessageRow['type']; text: string; ts: Date },
+  m: {
+    channelMessageId: string;
+    sender: 'customer' | 'phone';
+    type: MessageRow['type'];
+    text: string;
+    ts: Date;
+    mediaName?: string | null;
+  },
 ): MessageRow | null {
   if (findByChannelMessageId(d, m.channelMessageId)) return null;
   const createdAt = m.ts.toISOString();
@@ -68,6 +75,7 @@ export function insertInbound(
       channelMessageId: m.channelMessageId,
       type: m.type,
       text: m.text,
+      mediaName: m.mediaName ?? null,
       status: m.sender === 'customer' ? 'received' : 'sent',
       // Balasan dari HP bukan pesan yang perlu dijawab.
       handledAt: m.sender === 'customer' ? null : createdAt,

@@ -160,6 +160,8 @@ export const messages = sqliteTable(
     handledAt: text('handled_at'),
     /** Jejak AI (tool, data, alasan) untuk balasan AI. */
     trace: text('trace', { mode: 'json' }).$type<unknown>(),
+    /** Nama berkas gambar di DATA_DIR/media (pesan bergambar). */
+    mediaName: text('media_name'),
     createdAt: text('created_at').notNull(),
   },
   (t) => [

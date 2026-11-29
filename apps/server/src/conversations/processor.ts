@@ -5,6 +5,7 @@ import type { Db } from '../db/client.js';
 import { aiMayReply, type ModeEvent, newOutgoingMessageId, nextMode } from '../domain/conversation-mode.js';
 import type { EngineResult } from '../domain/respond.js';
 import type { ChatMessage } from '../llm/types.js';
+import { MediaStore } from '../media/store.js';
 import type { AiActivity, EventBus } from '../realtime/events.js';
 import { getSetting } from '../settings.js';
 import {
@@ -35,6 +36,8 @@ export interface ProcessorOptions {
   adapter: ChannelAdapter;
   generate: Generate;
   events: EventBus;
+  /** Tempat menyimpan gambar masuk. Tanpa ini, gambar dicatat tanpa berkasnya. */
+  media?: MediaStore;
   /** Pesan beruntun digabung: tunggu selama ini setelah pesan terakhir sebelum AI mulai. */
   debounceMs?: number;
   /** Jeda baca & mengetik dari humanizer. Tes memakai sleep instan. */
@@ -100,6 +103,7 @@ export class ConversationProcessor {
         if (known.status === 'sending') events.emit('message', setMessageStatus(db, known.id, 'sent'));
         return;
       }
+      if (findByChannelMessageId(db, m.messageId)) return;
       const conv = ensureConversation(db, m.chatId);
       const row = insertInbound(db, conv.id, {
         channelMessageId: m.messageId,
@@ -107,6 +111,7 @@ export class ConversationProcessor {
         type: m.type,
         text: m.text,
         ts: m.ts,
+        mediaName: await this.saveMedia(m),
       });
       if (!row) return;
       events.emit('message', row);
@@ -116,6 +121,9 @@ export class ConversationProcessor {
       return;
     }
 
+    // Pesan kiriman ulang dari kanal tidak perlu mengunduh gambarnya lagi.
+    if (findByChannelMessageId(db, m.messageId)) return;
+    const mediaName = await this.saveMedia(m);
     const conv = ensureConversation(db, m.chatId, m.pushName);
     const row = insertInbound(db, conv.id, {
       channelMessageId: m.messageId,
@@ -123,6 +131,7 @@ export class ConversationProcessor {
       type: m.type,
       text: m.text,
       ts: m.ts,
+      mediaName,
     });
     if (!row) return;
     events.emit('message', row);
@@ -130,6 +139,17 @@ export class ConversationProcessor {
     if (aiMayReply(conv.mode)) this.schedule(conv.id);
     // JEDA = pemilik membalas dari HP, jadi tidak perlu membunyikan panel.
     else if (conv.mode !== 'JEDA') events.emit('alert', { kind: 'customer', conversationId: conv.id });
+  }
+
+  /** Unduh & simpan gambar. Gagal unduh tidak menahan pesan: pesan tetap tercatat sebagai gambar tanpa berkas. */
+  private async saveMedia(m: InboundMessage): Promise<string | null> {
+    const store = this.opts.media;
+    if (!m.media || !store || !MediaStore.isSupported(m.media.mimeType)) return null;
+    try {
+      return store.save(await m.media.download(), m.media.mimeType);
+    } catch {
+      return null;
+    }
   }
 
   // ---------- Pengingat ----------
