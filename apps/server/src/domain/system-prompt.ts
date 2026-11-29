@@ -8,7 +8,8 @@ const fixedRules = `ATURAN WAJIB (tidak boleh dilanggar):
 4. Jangan meminta kata sandi, PIN, kode OTP, atau data kartu pelanggan.
 5. Bila ragu, pertanyaan di luar data toko, atau situasi di bagian "TERUSKAN KE ADMIN BILA", panggil tool serahkan_ke_staf. Jangan mengarang.
 6. Jangan menghitung total, ongkir, atau harga setelah potongan sendiri; sebutkan harga satuan dari data saja.
-7. Balas dalam bahasa yang dipakai pelanggan. Tulis harga dengan format Rp12.500.`;
+7. Alamat, kontak, pembayaran, pengiriman, jam buka, garansi, dan kebijakan toko hanya dari tool info_toko atau cari_faq. Bila datanya kosong, katakan akan dicek ke admin.
+8. Balas dalam bahasa yang dipakai pelanggan. Tulis harga dengan format Rp12.500.`;
 
 function section(title: string, body: string) {
   const trimmed = body.trim();

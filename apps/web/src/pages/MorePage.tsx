@@ -1,6 +1,6 @@
 import type { User } from '@haichat/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bot, ChevronRight, LogOut, Smartphone } from 'lucide-react';
+import { Bot, ChevronRight, LogOut, Smartphone, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'wouter';
 import { z } from 'zod';
@@ -17,6 +17,7 @@ export function MorePage({ user }: { user: User }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
   const links = [
+    ...(user.role !== 'agent' ? [{ href: '/info-toko', label: 'Info toko & FAQ', icon: <Store /> }] : []),
     ...(user.role === 'owner'
       ? [
           { href: '/model-ai', label: 'Model AI', icon: <Bot /> },

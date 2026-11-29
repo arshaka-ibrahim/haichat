@@ -7,4 +7,5 @@ export * from './persona';
 export * from './product-import';
 export * from './products';
 export * from './setup';
+export * from './store-info';
 export * from './whatsapp';
