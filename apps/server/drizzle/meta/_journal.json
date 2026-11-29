@@ -71,6 +71,13 @@
       "when": 1795915640529,
       "tag": "0009_riwayat_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795917315662,
+      "tag": "0010_kolom_kustom",
+      "breakpoints": true
     }
   ]
 }

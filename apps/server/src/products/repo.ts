@@ -1,11 +1,14 @@
-import type {
-  Category,
-  Product,
-  ProductInput,
-  ProductStatus,
-  ProductSummary,
-  Variant,
-  VariantPatch,
+import {
+  type Category,
+  type CategoryField,
+  type CategoryUpdate,
+  cleanAttributes,
+  type Product,
+  type ProductInput,
+  type ProductStatus,
+  type ProductSummary,
+  type Variant,
+  type VariantPatch,
 } from '@haichat/shared';
 import { and, asc, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
@@ -18,7 +21,12 @@ const now = () => new Date().toISOString();
 
 export function listCategories({ db }: Db): Category[] {
   return db
-    .select({ id: categories.id, name: categories.name, productCount: sql<number>`count(${products.id})` })
+    .select({
+      id: categories.id,
+      name: categories.name,
+      productCount: sql<number>`count(${products.id})`,
+      fields: categories.fields,
+    })
     .from(categories)
     .leftJoin(products, eq(products.categoryId, categories.id))
     .groupBy(categories.id)
@@ -33,7 +41,7 @@ export function findCategoryByName({ db }: Db, name: string) {
 export function createCategory(d: Db, name: string): Category {
   if (findCategoryByName(d, name)) throw new HttpError(409, `Kategori "${name}" sudah ada`);
   const row = d.db.insert(categories).values({ name, createdAt: now() }).returning().get();
-  return { id: row.id, name: row.name, productCount: 0 };
+  return { id: row.id, name: row.name, productCount: 0, fields: row.fields };
 }
 
 export function renameCategory(d: Db, id: number, name: string) {
@@ -41,6 +49,28 @@ export function renameCategory(d: Db, id: number, name: string) {
   if (other && other.id !== id) throw new HttpError(409, `Kategori "${name}" sudah ada`);
   const res = d.db.update(categories).set({ name }).where(eq(categories.id, id)).run();
   if (res.changes === 0) throw new HttpError(404, 'Kategori tidak ditemukan');
+}
+
+/**
+ * Ubah nama dan kolom tambahan. Kolom yang dihapus tidak menghapus nilainya di produk; nilai itu hanya tidak dipakai lagi,
+ * jadi kolom yang dibuat ulang dengan kunci sama akan menampilkan isinya kembali.
+ */
+export function updateCategory(d: Db, id: number, input: CategoryUpdate) {
+  const other = findCategoryByName(d, input.name);
+  if (other && other.id !== id) throw new HttpError(409, `Kategori "${input.name}" sudah ada`);
+  const res = d.db
+    .update(categories)
+    .set({ name: input.name, fields: input.fields })
+    .where(eq(categories.id, id))
+    .run();
+  if (res.changes === 0) throw new HttpError(404, 'Kategori tidak ditemukan');
+}
+
+export function categoryFields({ db }: Db, categoryId: number | null): CategoryField[] {
+  if (categoryId === null) return [];
+  return (
+    db.select({ fields: categories.fields }).from(categories).where(eq(categories.id, categoryId)).get()?.fields ?? []
+  );
 }
 
 /** Produk di kategori yang dihapus tetap ada, hanya tanpa kategori. */
@@ -71,6 +101,8 @@ export function listProducts({ db }: Db, filter: ProductFilter = {}): ProductSum
       or(
         sql`${products.name} like ${pattern} escape '\\'`,
         sql`${products.description} like ${pattern} escape '\\'`,
+        // Nilai kolom tambahan (JSON) ikut dicari, mis. "katun" menemukan produk berbahan katun.
+        sql`${products.attributes} like ${pattern} escape '\\'`,
         inArray(products.id, skuMatch),
       ) as SQL,
     );
@@ -108,6 +140,7 @@ export function getProduct({ db }: Db, id: number): Product | null {
     description: row.description,
     categoryId: row.categoryId,
     status: row.status,
+    attributes: row.attributes,
     options: row.options,
     variants: vs.map(toVariant),
     updatedAt: row.updatedAt,
@@ -131,12 +164,15 @@ export function saveProduct(d: Db, input: ProductInput, id?: number): Product {
     }
     const clash = findSkuClash(d, input.variants, id);
     if (clash) throw new HttpError(409, clash);
+    const { attributes, error } = cleanAttributes(categoryFields(d, input.categoryId), input.attributes ?? {});
+    if (error) throw new HttpError(400, error);
 
     const values = {
       name: input.name,
       description: input.description,
       categoryId: input.categoryId,
       status: input.status,
+      attributes,
       options: input.options,
       updatedAt: now(),
     };

@@ -1,6 +1,7 @@
 import {
   type Category,
   categoryInputSchema,
+  categoryUpdateSchema,
   type ImportPreview,
   type ImportResult,
   importColumns,
@@ -29,6 +30,7 @@ import {
   patchVariant,
   renameCategory,
   saveProduct,
+  updateCategory,
 } from '../products/repo.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
@@ -58,6 +60,12 @@ export function productRoutes(app: FastifyInstance, db: Db) {
   app.patch('/api/categories/:id', write, async (req) => {
     renameCategory(db, parseId(req.params), parseBody(categoryInputSchema, req.body).name);
     return { ok: true };
+  });
+
+  app.put('/api/categories/:id', write, async (req): Promise<Category> => {
+    const id = parseId(req.params);
+    updateCategory(db, id, parseBody(categoryUpdateSchema, req.body));
+    return listCategories(db).find((c) => c.id === id) as Category;
   });
 
   app.delete('/api/categories/:id', write, async (req) => {
@@ -126,8 +134,11 @@ function csvCell(value: string): string {
 
 /** Format sama dengan template impor, satu baris per varian aktif. BOM supaya Excel membaca UTF-8. */
 export function exportCsv(db: Db): string {
-  const lines = [importColumns.join(',')];
-  const cats = new Map(listCategories(db).map((c) => [c.id, c.name]));
+  const categoryList = listCategories(db);
+  const cats = new Map(categoryList.map((c) => [c.id, c.name]));
+  // Kolom tambahan semua kategori digabung; kuncinya dipakai sebagai judul supaya bisa diimpor ulang.
+  const extraKeys = [...new Set(categoryList.flatMap((c) => c.fields.map((f) => f.key)))];
+  const lines = [[...importColumns, ...extraKeys].join(',')];
   for (const summary of listProducts(db)) {
     const p = getProduct(db, summary.id);
     if (!p) continue;
@@ -142,6 +153,7 @@ export function exportCsv(db: Db): string {
         v.sku ?? '',
         String(v.price),
         v.stock === null ? '' : String(v.stock),
+        ...extraKeys.map((k) => p.attributes[k] ?? ''),
       ];
       lines.push(cells.map(csvCell).join(','));
     }

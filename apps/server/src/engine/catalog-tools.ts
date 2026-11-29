@@ -1,10 +1,10 @@
-import { formatRupiah, hoursSummary, type Product, variantLabel } from '@haichat/shared';
+import { describeAttributes, formatRupiah, hoursSummary, type Product, variantLabel } from '@haichat/shared';
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
 import type { ToolExecutor, ToolResult } from '../domain/agent.js';
 import { searchFaqs } from '../domain/faq-search.js';
 import type { ToolDefinition } from '../llm/types.js';
-import { getProduct, listCategories, listProducts } from '../products/repo.js';
+import { categoryFields, getProduct, listCategories, listProducts } from '../products/repo.js';
 import { getSetting } from '../settings.js';
 import { getStoreInfo, listFaqs } from '../store/repo.js';
 
@@ -54,12 +54,15 @@ function stockText(stock: number | null) {
 }
 
 /** Bentuk data untuk model: hanya varian yang dijual, harga sudah diformat supaya model menyalin apa adanya. */
-function forModel(p: Product, categoryName: string | null, full: boolean) {
+function forModel(db: Db, p: Product, categoryName: string | null, full: boolean) {
+  const info = describeAttributes(categoryFields(db, p.categoryId), p.attributes);
   return {
     id: p.id,
     nama: p.name,
     kategori: categoryName,
     deskripsi: full ? p.description : p.description.slice(0, 200),
+    // Kolom tambahan dari kategori, mis. { Bahan: 'Katun', Berat: '250 gram' }.
+    ...(info.length ? { info: Object.fromEntries(info.map((i) => [i.label, i.value])) } : {}),
     opsi: p.options.map((o) => `${o.name}: ${o.values.join(', ')}`),
     varian: p.variants
       .filter((v) => v.active)
@@ -96,7 +99,7 @@ export function createCatalogExecutor(db: Db): ToolExecutor {
         const products = found
           .map((s) => {
             const p = getProduct(db, s.id);
-            return p ? forModel(p, s.categoryName, false) : null;
+            return p ? forModel(db, p, s.categoryName, false) : null;
           })
           .filter((p) => p !== null);
         return {
@@ -118,7 +121,7 @@ export function createCatalogExecutor(db: Db): ToolExecutor {
           };
         }
         const category = listCategories(db).find((c) => c.id === p.categoryId)?.name ?? null;
-        return { content: JSON.stringify(forModel(p, category, true)), summary: p.name };
+        return { content: JSON.stringify(forModel(db, p, category, true)), summary: p.name };
       }
       case 'info_toko': {
         const business = getSetting(db, 'business');

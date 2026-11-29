@@ -29,7 +29,7 @@ describe('daftar produk', () => {
     wrap(<ProductsPage canEdit />);
     expect(await screen.findByText('Belum ada produk')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /isi data contoh/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /impor csv/i })).toHaveAttribute('href', '/produk/impor');
+    expect(screen.getByRole('link', { name: /impor excel\/csv/i })).toHaveAttribute('href', '/produk/impor');
   });
 
   it('agen tidak melihat tombol ubah', async () => {

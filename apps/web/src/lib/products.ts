@@ -1,4 +1,5 @@
 import {
+  type CategoryUpdate,
   categorySchema,
   type ProductInput,
   type ProductStatus,
@@ -93,6 +94,34 @@ export function useCreateCategory() {
     onSuccess: async (cat) => {
       toast.success(`Kategori "${cat.name}" dibuat`);
       await qc.invalidateQueries({ queryKey: productKeys.categories });
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+}
+
+export function useUpdateCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: CategoryUpdate }) =>
+      api(`/api/categories/${id}`, categorySchema, { method: 'PUT', body }),
+    onSuccess: async (cat) => {
+      toast.success(`Kategori "${cat.name}" disimpan`);
+      await qc.invalidateQueries({ queryKey: productKeys.categories });
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+}
+
+export function useDeleteCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api(`/api/categories/${id}`, z.object({ ok: z.boolean() }), { method: 'DELETE' }),
+    onSuccess: async () => {
+      toast.success('Kategori dihapus');
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: productKeys.all }),
+        qc.invalidateQueries({ queryKey: productKeys.categories }),
+      ]);
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
