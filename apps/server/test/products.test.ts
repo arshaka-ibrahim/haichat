@@ -209,6 +209,19 @@ describe('impor & ekspor', () => {
     const second = await app.inject({ method: 'POST', url: '/api/demo/products', headers });
     expect(second.statusCode).toBe(409);
   });
+
+  it('contoh toko kue: varian, stok beragam, dan satu produk harga tanya admin', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/demo/products', headers, payload: { set: 'kue' } });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().created).toBe(6);
+    const list = (await app.inject({ method: 'GET', url: '/api/products', headers })).json() as {
+      name: string;
+      minPrice: number | null;
+      hasAskPrice: boolean;
+    }[];
+    expect(list.find((p) => p.name === 'Brownies Fudgy Senja')).toMatchObject({ minPrice: null, hasAskPrice: true });
+    expect(list.find((p) => p.name === 'Kue Ulang Tahun Senja')?.minPrice).toBe(135_000);
+  });
 });
 
 describe('kolom tambahan per kategori', () => {

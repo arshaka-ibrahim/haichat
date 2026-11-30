@@ -10,6 +10,12 @@ data/
 *.db
 *.db-wal
 *.db-shm
+# Sesi WhatsApp & kunci enkripsi bila DATA_DIR diarahkan ke folder lain
+wa/
+secret.key
+creds.json
+# File backup yang diunduh dari menu Backup
+haichat-backup-*.zip
 
 # Rahasia
 .env

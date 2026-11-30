@@ -102,8 +102,11 @@ export function ProductsPage({ canEdit }: { canEdit: boolean }) {
                   <Upload /> {t('Impor Excel/CSV')}
                 </Link>
               </Button>
-              <Button variant="ghost" onClick={() => demo.mutate()} disabled={demo.isPending}>
-                {demo.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('Isi data contoh')}
+              <Button variant="ghost" onClick={() => demo.mutate('pakaian')} disabled={demo.isPending}>
+                {demo.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('Contoh toko pakaian')}
+              </Button>
+              <Button variant="ghost" onClick={() => demo.mutate('kue')} disabled={demo.isPending}>
+                {demo.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t('Contoh toko kue')}
               </Button>
             </div>
           ) : null}

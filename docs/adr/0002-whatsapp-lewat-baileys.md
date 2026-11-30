@@ -15,7 +15,7 @@ adalah jalur yang aman, tetapi butuh akun Meta Business, verifikasi, dan konfigu
 - Risiko **ditampilkan jujur** di README, wizard (wajib dicentang "saya paham"), dan halaman koneksi WhatsApp.
 - Versi Baileys dikunci tepat; naik versi hanya setelah diuji.
 
-## Risiko (diterima Zainal)
+## Risiko (diterima pemilik proyek)
 - Melanggar ketentuan WhatsApp: nomor pengguna bisa diblokir kapan saja.
 - Perubahan protokol WhatsApp bisa merusak library sementara.
 - Sesi bisa terputus: wajib status sesi, sambung ulang otomatis, dan alert.

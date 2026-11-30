@@ -1,0 +1,18 @@
+name: Usulan fitur
+description: Ide untuk membuat HaiChat lebih berguna
+labels: [usulan]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah yang ingin diselesaikan
+      description: Ceritakan situasi di toko atau usaha Anda, bukan hanya solusinya.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Usulan
+  - type: markdown
+    attributes:
+      value: Fitur broadcast atau pesan massal tidak akan diterima karena memicu pemblokiran nomor.

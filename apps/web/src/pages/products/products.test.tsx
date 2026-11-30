@@ -28,14 +28,14 @@ describe('daftar produk', () => {
   it('saat kosong menawarkan tambah, impor, dan data contoh', async () => {
     wrap(<ProductsPage canEdit />);
     expect(await screen.findByText('Belum ada produk')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /isi data contoh/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /contoh toko kue/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /impor excel\/csv/i })).toHaveAttribute('href', '/produk/impor');
   });
 
   it('agen tidak melihat tombol ubah', async () => {
     wrap(<ProductsPage canEdit={false} />);
     await screen.findByText('Belum ada produk');
-    expect(screen.queryByRole('button', { name: /isi data contoh/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /contoh toko kue/i })).not.toBeInTheDocument();
   });
 });
 

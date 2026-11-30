@@ -4,6 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Persiapan repo publik: README untuk pemasang baru (cara kerja, mulai cepat, model AI, jalur WhatsApp resmi, batasan), docker-compose.yml, .env.example, CONTRIBUTING, SECURITY, template issue & PR. Data contoh kedua: "Toko Kue Senja" (fiktif). CI menguji clone bersih: docker compose, wizard dari kode setup di log, lalu data contoh.
 - Preset penyedia 9Router (lokal).
 - Pesan baku "Saat komplain atau refund" di Persona: chat yang diteruskan karena keluhan, barang rusak, atau refund mendapat permintaan maaf, bukan pesan serah biasa. Bila kosong, memakai kalimat bawaan.
 - Foto produk: maksimal 5 foto per produk, diperkecil otomatis di browser sebelum diunggah. AI bisa mengirim foto produk saat pelanggan minta (tool kirim_foto_produk, maks. 3 foto, dikirim setelah balasan teks; hanya foto milik produk di data).

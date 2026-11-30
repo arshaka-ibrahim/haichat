@@ -131,8 +131,11 @@ export function useDeleteCategory() {
 export function useDemoProducts() {
   const invalidate = useInvalidateProducts();
   return useMutation({
-    mutationFn: () =>
-      api('/api/demo/products', z.object({ created: z.number(), updated: z.number() }), { method: 'POST' }),
+    mutationFn: (set: 'pakaian' | 'kue') =>
+      api('/api/demo/products', z.object({ created: z.number(), updated: z.number() }), {
+        method: 'POST',
+        body: { set },
+      }),
     onSuccess: async (r) => {
       toast.success(t('{jumlah} produk contoh ditambahkan', { jumlah: r.created }));
       await invalidate();
