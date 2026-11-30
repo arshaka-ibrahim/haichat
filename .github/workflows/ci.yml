@@ -74,7 +74,7 @@ jobs:
           api -X POST http://localhost:3000/api/setup/owner             -d "{\"setupCode\":\"$code\",\"name\":\"Pemilik Uji\",\"email\":\"pemilik@contoh.test\",\"password\":\"kata-sandi-uji-ci-panjang\"}" >/dev/null
           api -X PUT http://localhost:3000/api/setup/business             -d '{"name":"Toko Kue Senja","type":"toko kue","timezone":"Asia/Jakarta"}' >/dev/null
           api -X PUT http://localhost:3000/api/setup/whatsapp-risk -d '{"acknowledged":true}' >/dev/null
-          grep -q '"completed":true' <<<"$(api -X POST http://localhost:3000/api/setup/complete)"
+          grep -q '"completed":true' <<<"$(api -X POST http://localhost:3000/api/setup/complete -d '{}')"
           grep -q '"created":6' <<<"$(api -X POST http://localhost:3000/api/demo/products -d '{"set":"kue"}')"
           grep -q 'Brownies Fudgy Senja' <<<"$(api http://localhost:3000/api/products)"
 
