@@ -1,0 +1,17 @@
+# Jalankan: docker compose up -d
+# Kode setup untuk wizard: docker compose logs haichat
+services:
+  haichat:
+    image: ghcr.io/arshaka-ibrahim/haichat:latest
+    container_name: haichat
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # Database, sesi WhatsApp, foto, dan backup. Jangan dihapus saat memperbarui.
+      - haichat-data:/data
+    # Pengaturan tingkat server (opsional), lihat .env.example.
+    # env_file: .env
+
+volumes:
+  haichat-data:

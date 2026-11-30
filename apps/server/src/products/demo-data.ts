@@ -71,3 +71,79 @@ export const demoProductRows: ImportRow[] = [
     stok: '',
   },
 ];
+
+const row = (r: Partial<ImportRow> & Pick<ImportRow, 'produk'>): ImportRow => ({ kategori: '', deskripsi: '', ...r });
+
+/** Toko Kue Senja (karangan): kue kering, puding, dan kue tart dengan stok dan harga yang beragam. */
+export const demoBakeryRows: ImportRow[] = [
+  ...[
+    ['Toples 500 ml', '52000'],
+    ['Toples 1000 ml', '89000'],
+  ].map(([size, harga]) =>
+    row({
+      kategori: 'Kue Kering',
+      produk: 'Nastar Senja',
+      deskripsi: 'Nastar mentega dengan selai nanas buatan sendiri. Tahan 3 minggu di toples tertutup.',
+      opsi_1: 'Ukuran',
+      nilai_1: size,
+      harga,
+    }),
+  ),
+  ...[
+    ['Toples 500 ml', '58000'],
+    ['Toples 1000 ml', '98000'],
+  ].map(([size, harga]) =>
+    row({
+      kategori: 'Kue Kering',
+      produk: 'Kastengel Keju Senja',
+      deskripsi: 'Kastengel keju edam, renyah dan gurih.',
+      opsi_1: 'Ukuran',
+      nilai_1: size,
+      harga,
+    }),
+  ),
+  ...[
+    ['Loyang kecil', '48000', '4'],
+    ['Loyang sedang', '62000', '0'],
+  ].map(([size, harga, stok]) =>
+    row({
+      kategori: 'Puding',
+      produk: 'Puding Buah Segar',
+      deskripsi: 'Puding susu dengan potongan buah segar musiman. Pesan H-1.',
+      opsi_1: 'Ukuran',
+      nilai_1: size,
+      harga,
+      stok,
+    }),
+  ),
+  ...[
+    ['Diameter 18 cm', '135000'],
+    ['Diameter 22 cm', '185000'],
+  ].map(([size, harga]) =>
+    row({
+      kategori: 'Kue Ulang Tahun',
+      produk: 'Kue Ulang Tahun Senja',
+      deskripsi: 'Kue tart lembut dengan hiasan krim dan buah. Tulisan nama gratis. Pesan H-2.',
+      opsi_1: 'Ukuran',
+      nilai_1: size,
+      harga,
+    }),
+  ),
+  row({
+    kategori: 'Kue Basah',
+    produk: 'Bolu Pandan Senja',
+    deskripsi: 'Bolu pandan lembut, satu loyang 20 cm.',
+    harga: '45000',
+    stok: '6',
+  }),
+  // Harga kosong = harga tanya admin: AI menyebut produknya ada lalu meneruskan ke staf.
+  row({
+    kategori: 'Kue Basah',
+    produk: 'Brownies Fudgy Senja',
+    deskripsi: 'Brownies cokelat padat. Harga mengikuti topping pilihan, dikonfirmasi admin.',
+    harga: '',
+  }),
+];
+
+export const demoSets = { pakaian: demoProductRows, kue: demoBakeryRows } as const;
+export type DemoSet = keyof typeof demoSets;

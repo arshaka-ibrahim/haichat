@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Laporkan celah keamanan secara privat
+    url: https://github.com/arshaka-ibrahim/haichat/security/advisories/new
+    about: Jangan laporkan celah keamanan di issue publik.
+  - name: Panduan pemakaian
+    url: https://github.com/arshaka-ibrahim/haichat/tree/main/docs/panduan
+    about: Cara memasang, mengatur model AI, produk, persona, dan WhatsApp.

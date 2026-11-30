@@ -20,7 +20,7 @@ import type { Db } from '../db/client.js';
 import { HttpError, parseBody, requireEditor, requireUser } from '../http.js';
 import { parseDataUrl } from '../media/data-url.js';
 import type { MediaStore } from '../media/store.js';
-import { demoProductRows } from '../products/demo-data.js';
+import { demoSets } from '../products/demo-data.js';
 import { applyImport, previewImport } from '../products/import-service.js';
 import {
   countProducts,
@@ -152,9 +152,10 @@ export function productRoutes(app: FastifyInstance, db: Db, media: MediaStore) {
     return exportCsv(db);
   });
 
-  app.post('/api/demo/products', write, async (): Promise<ImportResult> => {
+  app.post('/api/demo/products', write, async (req): Promise<ImportResult> => {
+    const { set } = parseBody(z.object({ set: z.enum(['pakaian', 'kue']).default('pakaian') }), req.body ?? {});
     if (countProducts(db) > 0) throw new HttpError(409, 'Data contoh hanya bisa diisi saat daftar produk masih kosong');
-    return applyImport(db, demoProductRows);
+    return applyImport(db, demoSets[set]);
   });
 }
 

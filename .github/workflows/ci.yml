@@ -51,23 +51,36 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: haichat:test
+          # Diberi nama yang sama dengan docker-compose.yml supaya uji memakai berkas compose yang dibaca pengguna.
+          tags: ${{ env.IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Uji image (health + wizard)
+      - name: Uji clone bersih (docker compose + wizard + data contoh)
         run: |
-          docker run -d --name haichat -p 3000:3000 -v haichat-data:/data haichat:test
+          set -euo pipefail
+          docker compose up -d --pull never
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:3000/api/health; then break; fi
+            if curl -fsS http://localhost:3000/api/health >/dev/null; then break; fi
             sleep 1
           done
-          echo
-          curl -fsS http://localhost:3000/api/health | grep -q '"status":"ok"'
-          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
-          docker exec haichat ls /data/app.db
-          docker logs haichat
-          docker rm -f haichat
+          grep -q '"status":"ok"' <<<"$(curl -fsS http://localhost:3000/api/health)"
+          grep -q '<div id="root">' <<<"$(curl -fsS http://localhost:3000/)"
+
+          # Wizard dari nol, persis seperti pengguna baru: kode setup diambil dari log.
+          code=$(docker compose logs haichat | grep -oE 'Kode setup HaiChat: [A-Z2-9]{4}-[A-Z2-9]{4}' | awk '{print $4}' | tail -1)
+          test -n "$code"
+          api() { curl -fsS -b jar -c jar -H 'content-type: application/json' "$@"; }
+          api -X POST http://localhost:3000/api/setup/owner             -d "{\"setupCode\":\"$code\",\"name\":\"Pemilik Uji\",\"email\":\"pemilik@contoh.test\",\"password\":\"kata-sandi-uji-ci-panjang\"}" >/dev/null
+          api -X PUT http://localhost:3000/api/setup/business             -d '{"name":"Toko Kue Senja","type":"toko kue","timezone":"Asia/Jakarta"}' >/dev/null
+          api -X PUT http://localhost:3000/api/setup/whatsapp-risk -d '{"acknowledged":true}' >/dev/null
+          grep -q '"completed":true' <<<"$(api -X POST http://localhost:3000/api/setup/complete -d '{}')"
+          grep -q '"created":6' <<<"$(api -X POST http://localhost:3000/api/demo/products -d '{"set":"kue"}')"
+          grep -q 'Brownies Fudgy Senja' <<<"$(api http://localhost:3000/api/products)"
+
+          docker compose exec -T haichat ls /data/app.db /data/secret.key
+          docker compose logs haichat
+          docker compose down -v
 
       - name: Login ke ghcr.io
         if: env.PUSH == 'true'

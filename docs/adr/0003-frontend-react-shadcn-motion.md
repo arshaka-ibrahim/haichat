@@ -4,7 +4,7 @@
 - Tanggal: 2026-11-28
 
 ## Konteks
-Zainal ingin HaiChat dijual lewat **pengalaman**, bukan hanya fungsi: nyaman, menarik, dan enak dipakai di HP.
+Pemilik proyek ingin HaiChat dijual lewat **pengalaman**, bukan hanya fungsi: nyaman, menarik, dan enak dipakai di HP.
 Bagian tersulit: tabel produk ala spreadsheet, inbox realtime dengan status AI, formulir persona yang membimbing, dan wizard awal.
 
 ## Keputusan
@@ -18,7 +18,7 @@ Bagian tersulit: tabel produk ala spreadsheet, inbox realtime dengan status AI, 
 - Ikon: lucide. Mode gelap sejak awal. Bahasa UI lewat i18n (Indonesia dulu).
 
 ## Alternatif yang ditolak
-- **Vue + PrimeVue/Nuxt UI** (dipakai di proyek Zainal lain): bagus, tetapi ekosistem komponen siap-rancang, animasi,
+- **Vue + PrimeVue/Nuxt UI** (pernah dipakai di proyek lain): bagus, tetapi ekosistem komponen siap-rancang, animasi,
   dan tabel di React lebih kaya; kontributor open source juga lebih banyak.
 - **Svelte**: ringan dan menyenangkan, tetapi pilihan komponen aksesibel & grid lebih sedikit.
 - **Next.js**: SSR tidak dibutuhkan untuk panel admin yang dipasang sendiri; menambah kompleksitas server.
